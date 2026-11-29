@@ -49,6 +49,10 @@ public class DeathFeedbackController : MonoBehaviour
     private static Sprite cachedVignetteSprite;
     private static Texture2D cachedParticleTexture;
     private static Material cachedParticleMaterial;
+    private static Texture2D cachedDropletTexture;
+    private static Material cachedDropletMaterial;
+    private static Texture2D cachedRippleTexture;
+    private static Material cachedRippleMaterial;
 
     private enum BiomeFeedbackKind
     {
@@ -392,33 +396,25 @@ public class DeathFeedbackController : MonoBehaviour
     {
         if (cause == DeathCause.Fall)
         {
-            Vector3 splashPos = new Vector3(deathPos.x, surfaceY + 0.18f, deathPos.z);
+            Vector3 splashPos = new Vector3(deathPos.x, surfaceY + 0.12f, deathPos.z);
             BiomeFeedbackKind biome = ResolveBiomeKind();
             switch (biome)
             {
                 case BiomeFeedbackKind.Lake:
-                    SpawnBurst("SeaSplashBurst_L1", splashPos,
-                        new Color(0.24f, 0.85f, 0.92f, 0.95f), new Color(0.92f, 0.98f, 1f, 0.9f),
-                        count: 26, minSpeed: 3.5f, maxSpeed: 8.2f, minSize: 0.25f, maxSize: 0.65f,
-                        gravity: 1.4f, lifetime: 0.65f, coneAngle: 48f, upBias: 1f);
+                    SpawnWaterSplashEffect("SeaSplash_L1", splashPos,
+                        new Color(0.18f, 0.78f, 0.88f, 0.96f), new Color(0.94f, 0.99f, 1f, 0.95f));
                     break;
                 case BiomeFeedbackKind.River:
-                    SpawnBurst("SeaSplashBurst_L2", splashPos,
-                        new Color(0.14f, 0.68f, 0.86f, 0.95f), new Color(0.92f, 0.98f, 1f, 0.9f),
-                        count: 26, minSpeed: 3.5f, maxSpeed: 8.2f, minSize: 0.25f, maxSize: 0.65f,
-                        gravity: 1.4f, lifetime: 0.65f, coneAngle: 48f, upBias: 1f);
+                    SpawnWaterSplashEffect("SeaSplash_L2", splashPos,
+                        new Color(0.12f, 0.64f, 0.84f, 0.96f), new Color(0.94f, 0.99f, 1f, 0.95f));
                     break;
                 case BiomeFeedbackKind.SunsetMist:
-                    SpawnBurst("SeaSplashBurst_L3", splashPos,
-                        new Color(0.24f, 0.52f, 0.72f, 0.95f), new Color(1.0f, 0.85f, 0.66f, 0.9f),
-                        count: 26, minSpeed: 3.5f, maxSpeed: 8.2f, minSize: 0.25f, maxSize: 0.65f,
-                        gravity: 1.4f, lifetime: 0.65f, coneAngle: 48f, upBias: 1f);
+                    SpawnWaterSplashEffect("SeaSplash_L3", splashPos,
+                        new Color(0.20f, 0.48f, 0.68f, 0.96f), new Color(1.0f, 0.88f, 0.72f, 0.95f));
                     break;
                 default:
-                    SpawnBurst("SeaSplashBurst_L4", splashPos,
-                        new Color(0.26f, 0.66f, 0.90f, 0.95f), new Color(0.96f, 0.99f, 1f, 0.9f),
-                        count: 26, minSpeed: 3.5f, maxSpeed: 8.2f, minSize: 0.25f, maxSize: 0.65f,
-                        gravity: 1.4f, lifetime: 0.65f, coneAngle: 48f, upBias: 1f);
+                    SpawnWaterSplashEffect("SeaSplash_L4", splashPos,
+                        new Color(0.22f, 0.62f, 0.88f, 0.96f), new Color(0.96f, 0.99f, 1f, 0.95f));
                     break;
             }
         }
@@ -511,6 +507,258 @@ public class DeathFeedbackController : MonoBehaviour
 
         ps.Play();
         Destroy(go, lifetime + 0.6f);
+    }
+
+    /// <summary>
+    /// Harici asset gerektirmeden 3 katmanlı stilize su sıçraması üretir:
+    /// 1) Hız yönünde uzayan keskin su damlaları (Stretch Billboard)
+    /// 2) Su yüzeyinde genişleyen köpük halkaları (Horizontal Billboard)
+    /// 3) Geniş açılı ince beyaz köpük serpintisi
+    /// </summary>
+    private void SpawnWaterSplashEffect(string effectName, Vector3 pos, Color waterColor, Color foamColor)
+    {
+        var root = new GameObject(effectName);
+        root.transform.position = pos;
+
+        // 1. Katman: Yukarı fışkırıp yerçekimiyle geri düşen, hareket yönünde uzayan su damlaları
+        {
+            var go = new GameObject("WaterDroplets", typeof(ParticleSystem));
+            go.transform.SetParent(root.transform, false);
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            var ps = go.GetComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.duration = 0.2f;
+            main.loop = false;
+            main.useUnscaledTime = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 0.90f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(5.5f, 11.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.36f);
+            main.startColor = new ParticleSystem.MinMaxGradient(waterColor, foamColor);
+            main.gravityModifier = 2.4f;
+            main.maxParticles = 44;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 38) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 36f;
+            shape.radius = 0.45f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.85f),
+                new Keyframe(0.25f, 1.0f),
+                new Keyframe(1f, 0.15f)));
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.14f;
+            renderer.lengthScale = 1.6f;
+            renderer.sharedMaterial = GetOrCreateDropletMaterial();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            ps.Play();
+        }
+
+        // 2. Katman: Su yüzeyinde dışa doğru genişleyen köpük dalga halkaları
+        {
+            var go = new GameObject("SurfaceRippleRings", typeof(ParticleSystem));
+            go.transform.SetParent(root.transform, false);
+            go.transform.localPosition = new Vector3(0f, 0.06f, 0f);
+
+            var ps = go.GetComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.duration = 0.3f;
+            main.loop = false;
+            main.useUnscaledTime = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.65f, 0.85f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(1.4f, 1.9f);
+            main.startColor = new Color(foamColor.r, foamColor.g, foamColor.b, 0.88f);
+            main.gravityModifier = 0f;
+            main.maxParticles = 4;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[]
+            {
+                new ParticleSystem.Burst(0f, 1),
+                new ParticleSystem.Burst(0.11f, 1)
+            });
+
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.45f),
+                new Keyframe(0.35f, 1.9f),
+                new Keyframe(1f, 3.4f)));
+
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(foamColor, 0f), new GradientColorKey(waterColor, 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.65f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            colorOverLifetime.color = new ParticleSystem.MinMaxGradient(grad);
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            renderer.sharedMaterial = GetOrCreateRippleMaterial();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            ps.Play();
+        }
+
+        // 3. Katman: Çarpma noktasından yanlara saçılan küçük beyaz köpük serpintisi
+        {
+            var go = new GameObject("FoamSpray", typeof(ParticleSystem));
+            go.transform.SetParent(root.transform, false);
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            var ps = go.GetComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.duration = 0.2f;
+            main.loop = false;
+            main.useUnscaledTime = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.62f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.8f, 6.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.28f);
+            main.startColor = foamColor;
+            main.gravityModifier = 1.9f;
+            main.maxParticles = 28;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 22) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 66f;
+            shape.radius = 0.55f;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = GetOrCreateDropletMaterial();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            ps.Play();
+        }
+
+        Destroy(root, 1.5f);
+    }
+
+    private static Material GetOrCreateDropletMaterial()
+    {
+        if (cachedDropletMaterial != null) return cachedDropletMaterial;
+
+        if (cachedDropletTexture == null)
+        {
+            const int s = 64;
+            cachedDropletTexture = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            float c = (s - 1) * 0.5f;
+            Color[] px = new Color[s * s];
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float nx = (x - c) / c;
+                    float ny = (y - c) / c;
+                    float d = Mathf.Sqrt(nx * nx + ny * ny);
+                    // Işık topu gibi yumuşak değil, keskin kenarlı stilize su damlası
+                    float alpha = 1f - Mathf.SmoothStep(0.72f, 0.96f, d);
+                    float highlight = Mathf.Clamp01(1f - Mathf.Sqrt((nx + 0.25f) * (nx + 0.25f) + (ny - 0.25f) * (ny - 0.25f)) * 2.2f);
+                    float shade = Mathf.Lerp(0.84f, 1.0f, highlight);
+                    px[y * s + x] = new Color(shade, shade, 1f, alpha);
+                }
+            }
+            cachedDropletTexture.SetPixels(px);
+            cachedDropletTexture.Apply();
+        }
+
+        cachedDropletMaterial = CreateTransparentUnlitParticleMaterial(cachedDropletTexture);
+        return cachedDropletMaterial;
+    }
+
+    private static Material GetOrCreateRippleMaterial()
+    {
+        if (cachedRippleMaterial != null) return cachedRippleMaterial;
+
+        if (cachedRippleTexture == null)
+        {
+            const int s = 128;
+            cachedRippleTexture = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            float c = (s - 1) * 0.5f;
+            Color[] px = new Color[s * s];
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float nx = (x - c) / c;
+                    float ny = (y - c) / c;
+                    float d = Mathf.Sqrt(nx * nx + ny * ny);
+                    // Dışta keskin köpük halkası + içte ince ikinci halka
+                    float outerRing = Mathf.SmoothStep(0.62f, 0.78f, d) * (1f - Mathf.SmoothStep(0.84f, 0.98f, d));
+                    float innerRing = Mathf.SmoothStep(0.36f, 0.45f, d) * (1f - Mathf.SmoothStep(0.49f, 0.58f, d)) * 0.45f;
+                    float alpha = Mathf.Clamp01(outerRing + innerRing);
+                    px[y * s + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            cachedRippleTexture.SetPixels(px);
+            cachedRippleTexture.Apply();
+        }
+
+        cachedRippleMaterial = CreateTransparentUnlitParticleMaterial(cachedRippleTexture);
+        return cachedRippleMaterial;
+    }
+
+    private static Material CreateTransparentUnlitParticleMaterial(Texture2D tex)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+            ?? Shader.Find("Universal Render Pipeline/Unlit")
+            ?? Shader.Find("Sprites/Default");
+
+        var mat = new Material(shader);
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+        if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return mat;
     }
 
     private static Material GetOrCreateParticleMaterial()
