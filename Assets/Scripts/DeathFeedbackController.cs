@@ -83,7 +83,9 @@ public class DeathFeedbackController : MonoBehaviour
 
     public void NotifyFallingTowardAbyss()
     {
-        ProceduralGameAudio.Play(fallWhooshClip, ProceduralGameAudio.FallWhooshClip, 0.72f, 0.05f);
+        // Havada düşüş efekt sesi kapatıldı; suya düşüşte yalnızca fall-2.mp3 çalar.
+        if (fallWhooshClip != null)
+            ProceduralGameAudio.Play(fallWhooshClip, null, 0.72f, 0.05f);
     }
 
     public void PlayNonLethalHitFeedback(Vector3 hitPos)
