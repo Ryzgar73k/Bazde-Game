@@ -83,8 +83,7 @@ public class DeathFeedbackController : MonoBehaviour
 
     public void NotifyFallingTowardAbyss()
     {
-        AudioClip clipToPlay = fallWhooshClip != null ? fallWhooshClip : ProceduralGameAudio.DefaultFallAudio;
-        ProceduralGameAudio.Play(clipToPlay, ProceduralGameAudio.FallWhooshClip, 0.72f, 0.05f);
+        ProceduralGameAudio.Play(fallWhooshClip, ProceduralGameAudio.FallWhooshClip, 0.72f, 0.05f);
     }
 
     public void PlayNonLethalHitFeedback(Vector3 hitPos)
