@@ -128,7 +128,11 @@ public class SkySun21Rays : MonoBehaviour
         if (cachedSunMaterial != null) return cachedSunMaterial;
 
         if (cachedSunTexture == null)
-            cachedSunTexture = Generate21RaySunTexture(512);
+        {
+            cachedSunTexture = Resources.Load<Texture2D>("Textures/SkySun21Rays");
+            if (cachedSunTexture == null)
+                cachedSunTexture = Generate21RaySunTexture(512);
+        }
 
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
             ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
