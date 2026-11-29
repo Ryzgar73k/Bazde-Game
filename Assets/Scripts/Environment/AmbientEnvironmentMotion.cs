@@ -42,6 +42,8 @@ public class AmbientEnvironmentMotion : MonoBehaviour
 
     void Start()
     {
+        SkySun21Rays.EnsureInScene(transform);
+
         if (animatedSurfaceRenderer != null)
         {
             surfaceBasePosition = animatedSurfaceRenderer.transform.position;
