@@ -83,7 +83,8 @@ public class DeathFeedbackController : MonoBehaviour
 
     public void NotifyFallingTowardAbyss()
     {
-        ProceduralGameAudio.Play(fallWhooshClip, ProceduralGameAudio.FallWhooshClip, 0.72f, 0.05f);
+        AudioClip clipToPlay = fallWhooshClip != null ? fallWhooshClip : ProceduralGameAudio.DefaultFallAudio;
+        ProceduralGameAudio.Play(clipToPlay, ProceduralGameAudio.FallWhooshClip, 0.72f, 0.05f);
     }
 
     public void PlayNonLethalHitFeedback(Vector3 hitPos)
@@ -219,7 +220,8 @@ public class DeathFeedbackController : MonoBehaviour
 
         if (cause == DeathCause.Fall)
         {
-            ProceduralGameAudio.Play(waterSplashClip, ProceduralGameAudio.WaterSplashClip, 0.95f, 0.06f);
+            AudioClip clipToPlay = waterSplashClip != null ? waterSplashClip : ProceduralGameAudio.DefaultFallAudio;
+            ProceduralGameAudio.Play(clipToPlay, ProceduralGameAudio.WaterSplashClip, 0.95f, 0.06f);
         }
         else
         {
