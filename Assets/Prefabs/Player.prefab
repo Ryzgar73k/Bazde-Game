@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6303736838110460068}
+  - {fileID: 5317021484839082463}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!143 &3847518953406498666
@@ -96,12 +96,12 @@ MonoBehaviour:
   maxSlopeAngle: 55
   edgeSlideSpeed: 3.6
   cameraTransform: {fileID: 0}
-  animator: {fileID: 115813303315587806}
+  animator: {fileID: 2245596412694348709}
   rootMotionJumpScale: 1
   canControl: 1
   configVersion: 10
   killY: -1.5
---- !u!1001 &5832696138056294223
+--- !u!1001 &5639460713824615988
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -183,30 +183,25 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 5a8963b8ddc303b4881f4bf13c103d72, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2673062442714891091}
+      addedObject: {fileID: 4858058870167454760}
   m_SourcePrefab: {fileID: 100100000, guid: 5a8963b8ddc303b4881f4bf13c103d72, type: 3}
---- !u!95 &115813303315587806 stripped
+--- !u!95 &2245596412694348709 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 5a8963b8ddc303b4881f4bf13c103d72, type: 3}
-  m_PrefabInstance: {fileID: 5832696138056294223}
+  m_PrefabInstance: {fileID: 5639460713824615988}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &6303736838110460068 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5a8963b8ddc303b4881f4bf13c103d72, type: 3}
-  m_PrefabInstance: {fileID: 5832696138056294223}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &6642967702395576862 stripped
+--- !u!1 &4792404439162176357 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 5a8963b8ddc303b4881f4bf13c103d72, type: 3}
-  m_PrefabInstance: {fileID: 5832696138056294223}
+  m_PrefabInstance: {fileID: 5639460713824615988}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &2673062442714891091
+--- !u!114 &4858058870167454760
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6642967702395576862}
+  m_GameObject: {fileID: 4792404439162176357}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20e2e8bf45b7f6d4688cfb1e597f9d57, type: 3}
@@ -246,3 +241,8 @@ MonoBehaviour:
   downhillMaxPitch: 9
   maxSlopeSideRoll: 6
   slopeLeanSpeed: 8
+--- !u!4 &5317021484839082463 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5a8963b8ddc303b4881f4bf13c103d72, type: 3}
+  m_PrefabInstance: {fileID: 5639460713824615988}
+  m_PrefabAsset: {fileID: 0}
