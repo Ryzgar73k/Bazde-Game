@@ -770,9 +770,9 @@ public class PlayerController : MonoBehaviour
         // Kapsül kenarıyla boşlukta veya dik eğimde asılı kalmayı engellemek için ayak altı gerçek zemin desteğini doğrula
         UpdateGroundedAndSlipState(dt, jumpedThisFrame);
 
-        // Ucu ucuna kenarda kalındığında otomatik kenar tırmanışı (statik platformlar için)
+        // Ucu ucuna kenarda kalındığında otomatik kenar tırmanışı (yalnızca tepe/düşüşte ve gerçekten kenara temas yakınındayken)
         if (!effectiveGrounded && enableAutoMantle && inputEnabled && hasMoveInput
-            && verticalVelocity <= 2.5f && verticalVelocity > -14f && airborneTimer >= 0.06f)
+            && verticalVelocity <= 0.0f && verticalVelocity > -14f && airborneTimer >= 0.12f)
         {
             if (TryStartAutoMantle(GetWorldFootPosition(), wishNormalized))
                 return;
@@ -1332,8 +1332,8 @@ public class PlayerController : MonoBehaviour
         if (cc == null || wishNormalized.sqrMagnitude < 0.01f) return false;
 
         Vector3 wallOrigin = footPos + Vector3.up * 0.30f;
-        float wallDist = cc.radius + 0.42f;
-        int wallCount = Physics.SphereCastNonAlloc(wallOrigin, 0.08f, wishNormalized, mantleHitBuffer, wallDist, ~0, QueryTriggerInteraction.Ignore);
+        float wallDist = cc.radius + 0.14f;
+        int wallCount = Physics.SphereCastNonAlloc(wallOrigin, 0.06f, wishNormalized, mantleHitBuffer, wallDist, ~0, QueryTriggerInteraction.Ignore);
         bool foundWall = false;
         RaycastHit wallHit = default;
         float bestDist = float.MaxValue;
@@ -1341,6 +1341,7 @@ public class PlayerController : MonoBehaviour
         {
             var h = mantleHitBuffer[i];
             if (h.collider == null || h.collider.transform.root == transform.root) continue;
+            if (h.distance <= 0.001f || Mathf.Abs(h.normal.y) > 0.35f) continue;
             if (h.distance < bestDist)
             {
                 bestDist = h.distance;
@@ -1356,7 +1357,7 @@ public class PlayerController : MonoBehaviour
         Vector3 intoWallDir = -wallNormalFlat;
         if (Vector3.Dot(wishNormalized, intoWallDir) < 0.35f) return false;
 
-        Vector3 topOrigin = wallHit.point + Vector3.up * (mantleMaxHeight + 0.35f) + intoWallDir * 0.28f;
+        Vector3 topOrigin = wallHit.point + Vector3.up * (mantleMaxHeight + 0.35f) + intoWallDir * 0.18f;
         float topDist = mantleMaxHeight + 0.55f;
         int topCount = Physics.RaycastNonAlloc(topOrigin, Vector3.down, mantleHitBuffer, topDist, ~0, QueryTriggerInteraction.Ignore);
         bool foundTop = false;
@@ -1376,45 +1377,32 @@ public class PlayerController : MonoBehaviour
         if (!foundTop || topHit.normal.y < 0.82f || IsHazardOrDynamicCollider(topHit.collider)) return false;
 
         float ledgeDelta = topHit.point.y - footPos.y;
-        if (ledgeDelta < mantleMinHeight || ledgeDelta > mantleMaxHeight) return false;
+        float effectiveMinLedge = Mathf.Max(mantleMinHeight, 0.36f);
+        if (ledgeDelta < effectiveMinLedge || ledgeDelta > mantleMaxHeight) return false;
 
         Vector3 destFoot = topHit.point + Vector3.up * 0.03f;
         if (!HasPlayerSpaceAtFoot(destFoot)) return false;
 
         Vector3 rootOffset = transform.position - footPos;
-        bool isRealMantle = ledgeDelta >= 0.48f;
         mantleTargetRot = Quaternion.LookRotation(intoWallDir, Vector3.up);
+        float heightFrac = Mathf.InverseLerp(effectiveMinLedge, mantleMaxHeight, ledgeDelta);
+        mantleActiveDuration = Mathf.Lerp(0.28f, Mathf.Max(0.36f, mantleDuration), heightFrac);
 
-        if (isRealMantle)
+        isMantleHandIKActive = ledgeDelta >= 0.45f;
+        if (isMantleHandIKActive)
         {
-            isMantleHandIKActive = true;
-            mantleActiveDuration = Mathf.Max(0.30f, mantleDuration);
-            transform.rotation = mantleTargetRot;
-
             Vector3 ledgeRight = Vector3.Cross(Vector3.up, intoWallDir).normalized;
             Vector3 ledgeEdge = new Vector3(wallHit.point.x, topHit.point.y, wallHit.point.z) + intoWallDir * 0.06f;
             mantleLeftHandPos = ledgeEdge - ledgeRight * 0.17f + Vector3.up * 0.03f;
             mantleRightHandPos = ledgeEdge + ledgeRight * 0.17f + Vector3.up * 0.03f;
             mantleWallNormal = wallNormalFlat;
-
-            Vector3 wallAnchorXZ = wallHit.point + wallNormalFlat * (cc.radius + 0.16f);
-            Vector3 midXZ = wallHit.point + wallNormalFlat * (cc.radius + 0.10f);
-            mantleStartPos = new Vector3(wallAnchorXZ.x, transform.position.y, wallAnchorXZ.z);
-            mantleEndPos = (destFoot + intoWallDir * 0.10f) + rootOffset;
-            float chestAtLipY = (topHit.point.y - 0.55f) + rootOffset.y;
-            mantleMidPos = new Vector3(midXZ.x, Mathf.Clamp(chestAtLipY, mantleStartPos.y, mantleEndPos.y - 0.10f), midXZ.z);
         }
-        else
-        {
-            if (verticalVelocity > 0.5f) return false;
-            isMantleHandIKActive = false;
-            mantleActiveDuration = 0.14f;
 
-            Vector3 midXZ = wallHit.point + wallNormalFlat * (cc.radius + 0.06f);
-            mantleStartPos = transform.position;
-            mantleEndPos = destFoot + rootOffset;
-            mantleMidPos = new Vector3(midXZ.x, mantleEndPos.y + 0.02f, midXZ.z);
-        }
+        Vector3 midXZ = wallHit.point + wallNormalFlat * (cc.radius + 0.08f);
+        mantleStartPos = transform.position;
+        mantleEndPos = (destFoot + intoWallDir * 0.04f) + rootOffset;
+        float chestAtLipY = (topHit.point.y - 0.50f) + rootOffset.y;
+        mantleMidPos = new Vector3(midXZ.x, Mathf.Clamp(chestAtLipY, mantleStartPos.y, mantleEndPos.y - 0.05f), midXZ.z);
 
         mantleElapsed = 0f;
         isMantling = true;
@@ -1432,7 +1420,7 @@ public class PlayerController : MonoBehaviour
             EnsureAnimatorParamsCached();
             if (hasJumpParam) animator.ResetTrigger(JumpTrigger);
             if (hasBounceParam) animator.ResetTrigger(BounceTrigger);
-            if (isRealMantle && hasMantleParam) animator.SetTrigger(MantleTrigger);
+            if (hasMantleParam) animator.SetTrigger(MantleTrigger);
         }
         return true;
     }
@@ -1459,15 +1447,11 @@ public class PlayerController : MonoBehaviour
         transform.position = pos;
         transform.rotation = Quaternion.Slerp(transform.rotation, mantleTargetRot, 1f - Mathf.Exp(-26f * dt));
 
-        bool reportGrounded = !isMantleHandIKActive && t >= 0.30f;
-        if (reportGrounded)
-            isJumpOrFallAirborne = false;
-
         if (animator != null)
         {
             EnsureAnimatorParamsCached();
             if (hasSpeedParam) animator.SetFloat(SpeedParam, 0.5f);
-            SyncGroundedAndVerticalVelocity(reportGrounded);
+            SyncGroundedAndVerticalVelocity(false);
         }
 
         if (t >= 1f)
@@ -1486,6 +1470,7 @@ public class PlayerController : MonoBehaviour
             if (animator != null)
             {
                 EnsureAnimatorParamsCached();
+                if (hasMantleParam) animator.ResetTrigger(MantleTrigger);
                 SyncGroundedAndVerticalVelocity(true);
             }
             Physics.SyncTransforms();
