@@ -656,9 +656,11 @@ public class PlayerController : MonoBehaviour
 
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
-            airborneTimer = 0.2f;
+            airborneTimer = 0.08f;
             effectiveGrounded = false;
             isJumpOrFallAirborne = true;
+            isSlippingOffEdge = false;
+            edgeSlipDir = Vector3.zero;
             activeWheelRotator = null;
             activeCylinder = null;
             activeMovingPlatform = null;
@@ -766,7 +768,7 @@ public class PlayerController : MonoBehaviour
         ResolveRotatingObstaclePushes(dt);
 
         // Kapsül kenarıyla boşlukta veya dik eğimde asılı kalmayı engellemek için ayak altı gerçek zemin desteğini doğrula
-        UpdateGroundedAndSlipState(dt);
+        UpdateGroundedAndSlipState(dt, jumpedThisFrame);
 
         // Ucu ucuna kenarda kalındığında otomatik kenar tırmanışı (statik platformlar için)
         if (!effectiveGrounded && enableAutoMantle && inputEnabled && hasMoveInput
@@ -892,7 +894,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    void UpdateGroundedAndSlipState(float dt)
+    void UpdateGroundedAndSlipState(float dt, bool jumpedThisFrame)
     {
         if (cc == null || !cc.isGrounded)
         {
@@ -903,14 +905,18 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (EvaluateFootholdSupport(out Vector3 slipDir))
+        if (EvaluateFootholdSupport(out Vector3 slipDir, jumpedThisFrame))
         {
             effectiveGrounded = true;
             isSlippingOffEdge = false;
             edgeSlipDir = Vector3.zero;
             airborneTimer = 0f;
-            if (verticalVelocity <= 0.1f)
+            if (!jumpedThisFrame && verticalVelocity <= 1.5f)
+            {
                 isJumpOrFallAirborne = false;
+                if (verticalVelocity > 0f)
+                    verticalVelocity = 0f;
+            }
             return;
         }
 
@@ -928,8 +934,8 @@ public class PlayerController : MonoBehaviour
         worldCenter = transform.TransformPoint(cc.center);
         float halfSpine = Mathf.Max(0f, cc.height * 0.5f - cc.radius);
         bottomSphereCenter = worldCenter - Vector3.up * halfSpine;
-        // Dar ayak merkezi destegi: karakterin agirlik merkezi kenarin disina ciktiginda pahli kenarda asili kalmasin
-        probeRadius = Mathf.Clamp(cc.radius * 0.45f, 0.06f, 0.075f);
+        // Dengeli ayak merkezi desteği: dar collider kenarlarında yalancı boşluk üretmezken gerçek uçurum taşmasında kaydırır
+        probeRadius = Mathf.Clamp(cc.radius * 0.62f, 0.085f, 0.105f);
         minWalkableY = Mathf.Cos(Mathf.Clamp(maxSlopeAngle, 15f, 85f) * Mathf.Deg2Rad);
     }
 
@@ -1018,6 +1024,18 @@ public class PlayerController : MonoBehaviour
         }
         if (hasDirectionalInputThisFrame && lastWishDir.sqrMagnitude > 0.01f)
         {
+            if (hasGroundContact && bestGroundNormalY >= 0.85f)
+            {
+                Vector3 inwardOrigin = bottomSphereCenter + Vector3.up * 0.14f + lastWishDir * 0.12f;
+                float inwardLen = skinBottomOffset + 0.14f + 0.10f;
+                if (Physics.Raycast(inwardOrigin, Vector3.down, out RaycastHit inwardHit, inwardLen, ~0, QueryTriggerInteraction.Ignore)
+                    && !inwardHit.collider.transform.IsChildOf(transform)
+                    && inwardHit.normal.y >= 0.85f
+                    && inwardHit.point.y >= capsuleBottomY - 0.08f
+                    && inwardHit.point.y <= capsuleBottomY + 0.18f)
+                    return true;
+            }
+
             const float lipHeadroom = 0.16f;
             float forwardLen = skinBottomOffset + lipHeadroom + step + 0.04f;
             for (float d = 0.14f; d <= 0.28f; d += 0.14f)
@@ -1041,7 +1059,7 @@ public class PlayerController : MonoBehaviour
         return hit.point.y >= capsuleBottomY - (0.065f + slopeTolerance);
     }
 
-    bool EvaluateFootholdSupport(out Vector3 slipDir)
+    bool EvaluateFootholdSupport(out Vector3 slipDir, bool jumpedThisFrame)
     {
         slipDir = Vector3.zero;
         if (cc == null) return false;
@@ -1060,17 +1078,20 @@ public class PlayerController : MonoBehaviour
             if (IsHitSupportingBottom(centerWalkableHit, capsuleBottomY, skinBottomOffset))
                 return true;
 
-            // Tam alt boşluk/uçurum değil, adım yüksekliği dahilinde zemin varsa ve oyuncu yürüyorsa basamak aşımını kesme
             float centerDrop = capsuleBottomY - centerWalkableHit.point.y;
+            if (cc.isGrounded && !jumpedThisFrame && centerWalkableHit.normal.y >= 0.85f && centerDrop <= 0.10f)
+                return true;
+
+            // Tam alt boşluk/uçurum değil, adım yüksekliği dahilinde zemin varsa ve oyuncu yürüyorsa basamak aşımını kesme
             bool isActivelyStepping = hasDirectionalInputThisFrame || horizontalVelocity.sqrMagnitude > 0.25f;
             if (isActivelyStepping && !isJumpOrFallAirborne && centerDrop <= effectiveStep + 0.02f)
                 return true;
         }
 
-        // 2. Dar küre taraması: merkez ışını kıl payı boşluktayken yalnızca düz sayılabilecek üst yüzeye (normal.y >= 0.90) basışta izin ver; pahlı dış kenara izin verme
+        // 2. Dar küre taraması: merkez ışını kıl payı boşluktayken yürünebilir üst yüzeye (normal.y >= 0.80) basışta izin ver; dik yan duvara izin verme
         TryFindFootholdHits(bottomSphereCenter, probeRadius, sphereProbeDist, minWalkableY, out RaycastHit probeWalkableHit, out RaycastHit probeSteepHit, out bool hasProbeWalkable, out bool hasProbeSteep);
         if (hasProbeWalkable &&
-            probeWalkableHit.normal.y >= Mathf.Max(minWalkableY, 0.90f) &&
+            probeWalkableHit.normal.y >= Mathf.Max(minWalkableY, 0.80f) &&
             IsHitSupportingBottom(probeWalkableHit, capsuleBottomY, skinBottomOffset))
             return true;
 
@@ -1280,6 +1301,8 @@ public class PlayerController : MonoBehaviour
         airborneTimer = 0.2f;
         effectiveGrounded = false;
         isJumpOrFallAirborne = true;
+        isSlippingOffEdge = false;
+        edgeSlipDir = Vector3.zero;
         canCutJump = false;
         activeWheelRotator = null;
         activeCylinder = null;
@@ -1383,8 +1406,9 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
+            if (verticalVelocity > 0.5f) return false;
             isMantleHandIKActive = false;
-            mantleActiveDuration = 0.22f;
+            mantleActiveDuration = 0.14f;
 
             Vector3 midXZ = wallHit.point + wallNormalFlat * (cc.radius + 0.06f);
             mantleStartPos = transform.position;
@@ -1435,11 +1459,15 @@ public class PlayerController : MonoBehaviour
         transform.position = pos;
         transform.rotation = Quaternion.Slerp(transform.rotation, mantleTargetRot, 1f - Mathf.Exp(-26f * dt));
 
+        bool reportGrounded = !isMantleHandIKActive && t >= 0.30f;
+        if (reportGrounded)
+            isJumpOrFallAirborne = false;
+
         if (animator != null)
         {
             EnsureAnimatorParamsCached();
             if (hasSpeedParam) animator.SetFloat(SpeedParam, 0.5f);
-            SyncGroundedAndVerticalVelocity(false);
+            SyncGroundedAndVerticalVelocity(reportGrounded);
         }
 
         if (t >= 1f)
@@ -1455,6 +1483,11 @@ public class PlayerController : MonoBehaviour
             airborneAnimDuration = 0f;
             minAirborneVy = 0f;
             verticalVelocity = -0.5f;
+            if (animator != null)
+            {
+                EnsureAnimatorParamsCached();
+                SyncGroundedAndVerticalVelocity(true);
+            }
             Physics.SyncTransforms();
         }
     }

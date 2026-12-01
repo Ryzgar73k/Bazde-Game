@@ -114,6 +114,7 @@ public static class BazdeHeroSetupTool
 
         Material mat = CreateOrUpdateMaterial();
         Avatar avatar = ConfigureFbxAndGetAvatar(mat);
+        AnimationSetupTool.SetupAnimations();
         UpdatePlayerPrefab(avatar, mat);
         AuditAndSaveLevelScenes(avatar, mat);
 
@@ -556,6 +557,54 @@ public static class BazdeHeroSetupTool
 
             CaptureState("10_Bounce", "Bounce", 3.5f, false, 0.40f, frontThreeQuarter, target, "anim_10_Bounce.png");
             CaptureState("11_Mantle", "Mantle", 0.0f, false, 0.40f, target + pFwd * 2.1f - pRight * 0.9f + Vector3.up * 0.25f, target, "anim_11_Mantle.png");
+
+            // Bounce & BounceTwist çoklu kare kontrolü (kalça takipli kamera + ayak/bacak hizalama metriği)
+            float[] bounceTimes = { 0.10f, 0.25f, 0.40f, 0.55f, 0.70f, 0.85f };
+            void CaptureBounceSequence(string stateName, string filePrefix)
+            {
+                for (int i = 0; i < bounceTimes.Length; i++)
+                {
+                    float nt = bounceTimes[i];
+                    anim.Rebind();
+                    anim.SetBool("IsGrounded", false);
+                    anim.SetFloat("Speed", 3.5f);
+                    anim.SetFloat("AnimSpeedMultiplier", 1f);
+                    anim.SetFloat("BounceSpeed", 1f);
+                    anim.Update(0.01f);
+                    anim.Play(stateName, 0, nt);
+                    anim.Update(0.001f);
+                    VerifyAll52BonesFinite(anim, $"{stateName}_{i + 1}");
+
+                    Transform hips = anim.GetBoneTransform(HumanBodyBones.Hips);
+                    Transform lShin = anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+                    Transform lFoot = anim.GetBoneTransform(HumanBodyBones.LeftFoot);
+                    Transform rShin = anim.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+                    Transform rFoot = anim.GetBoneTransform(HumanBodyBones.RightFoot);
+
+                    float lRightDot = (lShin != null && lFoot != null) ? Vector3.Dot(lFoot.right, lShin.right) : 0f;
+                    float rRightDot = (rShin != null && rFoot != null) ? Vector3.Dot(rFoot.right, rShin.right) : 0f;
+                    Transform lToes = anim.GetBoneTransform(HumanBodyBones.LeftToes);
+                    Transform rToes = anim.GetBoneTransform(HumanBodyBones.RightToes);
+                    float lShinFootDot = (lShin != null && lFoot != null && lToes != null)
+                        ? Vector3.Dot((lFoot.position - lShin.position).normalized, (lToes.position - lFoot.position).normalized)
+                        : 0f;
+                    float rShinFootDot = (rShin != null && rFoot != null && rToes != null)
+                        ? Vector3.Dot((rFoot.position - rShin.position).normalized, (rToes.position - rFoot.position).normalized)
+                        : 0f;
+
+                    Debug.Log(
+                        $"[BounceCheck] {stateName} t={nt:F2}: L_rightDot={lRightDot:F3}, R_rightDot={rRightDot:F3}, " +
+                        $"L_shinFootDot={lShinFootDot:F3}, R_shinFootDot={rShinFootDot:F3}, HipsY={(hips != null ? hips.position.y : 0f):F3}"
+                    );
+
+                    Vector3 lookPt = hips != null ? hips.position : target;
+                    capCam.transform.position = lookPt + pFwd * 1.45f + pRight * 1.15f + Vector3.up * 0.20f;
+                    capCam.transform.LookAt(lookPt);
+                    RenderCamToPng(capCam, Path.Combine(ChecksOutDir, $"{filePrefix}_{i + 1:00}.png"), 512, 512);
+                }
+            }
+            CaptureBounceSequence("Bounce", "bounce1");
+            CaptureBounceSequence("BounceTwist", "bounce2");
 
             // 12. Parmak kavrama testi (Human@HandsClosed01.fbx)
             AnimationClip gripClip = LoadFirstClipFromFbx(HandsClosedAnimPath);

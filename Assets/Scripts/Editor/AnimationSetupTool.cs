@@ -138,6 +138,29 @@ public static class AnimationSetupTool
         string bounce2Path = FindCustomAssetPath(new[] { "Anim_Bounce_2", "Front Twist Flip", "Twist Flip" });
         string mantlePath = FindCustomAssetPath(new[] { "Anim_Mantle", "Braced Hang To Crouch", "Mantle", "Braced Hang" });
 
+        Avatar mixamoAvatar = LoadMixamoSourceAvatar();
+        if (mixamoAvatar != null && AssetDatabase.IsValidFolder(AnimationsFolder))
+        {
+            foreach (string guid in AssetDatabase.FindAssets("", new[] { AnimationsFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (AssetDatabase.IsValidFolder(path)) continue;
+                string fileName = Path.GetFileName(path);
+                if (!fileName.StartsWith("Anim_", StringComparison.OrdinalIgnoreCase) ||
+                    !fileName.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var imp = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (imp != null && (imp.animationType != ModelImporterAnimationType.Human
+                    || imp.avatarSetup != ModelImporterAvatarSetup.CopyFromOther
+                    || imp.sourceAvatar != mixamoAvatar))
+                {
+                    EnsureHumanImporter(path);
+                    imp.SaveAndReimport();
+                }
+            }
+        }
+
         if (bmIdle == null) ConfigureAnimFbx(idlePath, groundFeet: true, loop: true, lockRootY: true);
         if (bmWalk == null && walkPath != null) ConfigureAnimFbx(walkPath, groundFeet: true, loop: true, lockRootY: true);
         if (bmRun == null) ConfigureAnimFbx(runPath, groundFeet: true, loop: true, lockRootY: true);
@@ -550,9 +573,9 @@ public static class AnimationSetupTool
 
         var toInAir = state.AddTransition(inAirState);
         toInAir.hasExitTime = false;
-        toInAir.duration = 0.16f;
+        toInAir.duration = 0.14f;
         toInAir.interruptionSource = TransitionInterruptionSource.Destination;
-        toInAir.AddCondition(AnimatorConditionMode.Less, -16.0f, "VerticalVelocity");
+        toInAir.AddCondition(AnimatorConditionMode.Less, -12.5f, "VerticalVelocity");
     }
 
     static void WireBounceState(AnimatorState state, AnimatorState fallLoopState, AnimatorState landTargetState)
@@ -587,6 +610,29 @@ public static class AnimationSetupTool
         toGround.AddCondition(AnimatorConditionMode.Less, 0.5f, "VerticalVelocity");
     }
 
+    const string MixamoSourceAvatarPath = "Assets/char.fbx";
+
+    static Avatar LoadMixamoSourceAvatar()
+    {
+        if (!File.Exists(MixamoSourceAvatarPath)) return null;
+        var charImporter = AssetImporter.GetAtPath(MixamoSourceAvatarPath) as ModelImporter;
+        if (charImporter != null && (charImporter.animationType != ModelImporterAnimationType.Human
+            || charImporter.avatarSetup == ModelImporterAvatarSetup.NoAvatar))
+        {
+            charImporter.animationType = ModelImporterAnimationType.Human;
+            if (charImporter.avatarSetup == ModelImporterAvatarSetup.NoAvatar)
+                charImporter.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            charImporter.SaveAndReimport();
+        }
+
+        foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(MixamoSourceAvatarPath))
+        {
+            if (obj is Avatar av && av.isValid && av.isHuman)
+                return av;
+        }
+        return null;
+    }
+
     static ModelImporter EnsureHumanImporter(string assetPath)
     {
         var importer = AssetImporter.GetAtPath(assetPath) as ModelImporter;
@@ -598,8 +644,18 @@ public static class AnimationSetupTool
         if (importer == null) return null;
         if (importer.animationType != ModelImporterAnimationType.Human)
             importer.animationType = ModelImporterAnimationType.Human;
-        if (importer.avatarSetup == ModelImporterAvatarSetup.NoAvatar)
+
+        bool isAnimFolderFbx = assetPath.StartsWith(AnimationsFolder + "/", StringComparison.OrdinalIgnoreCase);
+        Avatar mixamoAvatar = isAnimFolderFbx ? LoadMixamoSourceAvatar() : null;
+        if (mixamoAvatar != null)
+        {
+            importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+            importer.sourceAvatar = mixamoAvatar;
+        }
+        else if (importer.avatarSetup == ModelImporterAvatarSetup.NoAvatar)
+        {
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        }
         return importer;
     }
 
