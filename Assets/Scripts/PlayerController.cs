@@ -125,6 +125,7 @@ public class PlayerController : MonoBehaviour
     static readonly int BounceVariantParam = Animator.StringToHash("BounceVariant");
     static readonly int JumpStateHash = Animator.StringToHash("Jump");
     static readonly int JumpUpStateHash = Animator.StringToHash("JumpUp");
+    static readonly int LocomotionStateHash = Animator.StringToHash("Locomotion");
 
     RuntimeAnimatorController cachedController;
     int cachedParamCount = -1;
@@ -300,10 +301,14 @@ public class PlayerController : MonoBehaviour
         if (rootRelay != null) rootRelay.Consume();
         if (animator != null)
         {
+            EnsureAnimatorParamsCached();
             if (hasJumpParam) animator.ResetTrigger(JumpTrigger);
             if (hasBounceParam) animator.ResetTrigger(BounceTrigger);
             if (hasLandParam) animator.ResetTrigger(LandTrigger);
             if (hasMantleParam) animator.ResetTrigger(MantleTrigger);
+            if (hasSpeedParam) animator.SetFloat(SpeedParam, 0f);
+            if (hasAnimSpeedMultiplierParam) animator.SetFloat(AnimSpeedMultiplierParam, 1f);
+            SyncGroundedAndVerticalVelocity(true);
         }
     }
 
@@ -325,6 +330,31 @@ public class PlayerController : MonoBehaviour
         SetVisualVisible(true);
 
         if (cc == null) cc = GetComponent<CharacterController>();
+
+        bool snappedToGround = false;
+        Vector3 rayOrigin = newPosition + Vector3.up * 0.45f;
+        int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, footholdHitBuffer, 1.5f, ~0, QueryTriggerInteraction.Ignore);
+        float bestDist = float.MaxValue;
+        RaycastHit bestHit = default;
+        for (int i = 0; i < hitCount; i++)
+        {
+            var h = footholdHitBuffer[i];
+            if (h.collider == null || h.collider.isTrigger) continue;
+            if (h.collider.transform.IsChildOf(transform)) continue;
+            if (h.normal.y < 0.75f) continue;
+            if (h.distance < bestDist)
+            {
+                bestDist = h.distance;
+                bestHit = h;
+                snappedToGround = true;
+            }
+        }
+        if (snappedToGround)
+        {
+            float bottomLocalY = cc != null ? (cc.center.y - (cc.height * 0.5f) - cc.skinWidth) : 0f;
+            newPosition.y = bestHit.point.y - bottomLocalY + 0.005f;
+        }
+
         if (cc != null) cc.enabled = false;
 
         transform.position = newPosition;
@@ -333,7 +363,21 @@ public class PlayerController : MonoBehaviour
 
         if (cc != null) cc.enabled = true;
         ResetVelocity();
+        effectiveGrounded = snappedToGround;
+        if (snappedToGround)
+            coyoteCounter = coyoteTime;
         Physics.SyncTransforms();
+
+        if (animator != null)
+        {
+            EnsureAnimatorParamsCached();
+            if (hasSpeedParam) animator.SetFloat(SpeedParam, 0f);
+            if (hasAnimSpeedMultiplierParam) animator.SetFloat(AnimSpeedMultiplierParam, 1f);
+            SyncGroundedAndVerticalVelocity(true);
+            if (animator.HasState(0, LocomotionStateHash))
+                animator.Play(LocomotionStateHash, 0, 0f);
+            animator.Update(0f);
+        }
 
         var camFollow = cameraTransform != null ? cameraTransform.GetComponent<ThirdPersonCamera>() : null;
         if (camFollow != null)
