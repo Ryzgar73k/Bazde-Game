@@ -10,8 +10,15 @@ public static class PlayerSetupMenu
     [MenuItem("Tools/Parkur/Oyuncuyu Kur")]
     static void Setup()
     {
-        // 1. Önce Remy'nin materyal ve renklerini çıkarıp URP'ye uyarla
-        FixRemyMaterials.ExtractAndFixMaterials();
+        // 1. Önce varsa BazdeHero modelini, yoksa Remy'nin materyalini hazırla
+        const string bazdePath = "Assets/Characters/BazdeHero/BazdeHero_Mobile_Humanoid.fbx";
+        var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(bazdePath);
+        bool usingBazdeHero = modelAsset != null;
+        if (!usingBazdeHero)
+        {
+            FixRemyMaterials.ExtractAndFixMaterials();
+            modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/char.fbx");
+        }
 
         // 2. Zemin
         if (GameObject.Find("Ground") == null && GameObject.Find("Plane") == null)
@@ -55,8 +62,7 @@ public static class PlayerSetupMenu
         var pc = player.GetComponent<PlayerController>();
         if (pc == null) pc = player.AddComponent<PlayerController>();
 
-        // 4. Remy (char.fbx) modelini ekle
-        var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/char.fbx");
+        // 4. Karakter modelini ekle (öncelik BazdeHero, yedek Remy char.fbx)
         if (modelAsset != null)
         {
             for (int i = player.transform.childCount - 1; i >= 0; i--)

@@ -97,7 +97,9 @@ public static class AnimationSetupTool
 
     static void EnsureCharacterHumanoid()
     {
-        var charImporter = AssetImporter.GetAtPath("Assets/char.fbx") as ModelImporter;
+        const string bazdePath = "Assets/Characters/BazdeHero/BazdeHero_Mobile_Humanoid.fbx";
+        string targetPath = File.Exists(bazdePath) ? bazdePath : "Assets/char.fbx";
+        var charImporter = AssetImporter.GetAtPath(targetPath) as ModelImporter;
         if (charImporter != null && charImporter.animationType != ModelImporterAnimationType.Human)
         {
             charImporter.animationType = ModelImporterAnimationType.Human;
