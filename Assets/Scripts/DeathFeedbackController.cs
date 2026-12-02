@@ -29,6 +29,9 @@ public class DeathFeedbackController : MonoBehaviour
     public float spawnPopDuration = 0.20f;
     public float spawnControlLock = 0.14f;
 
+    [Header("Suya Düşme Prefabı (Boşsa Resources/Prefabs/WaterSplashEffect Yüklenir)")]
+    public GameObject waterSplashPrefab;
+
     [Header("Özel Ses Klipleri (Opsiyonel - Boşsa Prosedürel Çalar)")]
     public AudioClip fallWhooshClip;
     public AudioClip waterSplashClip;
@@ -47,6 +50,8 @@ public class DeathFeedbackController : MonoBehaviour
     private Coroutine vignetteRoutine;
 
     private static Sprite cachedVignetteSprite;
+    private static GameObject cachedWaterSplashPrefab;
+    private static bool waterSplashPrefabLoaded;
     private static Texture2D cachedParticleTexture;
     private static Material cachedParticleMaterial;
     private static Texture2D cachedDropletTexture;
@@ -131,11 +136,37 @@ public class DeathFeedbackController : MonoBehaviour
         if (cause != DeathCause.Fall)
             TriggerHitStop(trapHitStopDuration, trapHitStopScale);
 
-        SpawnDeathBurst(deathPos, cause, surfaceY);
+        bool usedWaterPrefab = false;
+        bool waterPrefabHadAudio = false;
+        if (cause == DeathCause.Fall)
+        {
+            GameObject splashPrefab = ResolveWaterSplashPrefab();
+            if (splashPrefab != null)
+            {
+                Vector3 splashPos = new Vector3(deathPos.x, surfaceY + 0.08f, deathPos.z);
+                GameObject splashInstance = Instantiate(splashPrefab, splashPos, Quaternion.identity);
+                usedWaterPrefab = true;
+
+                var src = splashInstance.GetComponentInChildren<AudioSource>(true);
+                if (src != null && src.clip != null)
+                {
+                    src.volume = Mathf.Clamp01(src.volume * GameFeelSettings.EffectiveSfxGain);
+                    if (!src.isPlaying) src.Play();
+                    waterPrefabHadAudio = true;
+                }
+
+                Destroy(splashInstance, 3.5f);
+            }
+        }
+
+        if (!usedWaterPrefab)
+            SpawnDeathBurst(deathPos, cause, surfaceY);
+
         if (extraDeathVFX != null)
             Instantiate(extraDeathVFX, deathPos, Quaternion.identity);
 
-        PlayDeathAudio(cause, extraDeathSound, deathPos);
+        if (!waterPrefabHadAudio)
+            PlayDeathAudio(cause, extraDeathSound, deathPos);
         TriggerHaptic();
 
         Color vignetteCol = cause == DeathCause.Fall
@@ -181,6 +212,17 @@ public class DeathFeedbackController : MonoBehaviour
         }
 
         yield return FadeScreenAlpha(1f, 0f, fadeInDuration);
+    }
+
+    private GameObject ResolveWaterSplashPrefab()
+    {
+        if (waterSplashPrefab != null) return waterSplashPrefab;
+        if (!waterSplashPrefabLoaded)
+        {
+            cachedWaterSplashPrefab = Resources.Load<GameObject>("Prefabs/WaterSplashEffect");
+            waterSplashPrefabLoaded = true;
+        }
+        return cachedWaterSplashPrefab;
     }
 
     private void TriggerHitStop(float duration, float slowScale)

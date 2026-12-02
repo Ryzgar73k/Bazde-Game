@@ -294,6 +294,7 @@ public class PlayerController : MonoBehaviour
         activeWheelRotator = null;
         activeCylinder = null;
         activeMovingPlatform = null;
+        activeConveyorBelt = null;
         lastWalkableNormal = Vector3.up;
         hadWalkableNormalLastFrame = false;
         if (cc != null && !cc.enabled) cc.enabled = true;
@@ -716,10 +717,14 @@ public class PlayerController : MonoBehaviour
             move = (horizontalVelocity + Vector3.up * verticalVelocity) * dt;
         }
 
-        // 1. Eğer oyuncu hareketli platform, dönen çark veya döner silindirin üstündeyse taşı/sürükle
+        // 1. Eğer oyuncu hareketli platform, konveyör bant, dönen çark veya döner silindirin üstündeyse taşı/sürükle
         if (grounded && activeMovingPlatform != null && activeMovingPlatform.isActiveAndEnabled)
         {
             move += activeMovingPlatform.FrameDelta;
+        }
+        if (grounded && activeConveyorBelt != null && activeConveyorBelt.isActiveAndEnabled)
+        {
+            move += activeConveyorBelt.WorldVelocity * dt;
         }
 
         Vector3 footPos = GetWorldFootPosition();
@@ -748,6 +753,7 @@ public class PlayerController : MonoBehaviour
         activeWheelRotator = null;
         activeCylinder = null;
         activeMovingPlatform = null;
+        activeConveyorBelt = null;
         hasGroundContact = false;
         bestGroundNormalY = -1f;
         bestGroundNormal = Vector3.up;
@@ -848,10 +854,11 @@ public class PlayerController : MonoBehaviour
         PlayerInputState.EndFrame();
     }
 
-    // Üzerinde durulan hareketli platform, dönen çark ve döner silindir takibi
+    // Üzerinde durulan hareketli platform, konveyör bant, dönen çark ve döner silindir takibi
     ContinuousRotator activeWheelRotator;
     RotatingCylinderObstacle activeCylinder;
     MovingPlatform activeMovingPlatform;
+    ConveyorBelt activeConveyorBelt;
     Vector3 lastWalkableNormal = Vector3.up;
     bool hadWalkableNormalLastFrame;
 
@@ -874,6 +881,9 @@ public class PlayerController : MonoBehaviour
         {
             var mp = hit.collider.GetComponentInParent<MovingPlatform>();
             if (mp != null) activeMovingPlatform = mp;
+
+            var belt = hit.collider.GetComponentInParent<ConveyorBelt>();
+            if (belt != null) activeConveyorBelt = belt;
 
             // Dönen çark / döner silindir grubunun pivotunun altındaysa onu aktif platform yap
             var marker = hit.collider.GetComponentInParent<RotatorPivotMarker>();
@@ -1481,6 +1491,8 @@ public class PlayerController : MonoBehaviour
             || col.GetComponentInParent<KillZone>() != null
             || col.GetComponentInParent<TrampolinePad>() != null
             || col.GetComponentInParent<MovingPlatform>() != null
+            || col.GetComponentInParent<ConveyorBelt>() != null
+            || col.GetComponentInParent<BlinkingPlatform>() != null
             || col.GetComponentInParent<ContinuousRotator>() != null
             || col.GetComponentInParent<RotatingCylinderObstacle>() != null
             || col.GetComponentInParent<RotatorPivotMarker>() != null;

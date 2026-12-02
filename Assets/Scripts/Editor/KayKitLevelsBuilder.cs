@@ -7,15 +7,21 @@ using UnityEngine;
 /// </summary>
 public static class KayKitLevelsBuilder
 {
-    [MenuItem("Tools/Parkur/Tum KayKit Levellerini Olustur (1-4)")]
+    [MenuItem("Tools/Parkur/Tum KayKit Levellerini Olustur (1-10)")]
     public static void BuildAllStandardLevels()
     {
         BuildLevel1Scene();
         BuildLevel2Scene();
         BuildLevel3Scene();
         Level4Builder.BuildLevel4Scene();
+        Level5Builder.BuildLevel5Scene();
+        Level6Builder.BuildLevel6Scene();
+        Level7Builder.BuildLevel7Scene();
+        Level8Builder.BuildLevel8Scene();
+        Level9Builder.BuildLevel9Scene();
+        Level10Builder.BuildLevel10Scene();
         KayKitLevelKit.RegisterAllStandardBuildScenes();
-        Debug.Log("[KayKitLevelsBuilder] Tüm 4 KayKit parkur sahnesi (Level1–Level4) oluşturuldu ve Build Settings güncellendi!");
+        Debug.Log("[KayKitLevelsBuilder] Tüm 10 KayKit parkur sahnesi (Level1–Level10) oluşturuldu ve Build Settings güncellendi!");
     }
 
     [MenuItem("Tools/Parkur/Level 1 Sahnesini Olustur (KayKit)")]

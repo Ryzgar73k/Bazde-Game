@@ -29,11 +29,18 @@ public class HoistableFlag : MonoBehaviour
     public WavingFlagMesh wavingFlag;
     [Range(0.1f, 1f)] public float loweredWaveScale = 0.42f;
 
+    [Header("Yaklaşınca Göndere Çek (Trigger Box)")]
+    [Tooltip("Açıksa (ve WavingFlagMesh varsa) oyuncu kutunun içine girdiğinde bayrak otomatik göndere çekilir ve tam dalgalanır.")]
+    public bool raiseOnPlayerProximity = true;
+    public Vector3 proximityBoxCenter = new Vector3(0f, 2.5f, 0f);
+    public Vector3 proximityBoxSize = new Vector3(9.5f, 6.0f, 9.5f);
+
     public bool IsRaised { get; private set; }
 
     private bool swappedToActiveMesh;
     private float baseWaveAmplitude = 0.24f;
     private Coroutine hoistRoutine;
+    private BoxCollider proximityTrigger;
 
     void Awake()
     {
@@ -52,6 +59,16 @@ public class HoistableFlag : MonoBehaviour
         {
             baseWaveAmplitude = wavingFlag.waveAmplitude;
             wavingFlag.waveAmplitude = baseWaveAmplitude * loweredWaveScale;
+
+            if (raiseOnPlayerProximity)
+            {
+                proximityTrigger = GetComponent<BoxCollider>();
+                if (proximityTrigger == null)
+                    proximityTrigger = gameObject.AddComponent<BoxCollider>();
+                proximityTrigger.isTrigger = true;
+                proximityTrigger.center = proximityBoxCenter;
+                proximityTrigger.size = proximityBoxSize;
+            }
         }
 
         if (movingTarget != null)
@@ -60,6 +77,35 @@ public class HoistableFlag : MonoBehaviour
             lp.y = loweredLocalY;
             movingTarget.localPosition = lp;
         }
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        TryRaiseFromCollider(other);
+    }
+
+    void OnTriggerStay(Collider other)
+    {
+        TryRaiseFromCollider(other);
+    }
+
+    private void TryRaiseFromCollider(Collider other)
+    {
+        if (IsRaised || !raiseOnPlayerProximity || wavingFlag == null || other == null) return;
+        if (other.CompareTag("Player") || other.GetComponentInParent<PlayerController>() != null)
+            Raise();
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        if (!raiseOnPlayerProximity || (wavingFlag == null && GetComponentInChildren<WavingFlagMesh>() == null))
+            return;
+
+        Gizmos.color = new Color(0.2f, 1f, 0.4f, 0.25f);
+        Gizmos.matrix = transform.localToWorldMatrix;
+        Gizmos.DrawCube(proximityBoxCenter, proximityBoxSize);
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireCube(proximityBoxCenter, proximityBoxSize);
     }
 
     public void Raise()

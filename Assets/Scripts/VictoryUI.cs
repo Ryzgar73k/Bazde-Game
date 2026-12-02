@@ -28,10 +28,12 @@ public class VictoryUI : MonoBehaviour
     private GameObject canvasGO;
     private CanvasGroup canvasGroup;
     private RectTransform cardTransform;
+    private Text titleText;
     private Text subtitleText;
     private Text timerText;
     private Text recordText;
     private Text nextButtonText;
+    private GameObject finaleRibbonGO;
 
     private string cachedNextScene = "";
     private string cachedMenuScene = "Level1";
@@ -72,25 +74,26 @@ public class VictoryUI : MonoBehaviour
             BuildUI();
 
         string activeSceneName = SceneManager.GetActiveScene().name;
-        if (activeSceneName.Equals("Level1", System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = "Level2";
-            if (nextButtonText != null) nextButtonText.text = "SONRAKİ SEVİYE (SEVİYE 2)";
-        }
-        else if (activeSceneName.Equals("Level2", System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = "Level3";
-            if (nextButtonText != null) nextButtonText.text = "SONRAKİ SEVİYE (SEVİYE 3)";
-        }
-        else if (activeSceneName.Equals("Level3", System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = "Level4";
-            if (nextButtonText != null) nextButtonText.text = "SONRAKİ SEVİYE (SEVİYE 4)";
-        }
-        else if (activeSceneName.Equals("Level4", System.StringComparison.OrdinalIgnoreCase))
+        bool isGrandFinale = activeSceneName.Equals("Level10", System.StringComparison.OrdinalIgnoreCase);
+
+        if (finaleRibbonGO != null)
+            finaleRibbonGO.SetActive(isGrandFinale);
+
+        if (titleText != null)
+            titleText.text = isGrandFinale ? "BÜYÜK ZAFER! NEWROZ PÎROZ BE!" : "TEBRİKLER!";
+
+        if (isGrandFinale)
         {
             if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = cachedMenuScene;
             if (nextButtonText != null) nextButtonText.text = "BAŞA DÖN (SEVİYE 1)";
+        }
+        else if (activeSceneName.StartsWith("Level", System.StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(activeSceneName.Substring(5), out int lvlNum)
+            && lvlNum >= 1 && lvlNum < 10)
+        {
+            int nextLvl = lvlNum + 1;
+            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = $"Level{nextLvl}";
+            if (nextButtonText != null) nextButtonText.text = $"SONRAKİ SEVİYE (SEVİYE {nextLvl})";
         }
         else
         {
@@ -102,14 +105,15 @@ public class VictoryUI : MonoBehaviour
             var hud = LevelHUD.Instance;
             int deaths = RespawnManager.Instance != null ? RespawnManager.Instance.DeathCount : (hud != null ? hud.DeathCount : 0);
             string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
+            string prefix = isGrandFinale ? "TÜM 10 BÖLÜM TAMAMLANDI!" : "SEVİYE TAMAMLANDI";
 
             if (hud != null && (hud.TotalStars > 0 || hud.TotalDiamonds > 0))
             {
-                subtitleText.text = $"SEVİYE TAMAMLANDI  •  ★ {hud.CollectedStars}/{hud.TotalStars}   ◆ {hud.CollectedDiamonds}/{hud.TotalDiamonds}  •  {deathSummary}";
+                subtitleText.text = $"{prefix}  •  ★ {hud.CollectedStars}/{hud.TotalStars}   ◆ {hud.CollectedDiamonds}/{hud.TotalDiamonds}  •  {deathSummary}";
             }
             else
             {
-                subtitleText.text = $"SEVİYE BAŞARIYLA TAMAMLANDI  •  {deathSummary}";
+                subtitleText.text = $"{prefix}  •  {deathSummary}";
             }
         }
 
@@ -190,11 +194,23 @@ public class VictoryUI : MonoBehaviour
         cardImg.sprite = CreateRoundedRectSprite(48);
         cardImg.type = Image.Type.Sliced;
 
-        var starsRT = CreateRect("Stars", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(600, 50), new Vector2(0, -50));
+        // Level 10 Büyük Finali için Kürdistan bayrağı üç renkli üst şerit (Kırmızı-Beyaz-Yeşil)
+        var ribbonRT = CreateRect("FinaleTricolorRibbon", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 18), new Vector2(0, -16));
+        finaleRibbonGO = ribbonRT.gameObject;
+        Color[] bandColors = { new Color(0.88f, 0.14f, 0.18f, 1f), Color.white, new Color(0.14f, 0.68f, 0.28f, 1f) };
+        for (int b = 0; b < 3; b++)
+        {
+            var band = CreateRect($"Band_{b}", ribbonRT, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 6), new Vector2(0, -3 - b * 6));
+            var bImg = band.gameObject.AddComponent<Image>();
+            bImg.color = bandColors[b];
+        }
+        finaleRibbonGO.SetActive(false);
+
+        var starsRT = CreateRect("Stars", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(600, 50), new Vector2(0, -54));
         CreateText(starsRT.gameObject, "★  ★  ★", 40, goldColor, TextAnchor.MiddleCenter);
 
-        var titleRT = CreateRect("Title", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(650, 65), new Vector2(0, -110));
-        CreateText(titleRT.gameObject, "TEBRİKLER!", 52, goldColor, TextAnchor.MiddleCenter);
+        var titleRT = CreateRect("Title", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(700, 65), new Vector2(0, -112));
+        titleText = CreateText(titleRT.gameObject, "TEBRİKLER!", 44, goldColor, TextAnchor.MiddleCenter);
 
         var subTitleRT = CreateRect("SubTitle", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 40), new Vector2(0, -165));
         subtitleText = CreateText(subTitleRT.gameObject, "SEVİYE BAŞARIYLA TAMAMLANDI", 22, new Color(0.85f, 0.9f, 0.98f), TextAnchor.MiddleCenter);

@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 /// <summary>
 /// Gökyüzünde Directional Light (güneş) yönünde konumlanan, kamerayı takip eden
 /// ve hafifçe dönen 21 ışınlı (21 çizgili) altın güneş figürü.
-/// Harici asset gerektirmez; tek bir önbellekli 512x512 doku ve tek quad ile sıfır yükle çalışır.
+/// Prefab (SkySun_21Rays.prefab) olarak sahnelere yerleştirilir; kalıcı materyal ve PNG ile sıfır yükle çalışır.
 /// </summary>
 public class SkySun21Rays : MonoBehaviour
 {
@@ -16,7 +16,10 @@ public class SkySun21Rays : MonoBehaviour
     [Tooltip("Güneşin kendi ekseninde yavaş dönüş hızı (derece/sn)")]
     public float slowSpinSpeed = 4.5f;
     [Tooltip("Güneş ışığının açısı çok alçak veya yüksekse minimum yükseklik açısı")]
-    public float minElevationDegrees = 16f;
+    public float minElevationDegrees = 18f;
+
+    [Header("Prefab Materyali (Opsiyonel)")]
+    public Material sunMaterialOverride;
 
     private static Texture2D cachedSunTexture;
     private static Material cachedSunMaterial;
@@ -39,7 +42,7 @@ public class SkySun21Rays : MonoBehaviour
     void Start()
     {
         ResolveSunDirection();
-        BuildSunQuad();
+        EnsureSunQuad();
         UpdatePlacement(0f);
     }
 
@@ -81,9 +84,21 @@ public class SkySun21Rays : MonoBehaviour
         }
     }
 
-    private void BuildSunQuad()
+    private void EnsureSunQuad()
     {
         if (quadTransform != null) return;
+
+        Transform existing = transform.Find("Sun21RaysQuad");
+        if (existing != null)
+        {
+            quadTransform = existing;
+            quadTransform.localPosition = Vector3.zero;
+            quadTransform.localScale = Vector3.one * sunScale;
+            var existingMr = quadTransform.GetComponent<MeshRenderer>();
+            if (existingMr != null && existingMr.sharedMaterial == null)
+                existingMr.sharedMaterial = sunMaterialOverride != null ? sunMaterialOverride : GetOrCreateSunMaterial();
+            return;
+        }
 
         var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
         quad.name = "Sun21RaysQuad";
@@ -95,7 +110,7 @@ public class SkySun21Rays : MonoBehaviour
         if (col != null) Destroy(col);
 
         var mr = quad.GetComponent<MeshRenderer>();
-        mr.sharedMaterial = GetOrCreateSunMaterial();
+        mr.sharedMaterial = sunMaterialOverride != null ? sunMaterialOverride : GetOrCreateSunMaterial();
         mr.shadowCastingMode = ShadowCastingMode.Off;
         mr.receiveShadows = false;
         mr.lightProbeUsage = LightProbeUsage.Off;
@@ -111,7 +126,6 @@ public class SkySun21Rays : MonoBehaviour
         Camera cam = Camera.main;
         Vector3 origin = cam != null ? cam.transform.position : Vector3.zero;
 
-        // Kamera farClipPlane sınırının içinde tut
         float dist = skyDistance;
         if (cam != null && dist > cam.farClipPlane * 0.86f)
             dist = cam.farClipPlane * 0.86f;
@@ -191,19 +205,13 @@ public class SkySun21Rays : MonoBehaviour
                 float r = Mathf.Sqrt(nx * nx + ny * ny);
                 float angle = Mathf.Atan2(ny, nx);
 
-                // 21 keskin üçgen ışın (0..1 arası üçgen dalga)
                 float sector = (angle + Mathf.PI) / (2f * Mathf.PI) * rayCount;
                 float frac = sector - Mathf.Floor(sector);
-                float tri = 1f - Mathf.Abs(frac * 2f - 1f); // 0 taban, 1 sivri uç
+                float tri = 1f - Mathf.Abs(frac * 2f - 1f);
                 float rayTipR = Mathf.Lerp(innerRadius, outerRadius, tri);
 
-                // Keskin güneş şekli (merkez disk + 21 ışın)
                 float sunMask = 1f - Mathf.SmoothStep(rayTipR - edgeSoftness, rayTipR + edgeSoftness, r);
-
-                // Arkadaki sıcak güneş halesi (aura)
                 float halo = Mathf.Pow(Mathf.Clamp01(1f - r / 0.96f), 2.8f) * 0.42f;
-
-                // Merkezden uçlara hafif altın renk geçişi
                 float gradT = Mathf.Clamp01((r - innerRadius * 0.4f) / (outerRadius - innerRadius * 0.4f));
                 Color sunCol = Color.Lerp(coreGold, rayGold, gradT);
 
