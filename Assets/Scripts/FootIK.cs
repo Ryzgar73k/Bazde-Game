@@ -116,6 +116,8 @@ public class FootIK : MonoBehaviour
     FootSideState rightState;
 
     static readonly int SpeedParam = Animator.StringToHash("Speed");
+    static readonly int BounceStateHash = Animator.StringToHash("Bounce");
+    static readonly int BounceTwistStateHash = Animator.StringToHash("BounceTwist");
 
     void Awake()
     {
@@ -143,14 +145,33 @@ public class FootIK : MonoBehaviour
 
         ApplyMantleHandIK();
 
+        var curState = anim.GetCurrentAnimatorStateInfo(layerIndex);
+        var nextState = anim.IsInTransition(layerIndex) ? anim.GetNextAnimatorStateInfo(layerIndex) : default;
+        bool inBounceFlip = curState.shortNameHash == BounceStateHash
+            || curState.shortNameHash == BounceTwistStateHash
+            || (anim.IsInTransition(layerIndex) && (nextState.shortNameHash == BounceStateHash || nextState.shortNameHash == BounceTwistStateHash));
+
+        if (inBounceFlip)
+        {
+            ikBlend = 0f;
+            currentPelvisOffset = 0f;
+            leftState.smoothWeight = 0f;
+            leftState.smoothedHeightOffset = 0f;
+            rightState.smoothWeight = 0f;
+            rightState.smoothedHeightOffset = 0f;
+            ZeroFootAndKneeIKWeights();
+            return;
+        }
+
         bool isGrounded = playerController == null || playerController.IsGrounded;
         bool isJumpingUp = playerController != null && playerController.VerticalVelocity > 1.2f;
         bool isMantling = playerController != null && playerController.IsMantling;
+        bool isAirborneOrAction = !isGrounded || isJumpingUp || isMantling;
         float speed = anim.GetFloat(SpeedParam);
 
         float speedIkFade = 1f - Mathf.InverseLerp(runIkFadeStart, runIkFadeEnd, speed);
-        float targetBlend = (isGrounded && !isJumpingUp && !isMantling) ? speedIkFade : 0f;
-        ikBlend = Mathf.MoveTowards(ikBlend, targetBlend, dt * ikWeightLerpSpeed);
+        float targetBlend = !isAirborneOrAction ? speedIkFade : 0f;
+        ikBlend = isJumpingUp ? 0f : Mathf.MoveTowards(ikBlend, targetBlend, dt * ikWeightLerpSpeed);
 
         Vector3 animLeftPos = anim.GetIKPosition(AvatarIKGoal.LeftFoot);
         Quaternion animLeftRot = anim.GetIKRotation(AvatarIKGoal.LeftFoot);
@@ -159,7 +180,8 @@ public class FootIK : MonoBehaviour
 
         if (ikBlend <= 0.001f)
         {
-            FadeOutIK(animLeftPos, animLeftRot, animRightPos, animRightRot, dt);
+            float fadeRate = isAirborneOrAction ? ikWeightLerpSpeed * 2.5f : ikWeightLerpSpeed * 0.85f;
+            FadeOutIK(animLeftPos, animLeftRot, animRightPos, animRightRot, dt, fadeRate);
             return;
         }
 
@@ -335,12 +357,23 @@ public class FootIK : MonoBehaviour
         }
     }
 
+    void ZeroFootAndKneeIKWeights()
+    {
+        anim.SetIKPositionWeight(AvatarIKGoal.LeftFoot, 0f);
+        anim.SetIKRotationWeight(AvatarIKGoal.LeftFoot, 0f);
+        anim.SetIKHintPositionWeight(AvatarIKHint.LeftKnee, 0f);
+        anim.SetIKPositionWeight(AvatarIKGoal.RightFoot, 0f);
+        anim.SetIKRotationWeight(AvatarIKGoal.RightFoot, 0f);
+        anim.SetIKHintPositionWeight(AvatarIKHint.RightKnee, 0f);
+    }
+
     void FadeOutIK(
         Vector3 animLeftPos,
         Quaternion animLeftRot,
         Vector3 animRightPos,
         Quaternion animRightRot,
-        float dt)
+        float dt,
+        float fadeRate)
     {
         currentPelvisOffset = Mathf.Lerp(currentPelvisOffset, 0f, 1f - Mathf.Exp(-pelvisUpLerpSpeed * dt));
         if (Mathf.Abs(currentPelvisOffset) > 0.0002f)
@@ -348,8 +381,8 @@ public class FootIK : MonoBehaviour
         else
             currentPelvisOffset = 0f;
 
-        FadeSingleGoalToZero(AvatarIKGoal.LeftFoot, AvatarIKHint.LeftKnee, animLeftPos, animLeftRot, dt, ref leftState);
-        FadeSingleGoalToZero(AvatarIKGoal.RightFoot, AvatarIKHint.RightKnee, animRightPos, animRightRot, dt, ref rightState);
+        FadeSingleGoalToZero(AvatarIKGoal.LeftFoot, AvatarIKHint.LeftKnee, animLeftPos, animLeftRot, dt, fadeRate, ref leftState);
+        FadeSingleGoalToZero(AvatarIKGoal.RightFoot, AvatarIKHint.RightKnee, animRightPos, animRightRot, dt, fadeRate, ref rightState);
     }
 
     void FadeSingleGoalToZero(
@@ -358,9 +391,10 @@ public class FootIK : MonoBehaviour
         Vector3 animFootPos,
         Quaternion animFootRot,
         float dt,
+        float fadeRate,
         ref FootSideState state)
     {
-        AdvanceFootState(false, 0f, Vector3.up, 0f, ikWeightLerpSpeed * 0.85f, dt, ref state);
+        AdvanceFootState(false, 0f, Vector3.up, 0f, fadeRate, dt, ref state);
 
         anim.SetIKPositionWeight(goal, state.smoothWeight);
         anim.SetIKRotationWeight(goal, state.smoothWeight);
