@@ -14,8 +14,11 @@ public static class KurdistanEnvironmentAssets
     public const string MaterialsDir = GeneratedRoot + "/Materials";
     public const string SkyboxesDir = MaterialsDir + "/Skyboxes";
     public const string MeshesDir = GeneratedRoot + "/Meshes";
+    public const string PrefabsDir = GeneratedRoot + "/Prefabs";
+    public const string BiomePrefabsDir = PrefabsDir + "/Biomes";
 
     public const string BaseSkyboxPath = "Assets/BOXOPHOBIC/Skybox Cubemap Extended/Demo/Materials/Skybox Cubemap Extended Day.mat";
+    public const string SkySunTexturePath = "Assets/Resources/Textures/SkySun21Rays.png";
 
     public struct BiomeAssetSet
     {
@@ -29,6 +32,8 @@ public static class KurdistanEnvironmentAssets
         public Mesh ValleyRimMesh;
         public Mesh DrapedMountainFlagMesh;
         public Mesh PaintedMountainFlagMesh;
+        public GameObject WavySeaPrefab;
+        public GameObject ZagrosMountainsPrefab;
     }
 
     public struct SharedAssetSet
@@ -36,6 +41,7 @@ public static class KurdistanEnvironmentAssets
         public Material FlagMat;
         public Material MountainPaintFlagMat;
         public Material FlameParticleMat;
+        public Material SkySunMat;
         public Material StoneArchMat;
         public Material WoodAccentMat;
         public Material RockRootMat;
@@ -51,12 +57,18 @@ public static class KurdistanEnvironmentAssets
         public Mesh RockPillarRootMesh;
         public Mesh CloudMesh;
         public Mesh EagleMesh;
-        public Mesh StoneCastleMesh;
-        public Mesh HighlandVillageMesh;
         public Mesh NewrozBrazierMesh;
         public Mesh StoneTorchPedestalMesh;
         public Mesh FlameCoreMesh;
         public Mesh WavySeaMesh;
+
+        public GameObject SkySunPrefab;
+        public GameObject KurdistanSummitFlagPrefab;
+        public GameObject NewrozBrazierPrefab;
+        public GameObject StoneTorchPrefab;
+        public GameObject CloudPrefab;
+        public GameObject EaglePrefab;
+        public GameObject IslandRockRootPrefab;
     }
 
     public static void EnsureFolders()
@@ -67,6 +79,8 @@ public static class KurdistanEnvironmentAssets
         CreateFolderIfMissing(GeneratedRoot, "Materials");
         CreateFolderIfMissing(MaterialsDir, "Skyboxes");
         CreateFolderIfMissing(GeneratedRoot, "Meshes");
+        CreateFolderIfMissing(GeneratedRoot, "Prefabs");
+        CreateFolderIfMissing(PrefabsDir, "Biomes");
     }
 
     static void CreateFolderIfMissing(string parent, string folderName)
@@ -91,6 +105,7 @@ public static class KurdistanEnvironmentAssets
             FlagMat = CreateOrUpdateFlagMaterial(flagTex),
             MountainPaintFlagMat = CreateOrUpdateMountainPaintFlagMaterial(paintFlagTex),
             FlameParticleMat = CreateOrUpdateFlameParticleMaterial(particleTex),
+            SkySunMat = CreateOrUpdateSkySunMaterial(),
             StoneArchMat = CreateOrUpdateLitMaterial($"{MaterialsDir}/Mat_StoneArchitecture.mat", new Color(0.57f, 0.53f, 0.47f), 0.12f, 0f),
             WoodAccentMat = CreateOrUpdateLitMaterial($"{MaterialsDir}/Mat_WoodAccent.mat", new Color(0.36f, 0.24f, 0.14f), 0.15f, 0f),
             RockRootMat = CreateOrUpdateLitMaterial($"{MaterialsDir}/Mat_RockRoot.mat", new Color(0.39f, 0.37f, 0.35f), 0.08f, 0f),
@@ -106,13 +121,20 @@ public static class KurdistanEnvironmentAssets
             RockPillarRootMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/RockPillarRoot.asset", BuildRockPillarRootMesh()),
             CloudMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/LowPolyCloud.asset", BuildCloudMesh()),
             EagleMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/MountainEagle.asset", BuildEagleMesh()),
-            StoneCastleMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/StoneCastleSilhouette.asset", BuildStoneCastleMesh()),
-            HighlandVillageMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/HighlandVillageCluster.asset", BuildHighlandVillageMesh()),
             NewrozBrazierMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/NewrozBrazier.asset", BuildNewrozBrazierMesh()),
             StoneTorchPedestalMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/StoneTorchPedestal.asset", BuildStoneTorchPedestalMesh()),
             FlameCoreMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/FlameCore.asset", BuildFlameCoreMesh()),
             WavySeaMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/WavySeaPlane.asset", BuildWavySeaMesh())
         };
+
+        // Tüm bölümlerde ortak kullanılan optimize Prefab varlıklarını üret/güncelle
+        set.SkySunPrefab = EnsureSkySunPrefab(set.SkySunMat);
+        set.KurdistanSummitFlagPrefab = EnsureKurdistanSummitFlagPrefab(set);
+        set.NewrozBrazierPrefab = EnsureNewrozBrazierPrefab(set);
+        set.StoneTorchPrefab = EnsureStoneTorchPrefab(set);
+        set.CloudPrefab = EnsureSimpleMeshPrefab($"{PrefabsDir}/LowPolyCloud.prefab", "LowPolyCloud", set.CloudMesh, set.CloudMat, receiveShadows: true);
+        set.EaglePrefab = EnsureSimpleMeshPrefab($"{PrefabsDir}/MountainEagle.prefab", "MountainEagle", set.EagleMesh, set.EagleMat, receiveShadows: true);
+        set.IslandRockRootPrefab = EnsureSimpleMeshPrefab($"{PrefabsDir}/IslandRockRoot.prefab", "IslandRockRoot", set.RockPillarRootMesh, set.RockRootMat, receiveShadows: true);
 
         AssetDatabase.SaveAssets();
         return set;
@@ -229,6 +251,156 @@ public static class KurdistanEnvironmentAssets
                 seed = 4049;
                 break;
 
+            case 5:
+                // Level 5: Zagros Altın Şafak ve Zümrüt Deniz (Yüksek Zirve Parkuru)
+                foothill = new Color(0.26f, 0.48f, 0.30f);
+                cliff = new Color(0.38f, 0.36f, 0.42f);
+                snow = new Color(0.99f, 0.96f, 0.92f);
+                seaDeepColor = new Color(0.012f, 0.11f, 0.24f, 1f);
+                seaShallowColor = new Color(0.04f, 0.38f, 0.48f, 1f);
+                seaFoamColor = new Color(0.98f, 0.96f, 0.88f, 1f);
+                seaFresnelColor = new Color(0.34f, 0.62f, 0.74f, 1f);
+                seaSpecTint = new Color(1.0f, 0.86f, 0.58f, 1f);
+                seaWaveAmplitude = 1.40f;
+                seaWaveSpeed = 1.60f;
+                seaWaveScale = 0.25f;
+                seaFoamThreshold = 0.77f;
+                pineColor = new Color(0.16f, 0.40f, 0.26f);
+                skyTint = new Color(0.62f, 0.55f, 0.48f, 1f);
+                skyExposure = 1.06f;
+                valleyMinHeight = 20f;
+                valleyMaxHeight = 58f;
+                mountainMinHeight = 74f;
+                mountainMaxHeight = 176f;
+                snowThreshold = 0.52f;
+                seed = 5057;
+                break;
+
+            case 6:
+                // Level 6: Zagros Kızıl Şafak ve Safir Deniz (Zirve Geçidi)
+                foothill = new Color(0.30f, 0.43f, 0.29f);
+                cliff = new Color(0.46f, 0.34f, 0.38f);
+                snow = new Color(1.0f, 0.93f, 0.88f);
+                seaDeepColor = new Color(0.015f, 0.06f, 0.24f, 1f);
+                seaShallowColor = new Color(0.06f, 0.24f, 0.52f, 1f);
+                seaFoamColor = new Color(1.0f, 0.90f, 0.76f, 1f);
+                seaFresnelColor = new Color(0.68f, 0.44f, 0.54f, 1f);
+                seaSpecTint = new Color(1.0f, 0.76f, 0.48f, 1f);
+                seaWaveAmplitude = 1.48f;
+                seaWaveSpeed = 1.68f;
+                seaWaveScale = 0.26f;
+                seaFoamThreshold = 0.76f;
+                pineColor = new Color(0.15f, 0.36f, 0.24f);
+                skyTint = new Color(0.64f, 0.49f, 0.52f, 1f);
+                skyExposure = 1.02f;
+                valleyMinHeight = 20f;
+                valleyMaxHeight = 60f;
+                mountainMinHeight = 78f;
+                mountainMaxHeight = 182f;
+                snowThreshold = 0.50f;
+                seed = 6061;
+                break;
+
+            case 7:
+                // Level 7: Zagros Alacakaranlık ve Çivit Deniz (Mor-mavi akşam)
+                foothill = new Color(0.24f, 0.36f, 0.30f);
+                cliff = new Color(0.36f, 0.32f, 0.44f);
+                snow = new Color(0.92f, 0.88f, 1.0f);
+                seaDeepColor = new Color(0.02f, 0.04f, 0.20f, 1f);
+                seaShallowColor = new Color(0.08f, 0.18f, 0.44f, 1f);
+                seaFoamColor = new Color(0.88f, 0.84f, 1.0f, 1f);
+                seaFresnelColor = new Color(0.50f, 0.40f, 0.70f, 1f);
+                seaSpecTint = new Color(1.0f, 0.72f, 0.62f, 1f);
+                seaWaveAmplitude = 1.55f;
+                seaWaveSpeed = 1.75f;
+                seaWaveScale = 0.27f;
+                seaFoamThreshold = 0.75f;
+                pineColor = new Color(0.14f, 0.30f, 0.24f);
+                skyTint = new Color(0.46f, 0.40f, 0.60f, 1f);
+                skyExposure = 0.98f;
+                valleyMinHeight = 22f;
+                valleyMaxHeight = 62f;
+                mountainMinHeight = 80f;
+                mountainMaxHeight = 188f;
+                snowThreshold = 0.48f;
+                seed = 7073;
+                break;
+
+            case 8:
+                // Level 8: Zagros Bakır Kanyon ve Yeşim Deniz (Sıcak bakır kayalıklar & derin yeşim deniz)
+                foothill = new Color(0.32f, 0.46f, 0.30f);
+                cliff = new Color(0.56f, 0.37f, 0.28f);
+                snow = new Color(0.99f, 0.94f, 0.86f);
+                seaDeepColor = new Color(0.01f, 0.12f, 0.18f, 1f);
+                seaShallowColor = new Color(0.05f, 0.40f, 0.44f, 1f);
+                seaFoamColor = new Color(0.96f, 0.95f, 0.86f, 1f);
+                seaFresnelColor = new Color(0.46f, 0.66f, 0.60f, 1f);
+                seaSpecTint = new Color(1.0f, 0.84f, 0.56f, 1f);
+                seaWaveAmplitude = 1.50f;
+                seaWaveSpeed = 1.70f;
+                seaWaveScale = 0.26f;
+                seaFoamThreshold = 0.76f;
+                pineColor = new Color(0.16f, 0.38f, 0.25f);
+                skyTint = new Color(0.60f, 0.52f, 0.44f, 1f);
+                skyExposure = 1.04f;
+                valleyMinHeight = 22f;
+                valleyMaxHeight = 64f;
+                mountainMinHeight = 82f;
+                mountainMaxHeight = 192f;
+                snowThreshold = 0.54f;
+                seed = 8089;
+                break;
+
+            case 9:
+                // Level 9: Ay Kraterleri (Hafif karanlık gümüş-gri krater kayalıkları ve koyu ay zemini)
+                foothill = new Color(0.42f, 0.43f, 0.47f);
+                cliff = new Color(0.22f, 0.23f, 0.28f);
+                snow = new Color(0.74f, 0.76f, 0.82f);
+                seaDeepColor = new Color(0.025f, 0.03f, 0.05f, 1f);
+                seaShallowColor = new Color(0.07f, 0.08f, 0.12f, 1f);
+                seaFoamColor = new Color(0.46f, 0.50f, 0.60f, 1f);
+                seaFresnelColor = new Color(0.24f, 0.28f, 0.40f, 1f);
+                seaSpecTint = new Color(0.78f, 0.84f, 0.96f, 1f);
+                seaWaveAmplitude = 0.14f;
+                seaWaveSpeed = 0.25f;
+                seaWaveScale = 0.18f;
+                seaFoamThreshold = 0.90f;
+                pineColor = new Color(0.28f, 0.30f, 0.34f);
+                skyTint = new Color(0.10f, 0.11f, 0.16f, 1f);
+                skyExposure = 0.35f;
+                valleyMinHeight = 24f;
+                valleyMaxHeight = 68f;
+                mountainMinHeight = 86f;
+                mountainMaxHeight = 200f;
+                snowThreshold = 0.62f;
+                seed = 9091;
+                break;
+
+            case 10:
+                // Level 10: Zagros Newroz Gecesi ve Altın Güneş (Karanlık yıldızlı gece — kırmızı-beyaz-yeşil-altın parlar!)
+                foothill = new Color(0.11f, 0.24f, 0.16f);
+                cliff = new Color(0.14f, 0.15f, 0.22f);
+                snow = new Color(0.88f, 0.85f, 0.78f);
+                seaDeepColor = new Color(0.01f, 0.05f, 0.10f, 1f);
+                seaShallowColor = new Color(0.03f, 0.20f, 0.22f, 1f);
+                seaFoamColor = new Color(1.0f, 0.88f, 0.56f, 1f);
+                seaFresnelColor = new Color(0.18f, 0.58f, 0.34f, 1f);
+                seaSpecTint = new Color(1.0f, 0.82f, 0.28f, 1f);
+                seaWaveAmplitude = 1.25f;
+                seaWaveSpeed = 1.35f;
+                seaWaveScale = 0.24f;
+                seaFoamThreshold = 0.79f;
+                pineColor = new Color(0.09f, 0.26f, 0.16f);
+                skyTint = new Color(0.07f, 0.08f, 0.16f, 1f);
+                skyExposure = 0.30f;
+                valleyMinHeight = 20f;
+                valleyMaxHeight = 60f;
+                mountainMinHeight = 76f;
+                mountainMaxHeight = 186f;
+                snowThreshold = 0.56f;
+                seed = 10021;
+                break;
+
             default:
                 // Level 1: Bahar Yaylası (Sabah - Canlı Akdeniz/Turkuaz Deniz)
                 foothill = new Color(0.29f, 0.60f, 0.25f);
@@ -269,33 +441,33 @@ public static class KurdistanEnvironmentAssets
             seaWaveScale,
             seaFoamThreshold);
 
-        float safeInner = Mathf.Max(42f, innerValleyRadius);
+        float safeInner = Mathf.Max(52f, innerValleyRadius);
         Mesh valleyMesh = BuildMountainRingMesh(
             $"ValleyRim_L{levelNumber}",
             seed + 17,
             safeInner,
-            safeInner + 115f,
-            radialSteps: 5,
-            angularSegments: 44,
+            safeInner + 110f,
+            radialSteps: 6,
+            angularSegments: 64,
             minPeakHeight: valleyMinHeight,
             maxPeakHeight: valleyMaxHeight,
             snowThreshold: Mathf.Min(0.92f, snowThreshold + 0.18f),
-            cliffSlopeThreshold: 0.76f,
+            cliffSlopeThreshold: 0.74f,
             baseElevation: -18f,
-            highlightAngleDeg: paintedFlagAngleDeg,
+            highlightAngleDeg: float.NaN,
             out Vector3[,] valleyGrid);
 
         Mesh mountainMesh = BuildMountainRingMesh(
             $"MountainRing_L{levelNumber}",
             seed,
-            safeInner + 95f,
-            safeInner + 335f,
-            radialSteps: 6,
-            angularSegments: 56,
+            safeInner + 92f,
+            safeInner + 330f,
+            radialSteps: 8,
+            angularSegments: 72,
             minPeakHeight: mountainMinHeight,
             maxPeakHeight: mountainMaxHeight,
             snowThreshold: snowThreshold,
-            cliffSlopeThreshold: 0.78f,
+            cliffSlopeThreshold: 0.76f,
             baseElevation: -20f,
             highlightAngleDeg: drapedFlagAngleDeg,
             out Vector3[,] mountainGrid);
@@ -305,11 +477,11 @@ public static class KurdistanEnvironmentAssets
             mountainGrid,
             drapedFlagAngleDeg,
             drapedFlagWidthMeters,
-            rtMin: 0.14f,
-            rtMax: 0.47f,
-            segU: 28,
-            segV: 18,
-            normalOffset: 1.35f,
+            rtMin: 0.16f,
+            rtMaxLimit: 0.46f,
+            segU: 32,
+            segV: 22,
+            normalOffset: 1.9f,
             flatShaded: false);
 
         Mesh paintedFlagMesh = BuildMountainFlagPatchMesh(
@@ -317,11 +489,11 @@ public static class KurdistanEnvironmentAssets
             valleyGrid,
             paintedFlagAngleDeg,
             paintedFlagWidthMeters,
-            rtMin: 0.13f,
-            rtMax: 0.46f,
+            rtMin: 0.15f,
+            rtMaxLimit: 0.45f,
             segU: 24,
             segV: 16,
-            normalOffset: 0.55f,
+            normalOffset: 0.85f,
             flatShaded: true);
 
         _ = courseCenterXZ;
@@ -339,6 +511,13 @@ public static class KurdistanEnvironmentAssets
             DrapedMountainFlagMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/MountainFlagDrape_L{levelNumber}.asset", drapedFlagMesh),
             PaintedMountainFlagMesh = CreateOrUpdateMeshAsset($"{MeshesDir}/MountainFlagPaint_L{levelNumber}.asset", paintedFlagMesh)
         };
+
+        Mesh sharedWavySeaMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshesDir}/WavySeaPlane.asset");
+        Material sharedFlagMat = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsDir}/Mat_KurdistanFlag.mat");
+        Material sharedPaintFlagMat = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsDir}/Mat_KurdistanMountainPaint.mat");
+
+        result.WavySeaPrefab = EnsureBiomeWavySeaPrefab(levelNumber, sharedWavySeaMesh, result.SurfaceMat);
+        result.ZagrosMountainsPrefab = EnsureBiomeMountainsPrefab(levelNumber, result, sharedFlagMat, sharedPaintFlagMat);
 
         AssetDatabase.SaveAssets();
         return result;
@@ -676,6 +855,32 @@ public static class KurdistanEnvironmentAssets
         return mat;
     }
 
+    static Material CreateOrUpdateSkySunMaterial()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
+            ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
+            ?? Shader.Find("Sprites/Default");
+
+        var mat = CreateOrUpdateMaterialAsset($"{MaterialsDir}/Mat_SkySun21Rays.mat", shader);
+        Texture2D sunTex = AssetDatabase.LoadAssetAtPath<Texture2D>(SkySunTexturePath);
+        if (sunTex != null)
+        {
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", sunTex);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", sunTex);
+        }
+
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+        if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 50;
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
     static Material CreateOrUpdateWavySeaMaterial(
         string path,
         Texture2D patternTex,
@@ -839,9 +1044,9 @@ public static class KurdistanEnvironmentAssets
             float rt = (float)r / radialSteps;
             float baseR = Mathf.Lerp(innerRadius, outerRadius, rt);
 
-            // İç ve dış kenarda yere/vadiye inen, ortada yükselen profil
+            // Doğal sırt profili: tabandan düzgün yükselip zirvede belirginleşen ve arkaya yumuşak inen dağ kesiti
             float ridgeProfile = Mathf.Sin(rt * Mathf.PI);
-            ridgeProfile = Mathf.Pow(ridgeProfile, 0.82f);
+            ridgeProfile = Mathf.Pow(ridgeProfile, 0.88f);
 
             for (int a = 0; a < angularSegments; a++)
             {
@@ -849,30 +1054,36 @@ public static class KurdistanEnvironmentAssets
                 float cos = Mathf.Cos(angle);
                 float sin = Mathf.Sin(angle);
 
-                float n1 = Mathf.PerlinNoise(cos * 1.8f + offX, sin * 1.8f + offZ);
-                float n2 = Mathf.PerlinNoise(cos * 4.2f + offX * 2f, sin * 4.2f + offZ * 2f) * 0.45f;
-                float n3 = Mathf.PerlinNoise(cos * 8.5f + rt * 2.1f + offX, sin * 8.5f + offZ) * 0.2f;
-                float noiseVal = Mathf.Clamp01((n1 + n2 + n3) / 1.45f);
+                // Temiz sırtlı (ridged) Zagros zirve profili — düzensiz kırışıklık yerine belirgin dağ siluetleri
+                float p1 = Mathf.PerlinNoise(cos * 1.65f + offX, sin * 1.65f + offZ);
+                float p2 = Mathf.PerlinNoise(cos * 3.60f + offX * 2f, sin * 3.60f + offZ * 2f);
+                float ridge1 = 1f - Mathf.Abs(p1 * 2f - 1f);
+                float ridge2 = 1f - Mathf.Abs(p2 * 2f - 1f);
+                float noiseVal = Mathf.Clamp01(ridge1 * 0.68f + ridge2 * 0.24f + p1 * 0.08f);
 
-                // Dağ silsilesine birkaç dramatik zirve ekle
-                float ridgeWave = 0.72f + 0.28f * Mathf.Sin(angle * 3f + seed * 0.5f) * Mathf.Cos(angle * 2f - 0.7f);
+                // Dengeli çoklu zirve silsilesi
+                float ridgeWave = 0.74f + 0.26f * Mathf.Sin(angle * 4f + seed * 0.35f) * Mathf.Cos(angle * 2f - 0.6f);
 
-                // Bayrak yerleştirilen yamacın daima görkemli ve geniş sırtlı olması için yumuşak sırt desteği
+                float flagSmoothMask = 0f;
                 if (!float.IsNaN(highlightAngleDeg))
                 {
                     float dAngle = Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, highlightAngleDeg));
-                    float ridgeBoost = Mathf.Exp(-(dAngle * dAngle) / (2f * 20f * 20f));
-                    noiseVal = Mathf.Lerp(noiseVal, Mathf.Max(noiseVal, 0.86f), ridgeBoost);
-                    ridgeWave = Mathf.Lerp(ridgeWave, 1.0f, ridgeBoost);
+                    // Bayrağın serileceği ana dağ yamacında pürüzsüz, geniş ve görkemli tek bir sırt yüzeyi oluştur
+                    flagSmoothMask = Mathf.Exp(-(dAngle * dAngle) / (2f * 16f * 16f));
+                    noiseVal = Mathf.Lerp(noiseVal, 0.90f, flagSmoothMask);
+                    ridgeWave = Mathf.Lerp(ridgeWave, 1.0f, flagSmoothMask);
                 }
 
-                float radialJitter = (r > 0 && r < rings - 1) ? (n2 - 0.22f) * 14f : 0f;
+                // Bayrak yamacında radyal titremeyi sıfırla; diğer yerlerde minimal tut
+                float radialJitter = (r > 0 && r < rings - 1)
+                    ? (p2 - 0.5f) * 5.0f * (1f - flagSmoothMask)
+                    : 0f;
                 float rad = baseR + radialJitter;
 
                 float peakH = Mathf.Lerp(minPeakHeight, maxPeakHeight, noiseVal * ridgeWave);
                 float h = baseElevation + peakH * ridgeProfile;
                 if (r == 0 || r == rings - 1)
-                    h = baseElevation - 2f;
+                    h = baseElevation - 4f;
 
                 grid[r, a] = new Vector3(cos * rad, h, sin * rad);
                 normHeight[r, a] = Mathf.Clamp01((h - baseElevation) / Mathf.Max(1f, maxPeakHeight));
@@ -998,17 +1209,44 @@ public static class KurdistanEnvironmentAssets
         float centerAngleDeg,
         float targetWidthMeters,
         float rtMin,
-        float rtMax,
+        float rtMaxLimit,
         int segU,
         int segV,
         float normalOffset,
         bool flatShaded)
     {
-        float midRt = (rtMin + rtMax) * 0.5f;
         float centerAngleRad = centerAngleDeg * Mathf.Deg2Rad;
+
+        // Bayrağın yamacın ön yüzünde tam 3:2 oranında (bozulmadan ve zirvenin arkasına taşmadan) oturması için
+        // gerçek eğim uzunluğunu ölçerek rtMax ve genişliği eşleştir
+        const int probeSteps = 20;
+        float desiredHeightMeters = targetWidthMeters * (2f / 3f);
+        float accumSlopeLen = 0f;
+        float rtMax = rtMaxLimit;
+        SampleGridSurface(grid, rtMin, centerAngleRad, out Vector3 prevPt, out _);
+        for (int i = 1; i <= probeSteps; i++)
+        {
+            float stepRt = Mathf.Lerp(rtMin, rtMaxLimit, (float)i / probeSteps);
+            SampleGridSurface(grid, stepRt, centerAngleRad, out Vector3 curPt, out _);
+            float segLen = Vector3.Distance(prevPt, curPt);
+            if (accumSlopeLen + segLen >= desiredHeightMeters)
+            {
+                float remain = Mathf.Clamp01((desiredHeightMeters - accumSlopeLen) / Mathf.Max(0.001f, segLen));
+                float prevRt = Mathf.Lerp(rtMin, rtMaxLimit, (float)(i - 1) / probeSteps);
+                rtMax = Mathf.Lerp(prevRt, stepRt, remain);
+                accumSlopeLen = desiredHeightMeters;
+                break;
+            }
+            accumSlopeLen += segLen;
+            prevPt = curPt;
+        }
+
+        // Eğer yamaç yüksekliği istenenden kısaysa genişliği de 3:2 oranına kilitle (güneş dairesel kalsın)
+        float actualWidthMeters = Mathf.Min(targetWidthMeters, accumSlopeLen * 1.5f);
+        float midRt = (rtMin + rtMax) * 0.5f;
         SampleGridSurface(grid, midRt, centerAngleRad, out Vector3 midSample, out _);
         float midRadius = new Vector2(midSample.x, midSample.z).magnitude;
-        float arcRad = Mathf.Clamp(targetWidthMeters / Mathf.Max(20f, midRadius), 0.18f, 0.72f);
+        float arcRad = Mathf.Clamp(actualWidthMeters / Mathf.Max(20f, midRadius), 0.14f, 0.58f);
 
         int cols = segU + 1;
         int rows = segV + 1;
@@ -1335,45 +1573,334 @@ public static class KurdistanEnvironmentAssets
         return b.ToMesh();
     }
 
-    static Mesh BuildStoneCastleMesh()
+    // -------------------------------------------------------------------------
+    // ORTAK & BİYOM PREFAB ÜRETİCİLERİ (OPTİMİZE YENİDEN KULLANIM)
+    // -------------------------------------------------------------------------
+
+    static GameObject SaveOrUpdatePrefab(GameObject tempRoot, string prefabPath)
     {
-        var b = new FlatMeshBuilder("StoneCastleSilhouette");
-        // Ana sur tabanı + avlu duvarı
-        b.AddBox(new Vector3(0f, 2.2f, 0f), new Vector3(14f, 4.4f, 10f));
-        // Köşe burçları
-        b.AddPrism(new Vector3(-6.4f, 0f, -4.4f), 8, 2.1f, 2.0f, 8.2f);
-        b.AddPrism(new Vector3(6.4f, 0f, -4.4f), 8, 2.1f, 2.0f, 8.2f);
-        b.AddPrism(new Vector3(-6.4f, 0f, 4.4f), 8, 2.1f, 2.0f, 7.6f);
-        b.AddPrism(new Vector3(6.4f, 0f, 4.4f), 8, 2.1f, 2.0f, 7.6f);
-        // Merkez yüksek gözetleme kulesi (Erzincan/Amed/Erbil iç kale hissi)
-        b.AddBox(new Vector3(0f, 5.5f, 0f), new Vector3(5.6f, 6.2f, 5.2f));
-        b.AddBox(new Vector3(0f, 9.0f, 0f), new Vector3(6.2f, 1.0f, 5.8f));
-        // Mazgal dişleri
-        for (int i = -2; i <= 2; i += 2)
-        {
-            b.AddBox(new Vector3(i * 1.1f, 9.85f, 2.4f), new Vector3(0.75f, 0.9f, 0.75f));
-            b.AddBox(new Vector3(i * 1.1f, 9.85f, -2.4f), new Vector3(0.75f, 0.9f, 0.75f));
-        }
-        return b.ToMesh();
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(tempRoot, prefabPath);
+        Object.DestroyImmediate(tempRoot);
+        return prefab;
     }
 
-    static Mesh BuildHighlandVillageMesh()
+    static GameObject EnsureSimpleMeshPrefab(string prefabPath, string objName, Mesh mesh, Material mat, bool receiveShadows)
     {
-        var b = new FlatMeshBuilder("HighlandVillageCluster");
-        // Teraslı yayla taş evleri (düz damlı yöresel siluet)
-        b.AddBox(new Vector3(0f, 1.2f, 0f), new Vector3(4.2f, 2.4f, 3.4f));
-        b.AddBox(new Vector3(0f, 2.55f, 0f), new Vector3(4.5f, 0.3f, 3.7f));
+        var root = new GameObject(objName, typeof(MeshFilter), typeof(MeshRenderer));
+        root.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = root.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = mat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = receiveShadows;
+        return SaveOrUpdatePrefab(root, prefabPath);
+    }
 
-        b.AddBox(new Vector3(-4.8f, 1.0f, 1.6f), new Vector3(3.4f, 2.0f, 3.0f));
-        b.AddBox(new Vector3(-4.8f, 2.15f, 1.6f), new Vector3(3.7f, 0.3f, 3.3f));
+    static GameObject EnsureSkySunPrefab(Material sunMat)
+    {
+        var root = new GameObject("SkySun_21Rays");
+        var sunComp = root.AddComponent<SkySun21Rays>();
+        sunComp.skyDistance = 460f;
+        sunComp.sunScale = 128f;
+        sunComp.slowSpinSpeed = 4.5f;
+        sunComp.minElevationDegrees = 18f;
+        sunComp.sunMaterialOverride = sunMat;
 
-        b.AddBox(new Vector3(4.6f, 1.4f, -1.2f), new Vector3(3.6f, 2.8f, 3.2f));
-        b.AddBox(new Vector3(4.6f, 2.95f, -1.2f), new Vector3(3.9f, 0.3f, 3.5f));
+        var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        quad.name = "Sun21RaysQuad";
+        quad.transform.SetParent(root.transform, false);
+        quad.transform.localPosition = Vector3.zero;
+        quad.transform.localScale = Vector3.one * sunComp.sunScale;
+        var col = quad.GetComponent<Collider>();
+        if (col != null) Object.DestroyImmediate(col);
 
-        b.AddBox(new Vector3(1.2f, 0.8f, -4.4f), new Vector3(5.2f, 1.6f, 2.6f));
-        // Taş teras istinat duvarı
-        b.AddBox(new Vector3(0f, -0.35f, 0f), new Vector3(14.5f, 1.1f, 11.5f));
-        return b.ToMesh();
+        var mr = quad.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = sunMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+        mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+
+        return SaveOrUpdatePrefab(root, $"{PrefabsDir}/SkySun_21Rays.prefab");
+    }
+
+    static GameObject EnsureKurdistanSummitFlagPrefab(SharedAssetSet shared)
+    {
+        var flagRoot = new GameObject("KurdistanSummitFlag");
+
+        var flagCol = flagRoot.AddComponent<CapsuleCollider>();
+        flagCol.isTrigger = false;
+        flagCol.center = new Vector3(0f, 3.1f, 0f);
+        flagCol.radius = 0.38f;
+        flagCol.height = 6.2f;
+
+        var basePedestal = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        basePedestal.name = "StoneBase";
+        basePedestal.transform.SetParent(flagRoot.transform, false);
+        basePedestal.transform.localPosition = new Vector3(0f, 0.16f, 0f);
+        basePedestal.transform.localScale = new Vector3(0.85f, 0.16f, 0.85f);
+        Object.DestroyImmediate(basePedestal.GetComponent<Collider>());
+        var baseMr = basePedestal.GetComponent<MeshRenderer>();
+        baseMr.sharedMaterial = shared.StoneArchMat;
+        baseMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        const float poleHeight = 6.2f;
+        var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        pole.name = "FlagPole";
+        pole.transform.SetParent(flagRoot.transform, false);
+        pole.transform.localPosition = new Vector3(0f, poleHeight * 0.5f, 0f);
+        pole.transform.localScale = new Vector3(0.13f, poleHeight * 0.5f, 0.13f);
+        Object.DestroyImmediate(pole.GetComponent<Collider>());
+        var poleMr = pole.GetComponent<MeshRenderer>();
+        poleMr.sharedMaterial = shared.AccentWhiteMat;
+        poleMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        var finial = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        finial.name = "PoleFinial";
+        finial.transform.SetParent(flagRoot.transform, false);
+        finial.transform.localPosition = new Vector3(0f, poleHeight + 0.14f, 0f);
+        finial.transform.localScale = Vector3.one * 0.28f;
+        Object.DestroyImmediate(finial.GetComponent<Collider>());
+        var finMr = finial.GetComponent<MeshRenderer>();
+        finMr.sharedMaterial = shared.AccentGoldMat;
+        finMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        const float raisedClothY = poleHeight - 1.10f;
+        const float loweredClothY = 1.45f;
+        var cloth = new GameObject("FlagCloth", typeof(MeshFilter), typeof(MeshRenderer), typeof(WavingFlagMesh));
+        cloth.transform.SetParent(flagRoot.transform, false);
+        cloth.transform.localPosition = new Vector3(0.06f, loweredClothY, 0f);
+        cloth.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
+
+        var mr = cloth.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = shared.FlagMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        var wave = cloth.GetComponent<WavingFlagMesh>();
+        wave.width = 3.35f;
+        wave.height = 2.15f;
+        wave.segmentsX = 14;
+        wave.segmentsY = 8;
+        wave.waveAmplitude = 0.24f;
+        wave.waveFrequency = 2.4f;
+        wave.waveSpeed = 3.2f;
+
+        var hoist = flagRoot.AddComponent<HoistableFlag>();
+        hoist.triggerOnVictory = true;
+        hoist.useBackOvershoot = false;
+        hoist.movingTarget = cloth.transform;
+        hoist.loweredLocalY = loweredClothY;
+        hoist.raisedLocalY = raisedClothY;
+        hoist.wavingFlag = wave;
+        hoist.loweredWaveScale = 0.42f;
+        hoist.hoistDuration = 1.05f;
+
+        return SaveOrUpdatePrefab(flagRoot, $"{PrefabsDir}/KurdistanSummitFlag.prefab");
+    }
+
+    static GameObject EnsureNewrozBrazierPrefab(SharedAssetSet shared)
+    {
+        var root = new GameObject("NewrozBrazier");
+
+        var brazierCol = root.AddComponent<CapsuleCollider>();
+        brazierCol.isTrigger = false;
+        brazierCol.center = new Vector3(0f, 0.95f, 0f);
+        brazierCol.radius = 0.82f;
+        brazierCol.height = 1.95f;
+
+        var stone = new GameObject("BrazierStone", typeof(MeshFilter), typeof(MeshRenderer));
+        stone.transform.SetParent(root.transform, false);
+        stone.GetComponent<MeshFilter>().sharedMesh = shared.NewrozBrazierMesh;
+        var stoneMr = stone.GetComponent<MeshRenderer>();
+        stoneMr.sharedMaterial = shared.StoneArchMat;
+        stoneMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        Transform flame = null;
+        if (shared.FlameCoreMesh != null)
+        {
+            var flameGO = new GameObject("NewrozFlame", typeof(MeshFilter), typeof(MeshRenderer));
+            flameGO.transform.SetParent(root.transform, false);
+            flameGO.transform.localPosition = new Vector3(0f, 1.32f, 0f);
+            flameGO.transform.localScale = new Vector3(1.55f, 1.65f, 1.55f);
+            flameGO.GetComponent<MeshFilter>().sharedMesh = shared.FlameCoreMesh;
+            var fMr = flameGO.GetComponent<MeshRenderer>();
+            fMr.sharedMaterial = shared.EmberCoreMat;
+            fMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            flame = flameGO.transform;
+        }
+
+        var psGO = new GameObject("NewrozSparks", typeof(ParticleSystem));
+        psGO.transform.SetParent(root.transform, false);
+        psGO.transform.localPosition = new Vector3(0f, 1.48f, 0f);
+        ConfigurePrefabFireParticles(psGO.GetComponent<ParticleSystem>(), shared.FlameParticleMat, maxParticles: 22, rate: 10f, startSize: 0.42f, speed: 1.55f);
+
+        var lightGO = new GameObject("NewrozLight", typeof(Light));
+        lightGO.transform.SetParent(root.transform, false);
+        lightGO.transform.localPosition = new Vector3(0f, 2.05f, 0f);
+        var pl = lightGO.GetComponent<Light>();
+        pl.type = LightType.Point;
+        pl.color = new Color(1.0f, 0.58f, 0.18f);
+        pl.range = 8.5f;
+        pl.intensity = 2.6f;
+        pl.shadows = LightShadows.None;
+
+        var flicker = root.AddComponent<FlickeringFlameLight>();
+        flicker.targetLight = pl;
+        flicker.flameVisual = flame;
+        flicker.baseIntensity = 2.6f;
+        flicker.intensityVariance = 0.55f;
+        flicker.flickerSpeed = 8.0f;
+
+        return SaveOrUpdatePrefab(root, $"{PrefabsDir}/NewrozBrazier.prefab");
+    }
+
+    static GameObject EnsureStoneTorchPrefab(SharedAssetSet shared)
+    {
+        var root = new GameObject("StoneTorch");
+
+        var torchCol = root.AddComponent<CapsuleCollider>();
+        torchCol.isTrigger = false;
+        torchCol.center = new Vector3(0f, 1.05f, 0f);
+        torchCol.radius = 0.34f;
+        torchCol.height = 2.15f;
+
+        var ped = new GameObject("TorchPedestal", typeof(MeshFilter), typeof(MeshRenderer));
+        ped.transform.SetParent(root.transform, false);
+        ped.GetComponent<MeshFilter>().sharedMesh = shared.StoneTorchPedestalMesh;
+        var pedMr = ped.GetComponent<MeshRenderer>();
+        pedMr.sharedMaterial = shared.StoneArchMat;
+        pedMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        Transform flame = null;
+        if (shared.FlameCoreMesh != null)
+        {
+            var flameGO = new GameObject("TorchFlame", typeof(MeshFilter), typeof(MeshRenderer));
+            flameGO.transform.SetParent(root.transform, false);
+            flameGO.transform.localPosition = new Vector3(0f, 1.84f, 0f);
+            flameGO.transform.localScale = new Vector3(0.85f, 0.95f, 0.85f);
+            flameGO.GetComponent<MeshFilter>().sharedMesh = shared.FlameCoreMesh;
+            var fMr = flameGO.GetComponent<MeshRenderer>();
+            fMr.sharedMaterial = shared.EmberCoreMat;
+            fMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            flame = flameGO.transform;
+        }
+
+        var psGO = new GameObject("TorchSparks", typeof(ParticleSystem));
+        psGO.transform.SetParent(root.transform, false);
+        psGO.transform.localPosition = new Vector3(0f, 1.92f, 0f);
+        ConfigurePrefabFireParticles(psGO.GetComponent<ParticleSystem>(), shared.FlameParticleMat, maxParticles: 12, rate: 6f, startSize: 0.25f, speed: 1.05f);
+
+        var lightGO = new GameObject("TorchLight", typeof(Light));
+        lightGO.transform.SetParent(root.transform, false);
+        lightGO.transform.localPosition = new Vector3(0f, 2.25f, 0f);
+        var pl = lightGO.GetComponent<Light>();
+        pl.type = LightType.Point;
+        pl.color = new Color(1.0f, 0.64f, 0.24f);
+        pl.range = 6.0f;
+        pl.intensity = 1.65f;
+        pl.shadows = LightShadows.None;
+
+        var flicker = root.AddComponent<FlickeringFlameLight>();
+        flicker.targetLight = pl;
+        flicker.flameVisual = flame;
+        flicker.baseIntensity = 1.65f;
+        flicker.intensityVariance = 0.35f;
+        flicker.flickerSpeed = 7.2f;
+
+        return SaveOrUpdatePrefab(root, $"{PrefabsDir}/StoneTorch.prefab");
+    }
+
+    static GameObject EnsureBiomeWavySeaPrefab(int levelNumber, Mesh wavySeaMesh, Material surfaceMat)
+    {
+        var root = new GameObject($"WavySea_L{levelNumber}", typeof(MeshFilter), typeof(MeshRenderer));
+        root.GetComponent<MeshFilter>().sharedMesh = wavySeaMesh;
+        var mr = root.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = surfaceMat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        return SaveOrUpdatePrefab(root, $"{BiomePrefabsDir}/WavySea_L{levelNumber}.prefab");
+    }
+
+    static GameObject EnsureBiomeMountainsPrefab(int levelNumber, BiomeAssetSet biome, Material drapedFlagMat, Material paintedFlagMat)
+    {
+        var root = new GameObject($"ZagrosMountains_L{levelNumber}");
+        Material[] triMats = { biome.FoothillMat, biome.CliffRockMat, biome.SnowCapMat };
+
+        var valley = new GameObject("ValleyRim", typeof(MeshFilter), typeof(MeshRenderer));
+        valley.transform.SetParent(root.transform, false);
+        valley.GetComponent<MeshFilter>().sharedMesh = biome.ValleyRimMesh;
+        var vMr = valley.GetComponent<MeshRenderer>();
+        vMr.sharedMaterials = triMats;
+        vMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        vMr.receiveShadows = true;
+
+        var horizon = new GameObject("HorizonMountainRange", typeof(MeshFilter), typeof(MeshRenderer));
+        horizon.transform.SetParent(root.transform, false);
+        horizon.GetComponent<MeshFilter>().sharedMesh = biome.MountainRingMesh;
+        var hMr = horizon.GetComponent<MeshRenderer>();
+        hMr.sharedMaterials = triMats;
+        hMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        hMr.receiveShadows = true;
+
+        if (KurdistanEnvironmentBuilder.EnableDrapedMountainFlag && biome.DrapedMountainFlagMesh != null && drapedFlagMat != null)
+        {
+            var draped = new GameObject("HorizonMountainFlag_Draped", typeof(MeshFilter), typeof(MeshRenderer));
+            draped.transform.SetParent(root.transform, false);
+            draped.GetComponent<MeshFilter>().sharedMesh = biome.DrapedMountainFlagMesh;
+            var dMr = draped.GetComponent<MeshRenderer>();
+            dMr.sharedMaterial = drapedFlagMat;
+            dMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dMr.receiveShadows = true;
+
+            var wave = draped.AddComponent<MountainDrapedFlag>();
+            wave.waveAmplitude = 0.45f;
+            wave.waveFrequencyX = 2.0f;
+            wave.waveFrequencyY = 1.3f;
+            wave.waveSpeed = 1.0f;
+            wave.secondaryAmplitude = 0.16f;
+        }
+
+        if (KurdistanEnvironmentBuilder.EnablePaintedMountainFlag && biome.PaintedMountainFlagMesh != null && paintedFlagMat != null)
+        {
+            var painted = new GameObject("ValleyMountainFlag_Painted", typeof(MeshFilter), typeof(MeshRenderer));
+            painted.transform.SetParent(root.transform, false);
+            painted.GetComponent<MeshFilter>().sharedMesh = biome.PaintedMountainFlagMesh;
+            var pMr = painted.GetComponent<MeshRenderer>();
+            pMr.sharedMaterial = paintedFlagMat;
+            pMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            pMr.receiveShadows = true;
+        }
+
+        return SaveOrUpdatePrefab(root, $"{BiomePrefabsDir}/ZagrosMountains_L{levelNumber}.prefab");
+    }
+
+    static void ConfigurePrefabFireParticles(ParticleSystem ps, Material mat, int maxParticles, float rate, float startSize, float speed)
+    {
+        var main = ps.main;
+        main.duration = 2.0f;
+        main.loop = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.6f, speed);
+        main.startSize = new ParticleSystem.MinMaxCurve(startSize * 0.6f, startSize);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1.0f, 0.85f, 0.3f, 0.9f), new Color(1.0f, 0.35f, 0.08f, 0.85f));
+        main.maxParticles = maxParticles;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+
+        var emission = ps.emission;
+        emission.rateOverTime = rate;
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 14f;
+        shape.radius = 0.22f;
+
+        var sizeOverLifetime = ps.sizeOverLifetime;
+        sizeOverLifetime.enabled = true;
+        sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+
+        var renderer = ps.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial = mat;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
     }
 
     static Mesh BuildNewrozBrazierMesh()

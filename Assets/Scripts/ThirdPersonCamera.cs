@@ -10,8 +10,8 @@ public class ThirdPersonCamera : MonoBehaviour
 {
     public Transform target;
     [Header("Kamera Mesafesi")]
-    public float distance = 3.2f;      // Daha yakın ve dinamik takip (önceki 5f idi)
-    public float height = 1.6f;        // Karakterin göğüs/omuz hizası
+    public float distance = 2.4f;      // Yakın ve dinamik takip
+    public float height = 0.9f;        // Karakterin omuz hizası
     public float minPitch = -20f;
     public float maxPitch = 60f;
     [Header("Takip Yumuşatma (İnterpolasyon)")]
@@ -27,7 +27,7 @@ public class ThirdPersonCamera : MonoBehaviour
     public bool lockInstant = false;
 
     [HideInInspector] public int configVersion = 0;
-    public const int LatestConfigVersion = 2;
+    public const int LatestConfigVersion = 3;
 
     [Header("Engel / Duvar Çarpışması")]
     [Tooltip("Kameranın içinden geçmesini önleyeceği çarpışma katmanları")]
@@ -70,6 +70,12 @@ public class ThirdPersonCamera : MonoBehaviour
         {
             lockInstant = false;
             configVersion = 2;
+        }
+        if (configVersion < 3)
+        {
+            distance = 2.4f;
+            height = 0.9f;
+            configVersion = 3;
         }
     }
 

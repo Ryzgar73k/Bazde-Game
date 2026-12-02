@@ -17,6 +17,20 @@ public static class ProceduralGameAudio
     private static AudioClip knockbackHitClip;
     private static AudioClip respawnChimeClip;
 
+    private static AudioClip cachedFallAudio;
+
+    public static AudioClip DefaultFallAudio
+    {
+        get
+        {
+            if (cachedFallAudio == null)
+            {
+                cachedFallAudio = Resources.Load<AudioClip>("Audio/fall-2");
+            }
+            return cachedFallAudio != null ? cachedFallAudio : FallWhooshClip;
+        }
+    }
+
     public static AudioClip FallWhooshClip => fallWhooshClip ??= BuildFallWhooshClip();
     public static AudioClip WaterSplashClip => waterSplashClip ??= BuildWaterSplashClip();
     public static AudioClip MistCloudPoofClip => mistCloudPoofClip ??= BuildMistCloudPoofClip();

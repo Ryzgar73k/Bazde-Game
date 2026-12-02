@@ -162,6 +162,6 @@ public static class Level4Builder
         KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_3", new Vector3(-6.0f, 23.1f, 120.5f), sec);
 
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x2_blue", "VictorySummitArena", new Vector3(-1.0f, 20.0f, 127.5f), new Vector3(1.6f, 1f, 1.6f), sec);
-        KayKitLevelKit.PlaceVictoryZone(new Vector3(-1.0f, 22.0f, 127.5f), Quaternion.identity, "Level1", sec);
+        KayKitLevelKit.PlaceVictoryZone(new Vector3(-1.0f, 22.0f, 127.5f), Quaternion.identity, "Level5", sec);
     }
 }

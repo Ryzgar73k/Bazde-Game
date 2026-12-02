@@ -14,6 +14,7 @@ public static class KayKitLevelKit
     public const string KayKitPrefabs = "Assets/KayKit/Packs/KayKit - Platformer Pack (for Unity)/Prefabs";
     public const string SkyboxPath = "Assets/BOXOPHOBIC/Skybox Cubemap Extended/Demo/Materials/Skybox Cubemap Extended Day.mat";
     public const string PlayerPrefabPath = "Assets/Prefabs/Player.prefab";
+    public const string CameraPrefabPath = "Assets/Prefabs/MainCamera.prefab";
     public const string AnimatorControllerPath = "Assets/PlayerAnimatorController.controller";
     public const string BeaconMatFolder = "Assets/Materials/Level4";
 
@@ -22,7 +23,13 @@ public static class KayKitLevelKit
         "Assets/Scenes/Level1.unity",
         "Assets/Scenes/Level2.unity",
         "Assets/Scenes/Level3.unity",
-        "Assets/Scenes/Level4.unity"
+        "Assets/Scenes/Level4.unity",
+        "Assets/Scenes/Level5.unity",
+        "Assets/Scenes/Level6.unity",
+        "Assets/Scenes/Level7.unity",
+        "Assets/Scenes/Level8.unity",
+        "Assets/Scenes/Level9.unity",
+        "Assets/Scenes/Level10.unity"
     };
 
     public class SceneContext
@@ -205,18 +212,34 @@ public static class KayKitLevelKit
             }
         }
 
-        var camGO = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+        GameObject camGO;
+        var camPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraPrefabPath);
+        if (camPrefab == null)
+            camPrefab = CreateDefaultCameraPrefab();
+
+        if (camPrefab != null)
+        {
+            camGO = (GameObject)PrefabUtility.InstantiatePrefab(camPrefab, parent);
+            camGO.name = "Main Camera";
+        }
+        else
+        {
+            camGO = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(ThirdPersonCamera));
+            camGO.transform.SetParent(parent, false);
+        }
+
         camGO.tag = "MainCamera";
-        camGO.transform.SetParent(parent, false);
-        camGO.GetComponent<Camera>().farClipPlane = 650f;
-        Vector3 backOffset = spawnPoint.rotation * new Vector3(0f, 2.0f, -3.4f);
+        var camComp = camGO.GetComponent<Camera>();
+        if (camComp != null) camComp.farClipPlane = 650f;
+        Vector3 backOffset = spawnPoint.rotation * new Vector3(0f, 1.5f, -2.4f);
         camGO.transform.position = spawnPoint.position + backOffset;
         camGO.transform.rotation = Quaternion.Euler(18f, spawnPoint.eulerAngles.y, 0f);
 
-        var tpc = camGO.AddComponent<ThirdPersonCamera>();
+        var tpc = camGO.GetComponent<ThirdPersonCamera>();
+        if (tpc == null) tpc = camGO.AddComponent<ThirdPersonCamera>();
         tpc.target = player.transform;
-        tpc.distance = 3.4f;
-        tpc.height = 0.95f;
+        tpc.distance = 2.4f;
+        tpc.height = 0.9f;
         tpc.configVersion = ThirdPersonCamera.LatestConfigVersion;
         tpc.lockInstant = false;
 
@@ -226,6 +249,25 @@ public static class KayKitLevelKit
         mobileUI.transform.SetParent(parent, false);
 
         return player;
+    }
+
+    static GameObject CreateDefaultCameraPrefab()
+    {
+        if (!Directory.Exists("Assets/Prefabs"))
+            Directory.CreateDirectory("Assets/Prefabs");
+
+        var temp = new GameObject("MainCamera", typeof(Camera), typeof(AudioListener), typeof(ThirdPersonCamera));
+        temp.tag = "MainCamera";
+        temp.GetComponent<Camera>().farClipPlane = 650f;
+        var tpc = temp.GetComponent<ThirdPersonCamera>();
+        tpc.distance = 2.4f;
+        tpc.height = 0.9f;
+        tpc.configVersion = ThirdPersonCamera.LatestConfigVersion;
+        tpc.lockInstant = false;
+
+        var prefab = PrefabUtility.SaveAsPrefabAsset(temp, CameraPrefabPath);
+        Object.DestroyImmediate(temp);
+        return prefab;
     }
 
     public static GameObject LoadKayKitPrefab(string relPath)
@@ -320,6 +362,149 @@ public static class KayKitLevelKit
         mp.waitTimeAtEnds = wait;
         mp.smoothDamping = true;
         mp.autoCreatePassengerTrigger = true;
+        return go;
+    }
+
+    /// <summary>
+    /// KayKit konveyör bandı (üzerindeki oyuncuyu belirlenen yönde ve hızda sürükler).
+    /// </summary>
+    public static GameObject PlaceConveyorBelt(string relPath, string name, Vector3 pos, Quaternion rot, float beltSpeed, Transform parent, Vector3? scale = null, Vector3? localDirection = null)
+    {
+        var go = PlacePlatform(relPath, name, pos, scale ?? Vector3.one, parent, rot);
+        if (go == null) return null;
+
+        var belt = go.AddComponent<ConveyorBelt>();
+        belt.speed = beltSpeed;
+        belt.localDirection = localDirection ?? Vector3.forward;
+        return go;
+    }
+
+    /// <summary>
+    /// YENİ MEKANİK: Zamanla kaybolan/yanıp sönen platform (BlinkingPlatform).
+    /// </summary>
+    public static GameObject PlaceBlinkingPlatform(string relPath, string name, Vector3 pos, Transform parent,
+        float visible = 2.0f, float warn = 0.6f, float hidden = 0.9f, float phase = 0f, Vector3? scale = null)
+    {
+        var go = PlacePlatform(relPath, name, pos, scale ?? Vector3.one, parent);
+        if (go == null) return null;
+
+        var bp = go.AddComponent<BlinkingPlatform>();
+        bp.visibleTime = visible;
+        bp.warningTime = warn;
+        bp.hiddenTime = hidden;
+        bp.phaseOffset = phase;
+        return go;
+    }
+
+    /// <summary>
+    /// Ortası gerçekten boş (düşülebilir) 6x6 KayKit delikli platform (4 kenar BoxCollider ile).
+    /// </summary>
+    public static GameObject PlaceHolePlatform(string relPath, string name, Vector3 pos, Vector3 scale, Transform parent, Quaternion? rot = null)
+    {
+        var prefab = LoadKayKitPrefab(relPath);
+        if (prefab == null) return null;
+
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        go.name = name;
+        go.transform.SetPositionAndRotation(pos, rot ?? Quaternion.identity);
+        go.transform.localScale = scale;
+
+        // 6x6x1 delikli platform: orta 2x2 boş, 4 kenar 2m kalınlığında katı duvar/zemin
+        void AddStrip(Vector3 center, Vector3 size)
+        {
+            var c = go.AddComponent<BoxCollider>();
+            c.isTrigger = false;
+            c.center = center;
+            c.size = size;
+        }
+        AddStrip(new Vector3(0f, 0.5f, 2.0f), new Vector3(6.0f, 1.0f, 2.0f));
+        AddStrip(new Vector3(0f, 0.5f, -2.0f), new Vector3(6.0f, 1.0f, 2.0f));
+        AddStrip(new Vector3(2.0f, 0.5f, 0f), new Vector3(2.0f, 1.0f, 2.0f));
+        AddStrip(new Vector3(-2.0f, 0.5f, 0f), new Vector3(2.0f, 1.0f, 2.0f));
+        return go;
+    }
+
+    /// <summary>
+    /// Çift bıçaklı kayar testere tuzağı (red/saw_trap_double_red).
+    /// </summary>
+    public static void PlaceDoubleSlidingSawTrap(string name, Vector3 startPos, Vector3 slideOffset, Quaternion rot, Transform parent, float slideSpeed = 3.4f)
+    {
+        var prefab = LoadKayKitPrefab("red/saw_trap_double_red");
+        if (prefab == null) return;
+
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        go.name = name;
+        go.transform.SetPositionAndRotation(startPos, rot);
+        go.transform.localScale = Vector3.one * 0.55f;
+
+        var mp = go.AddComponent<MovingPlatform>();
+        mp.moveOffset = slideOffset;
+        mp.speed = slideSpeed;
+        mp.waitTimeAtEnds = 0.25f;
+        mp.smoothDamping = true;
+        mp.autoCreatePassengerTrigger = false;
+
+        for (int i = 0; i < go.transform.childCount; i++)
+        {
+            var blade = go.transform.GetChild(i).gameObject;
+            var bc = blade.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+            bc.center = new Vector3(0f, 0.15f, 0f);
+            bc.size = new Vector3(4.6f, 0.75f, 4.6f);
+
+            var haz = blade.AddComponent<RotatingHazard>();
+            haz.motionType = RotatingHazard.MotionType.ContinuousSpin;
+            haz.localAxis = Vector3.up;
+            haz.speed = (i % 2 == 0) ? 240f : -240f;
+            haz.hitBehavior = RotatingHazard.HitBehavior.InstantRespawn;
+        }
+    }
+
+    /// <summary>
+    /// Devriye gezen dikenli küp tuzağı (red/spikeblock_omni_red).
+    /// startFloorPos: zeminin üst yüzeyi. Alt yüzeyi zemine oturtulur, belirlenen eksende devriye atar ve döner.
+    /// </summary>
+    public static GameObject PlacePatrollingSpikeBlock(string name, Vector3 startFloorPos, Vector3 patrolOffset, Transform parent,
+        float patrolSpeed = 3.0f, float spinSpeedDeg = 55f, float scale = 0.68f)
+    {
+        var prefab = LoadKayKitPrefab("red/spikeblock_omni_red");
+        if (prefab == null) return null;
+
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        go.name = name;
+        go.transform.localScale = Vector3.one * scale;
+
+        float liftY = 0.08f;
+        var mf = go.GetComponentInChildren<MeshFilter>();
+        if (mf != null && mf.sharedMesh != null)
+        {
+            var b = mf.sharedMesh.bounds;
+            liftY = -b.min.y * scale + 0.08f;
+
+            var col = go.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.center = b.center;
+            col.size = b.size * 0.78f;
+        }
+        else
+        {
+            AddFitBoxCollider(go, isTrigger: true);
+        }
+
+        go.transform.position = startFloorPos + new Vector3(0f, liftY, 0f);
+
+        var mp = go.AddComponent<MovingPlatform>();
+        mp.moveOffset = patrolOffset;
+        mp.speed = patrolSpeed;
+        mp.waitTimeAtEnds = 0.25f;
+        mp.smoothDamping = true;
+        mp.autoCreatePassengerTrigger = false;
+
+        var haz = go.AddComponent<RotatingHazard>();
+        haz.motionType = RotatingHazard.MotionType.ContinuousSpin;
+        haz.localAxis = Vector3.up;
+        haz.speed = spinSpeedDeg;
+        haz.hitBehavior = RotatingHazard.HitBehavior.InstantRespawn;
         return go;
     }
 
@@ -501,23 +686,37 @@ public static class KayKitLevelKit
         trap.startDelay = startDelay;
     }
 
-    public static void PlaceSwingingHammer(string name, Vector3 bridgeFloorCenter, Transform parent, float speedRad = 2.15f)
+    public static void PlaceSwingingHammer(
+        string name,
+        Vector3 bridgeFloorCenter,
+        Transform parent,
+        float speedRad = 1.2f,
+        float swingAngleDeg = 120f,
+        float phaseOffset = 0f,
+        float gantryYawDeg = 0f)
     {
         var frameRoot = new GameObject(name + "_Gantry");
         frameRoot.transform.SetParent(parent, false);
-        frameRoot.transform.position = bridgeFloorCenter;
+        frameRoot.transform.SetPositionAndRotation(bridgeFloorCenter, Quaternion.Euler(0f, gantryYawDeg, 0f));
 
-        PlaceProp("neutral/pillar_2x2x8", "Pillar_Front", bridgeFloorCenter + new Vector3(0f, 0f, -3.6f), Quaternion.identity, new Vector3(0.75f, 1.0f, 0.75f), frameRoot.transform);
-        PlaceProp("neutral/pillar_2x2x8", "Pillar_Back", bridgeFloorCenter + new Vector3(0f, 0f, 3.6f), Quaternion.identity, new Vector3(0.75f, 1.0f, 0.75f), frameRoot.transform);
-        PlaceProp("neutral/strut_horizontal", "OverheadBeam", bridgeFloorCenter + new Vector3(0f, 7.5f, 0f), Quaternion.Euler(0f, 90f, 0f), new Vector3(4.0f, 1.2f, 1.2f), frameRoot.transform);
+        Quaternion yawRot = frameRoot.transform.rotation;
+        PlaceProp("neutral/pillar_2x2x8", "Pillar_Front",
+            bridgeFloorCenter + yawRot * new Vector3(0f, 0f, -3.6f),
+            yawRot, new Vector3(0.75f, 1.04f, 0.75f), frameRoot.transform);
+        PlaceProp("neutral/pillar_2x2x8", "Pillar_Back",
+            bridgeFloorCenter + yawRot * new Vector3(0f, 0f, 3.6f),
+            yawRot, new Vector3(0.75f, 1.04f, 0.75f), frameRoot.transform);
+        PlaceProp("neutral/strut_horizontal", "OverheadBeam",
+            bridgeFloorCenter + yawRot * new Vector3(0f, 8.39f, 0f),
+            yawRot * Quaternion.Euler(0f, 90f, 0f), new Vector3(4.0f, 1.2f, 1.2f), frameRoot.transform);
 
         var hammerPrefab = LoadKayKitPrefab("red/hammer_spikes_red");
         if (hammerPrefab == null) return;
 
         var hammer = (GameObject)PrefabUtility.InstantiatePrefab(hammerPrefab, frameRoot.transform);
         hammer.name = name;
-        hammer.transform.position = bridgeFloorCenter + new Vector3(0f, 7.25f, 0f);
-        hammer.transform.rotation = Quaternion.Euler(0f, 90f, 180f);
+        hammer.transform.localPosition = new Vector3(0f, 7.9f, 0f);
+        hammer.transform.localRotation = Quaternion.Euler(0f, 0f, -180f);
         hammer.transform.localScale = new Vector3(0.9f, 0.95f, 0.9f);
 
         var headTrigger = hammer.AddComponent<BoxCollider>();
@@ -527,9 +726,10 @@ public static class KayKitLevelKit
 
         var haz = hammer.AddComponent<RotatingHazard>();
         haz.motionType = RotatingHazard.MotionType.PendulumSwing;
-        haz.localAxis = Vector3.right;
+        haz.localAxis = Vector3.forward;
         haz.speed = speedRad;
-        haz.swingAngle = 52f;
+        haz.swingAngle = swingAngleDeg;
+        haz.phaseOffset = phaseOffset;
         haz.hitBehavior = RotatingHazard.HitBehavior.InstantRespawn;
     }
 
