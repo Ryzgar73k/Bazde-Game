@@ -1,22 +1,26 @@
 using UnityEngine;
 
 /// <summary>
-/// KayKit yıldız ve elmas toplanabilir öğesi.
+/// Tek tür toplanabilir: Kürdistan güneşi. Sahnedeki bütün toplanabilirler bunu kullanır.
+/// Düz bir disk olduğu için kameraya bakar ve kendi düzleminde yavaşça döner.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class CollectibleItem : MonoBehaviour
 {
-    public enum CollectibleType { Star, Diamond }
-
-    public CollectibleType itemType = CollectibleType.Star;
+    [Header("Animasyon")]
     public float spinSpeed = 110f;
     public float bobAmplitude = 0.18f;
     public float bobFrequency = 2.4f;
+
+    [Tooltip("Güneş diski hep kameraya baksın (yandan kaybolmasın).")]
+    public bool faceCamera = true;
 
     public bool IsCollected { get; private set; }
 
     private Vector3 basePosition;
     private float bobPhase;
+    private float spinAngle;
+    private Camera cachedCamera;
 
     void Awake()
     {
@@ -24,14 +28,52 @@ public class CollectibleItem : MonoBehaviour
         if (col != null) col.isTrigger = true;
         basePosition = transform.position;
         bobPhase = (basePosition.x + basePosition.z) * 0.35f;
+        spinAngle = (basePosition.x * 37f + basePosition.z * 71f) % 360f;
     }
 
     void Update()
     {
         if (IsCollected) return;
-        transform.Rotate(Vector3.up, spinSpeed * Time.deltaTime, Space.World);
+
+        spinAngle += spinSpeed * Time.deltaTime;
+
+        if (faceCamera)
+        {
+            Camera cam = ResolveCamera();
+            if (cam != null)
+            {
+                Vector3 toCamera = cam.transform.position - transform.position;
+                if (toCamera.sqrMagnitude > 0.0001f)
+                {
+                    // Diskin normali yerel +Y: onu kameraya çevir,
+                    // sonra normal etrafında (ekran düzleminde) döndür.
+                    Quaternion face = Quaternion.FromToRotation(Vector3.up, toCamera.normalized);
+                    transform.rotation = face * Quaternion.Euler(0f, spinAngle, 0f);
+                }
+            }
+        }
+        else
+        {
+            transform.Rotate(Vector3.up, spinSpeed * Time.deltaTime, Space.World);
+        }
+
         float y = basePosition.y + Mathf.Sin(Time.time * bobFrequency + bobPhase) * bobAmplitude;
         transform.position = new Vector3(basePosition.x, y, basePosition.z);
+    }
+
+    private Camera ResolveCamera()
+    {
+        if (cachedCamera != null && cachedCamera.isActiveAndEnabled) return cachedCamera;
+        cachedCamera = Camera.main;
+        if (cachedCamera == null)
+        {
+            var cams = FindObjectsByType<Camera>(FindObjectsInactive.Exclude);
+            foreach (var cam in cams)
+            {
+                if (cam.isActiveAndEnabled) { cachedCamera = cam; break; }
+            }
+        }
+        return cachedCamera;
     }
 
     void OnTriggerEnter(Collider other)

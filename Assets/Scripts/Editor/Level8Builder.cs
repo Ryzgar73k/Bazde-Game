@@ -108,13 +108,13 @@ public static class Level8Builder
             new Vector3(0f, 0.0f, 9.2f), Quaternion.identity, beltSpeed: 2.6f, s);
         KayKitLevelKit.PlaceHurdleBar("yellow/barrier_4x1x1_yellow", "BoostHurdle_1A",
             new Vector3(0f, 1.0f, 9.2f), Quaternion.identity, new Vector3(0.95f, 0.55f, 0.65f), s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_1", new Vector3(0f, 2.7f, 9.2f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_1", new Vector3(0f, 2.7f, 9.2f), s);
 
         KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "LandingPad_1B", new Vector3(0f, 0.2f, 17.6f), Vector3.one, s);
 
         // Döner boru silindir köprüsü
         KayKitLevelKit.PlaceRollingCylinder("RollingCylinder_1C", new Vector3(0f, 0.25f, 25.4f), 4, 1.15f, 150f, s, alongZ: true, pushMultiplier: 0.58f);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_2", new Vector3(0f, 3.0f, 25.4f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_2", new Vector3(0f, 3.0f, 25.4f), s);
 
         // YENİ ARAÇ: Devriye gezen dikenli küp arenası
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "PatrolDeck_1D", new Vector3(0f, 0.5f, 34.4f), new Vector3(1.15f, 1f, 1.15f), s);
@@ -139,12 +139,12 @@ public static class Level8Builder
             new Vector3(15.2f, 3.8f, 43.2f), new Vector3(1.35f, 1f, 1.35f), s);
         KayKitLevelKit.PlaceHighSweeper("red/swiper_quad_red", "HighSweeper_2B",
             new Vector3(15.2f, 4.8f, 43.2f), new Vector3(1.35f, 1.4f, 1.35f), 48f, isQuad: true, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_3", new Vector3(15.2f, 6.6f, 46.6f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_3", new Vector3(15.2f, 6.6f, 46.6f), s);
 
-        // Risk/Ödül Elmas #1 (güneye file köprü)
+        // Risk/Ödül Güneş #1 (güneye file köprü)
         KayKitLevelKit.PlacePlatform("green/floor_net_4x4x1_green", "NetBridge_2", new Vector3(15.2f, 4.0f, 35.0f), Vector3.one, s);
-        KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "DiamondPedestal_1", new Vector3(15.2f, 4.2f, 29.8f), new Vector3(1.3f, 1f, 1.3f), s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_1", new Vector3(15.2f, 6.0f, 29.8f), s);
+        KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "GunesPedestal_1", new Vector3(15.2f, 4.2f, 29.8f), new Vector3(1.3f, 1f, 1.3f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_4", new Vector3(15.2f, 6.0f, 29.8f), s);
 
         // Kaybolan basamak -> Yana iten dar bant
         KayKitLevelKit.PlaceBlinkingPlatform("yellow/platform_4x4x1_yellow", "Blink_2C",
@@ -152,7 +152,7 @@ public static class Level8Builder
 
         KayKitLevelKit.PlaceConveyorBelt("yellow/conveyor_2x8x1_yellow", "DriftBeam_2D",
             new Vector3(31.6f, 4.2f, 43.2f), Quaternion.Euler(0f, 90f, 0f), 2.0f, s, null, Vector3.right);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_4", new Vector3(31.6f, 6.6f, 43.2f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_5", new Vector3(31.6f, 6.6f, 43.2f), s);
 
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "Checkpoint2_Island", new Vector3(40.8f, 4.4f, 43.2f), Vector3.one, s);
         KayKitLevelKit.PlaceCheckpoint(2, new Vector3(40.8f, 5.4f, 43.2f), Quaternion.identity, beacon, s, new Vector3(2.0f, 0f, -2.0f));
@@ -180,7 +180,7 @@ public static class Level8Builder
 
         KayKitLevelKit.PlacePressureButton("BridgeButton_8", new Vector3(48.0f, 12.0f, 58.0f),
             new List<ActivatedBridge> { bridge1, bridge2, gate }, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_5", new Vector3(40.8f, 14.0f, 71.4f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_6", new Vector3(40.8f, 14.0f, 71.4f), s);
 
         // Zamanlı diken + Dönen çark
         KayKitLevelKit.PlaceTimedSpikeTrap("TimedSpikes_3C", new Vector3(40.8f, 11.4f, 77.6f), 0.3f, s);
@@ -200,12 +200,12 @@ public static class Level8Builder
         KayKitLevelKit.PlaceSwingingHammer("SwingingHammer_4A", new Vector3(32.6f, 13.0f, 96.0f), s, speedRad: 1.35f, swingAngleDeg: 120f, phaseOffset: 0f);
 
         KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "MidPad_4B", new Vector3(25.4f, 12.0f, 96.0f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_6", new Vector3(25.4f, 14.6f, 96.0f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_7", new Vector3(25.4f, 14.6f, 96.0f), s);
 
-        // Risk/Ödül Elmas #2 (kuzeye kaybolan platformla)
+        // Risk/Ödül Güneş #2 (kuzeye kaybolan platformla)
         KayKitLevelKit.PlaceBlinkingPlatform("green/platform_4x4x1_green", "Blink_4Side", new Vector3(25.4f, 12.2f, 102.2f), s, 2.0f, 0.6f, 0.9f, 0.4f);
-        KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "DiamondPedestal_2", new Vector3(25.4f, 12.4f, 107.4f), new Vector3(1.3f, 1f, 1.3f), s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_2", new Vector3(25.4f, 14.2f, 107.4f), s);
+        KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "GunesPedestal_2", new Vector3(25.4f, 12.4f, 107.4f), new Vector3(1.3f, 1f, 1.3f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_8", new Vector3(25.4f, 14.2f, 107.4f), s);
 
         // Ters konveyör + enine devriye atan diken küpü
         KayKitLevelKit.PlaceConveyorBelt("red/conveyor_4x8x1_red", "ReverseConveyor_4C",
@@ -217,7 +217,7 @@ public static class Level8Builder
             new Vector3(9.0f, 12.4f, 98.0f), s, 1.9f, 0.6f, 1.0f, 0.3f);
         KayKitLevelKit.PlaceBlinkingPlatform("blue/platform_4x4x1_blue", "Blink_4E",
             new Vector3(2.8f, 12.6f, 94.0f), s, 1.9f, 0.6f, 1.0f, 1.6f);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_7", new Vector3(2.8f, 15.2f, 94.0f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_9", new Vector3(2.8f, 15.2f, 94.0f), s);
 
         // Yükselen hareketli platform
         KayKitLevelKit.PlaceMovingPlatform("yellow/platform_4x4x1_yellow", "MovingPlatform_4F",
@@ -239,10 +239,10 @@ public static class Level8Builder
 
         KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "Landing_5B", new Vector3(-16.2f, 16.6f, 109.2f), Vector3.one, s);
 
-        // Risk/Ödül Elmas #3 (batıya kaybolan platform)
+        // Risk/Ödül Güneş #3 (batıya kaybolan platform)
         KayKitLevelKit.PlaceBlinkingPlatform("green/platform_4x4x1_green", "Blink_5Side", new Vector3(-22.4f, 16.8f, 109.2f), s, 2.0f, 0.6f, 0.9f, 0.9f);
-        KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "DiamondPedestal_3", new Vector3(-27.6f, 17.0f, 109.2f), new Vector3(1.3f, 1f, 1.3f), s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_3", new Vector3(-27.6f, 18.8f, 109.2f), s);
+        KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "GunesPedestal_3", new Vector3(-27.6f, 17.0f, 109.2f), new Vector3(1.3f, 1f, 1.3f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_10", new Vector3(-27.6f, 18.8f, 109.2f), s);
 
         // Final döner boru silindir
         KayKitLevelKit.PlaceRollingCylinder("FinalRoller_5C", new Vector3(-16.2f, 16.75f, 117.0f), 4, 1.15f, -158f, s, alongZ: true, pushMultiplier: 0.58f);
@@ -252,7 +252,7 @@ public static class Level8Builder
             new Vector3(-14.2f, 17.0f, 125.0f), s, 1.85f, 0.6f, 1.0f, 0.2f);
         KayKitLevelKit.PlaceBlinkingPlatform("blue/platform_4x4x1_blue", "Blink_5E",
             new Vector3(-18.2f, 17.4f, 131.2f), s, 1.85f, 0.6f, 1.0f, 1.5f);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_8", new Vector3(-18.2f, 20.0f, 131.2f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_11", new Vector3(-18.2f, 20.0f, 131.2f), s);
 
         // Çift bıçaklı testere arenası
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "DoubleSawArena_5F", new Vector3(-16.2f, 17.8f, 139.4f), new Vector3(1.35f, 1f, 1.35f), s);

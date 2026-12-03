@@ -21,7 +21,7 @@ public class LevelGoal : MonoBehaviour
 
     [Header("Sonraki Seviye Bilgileri")]
     public string nextSceneName = "";
-    public string mainMenuSceneName = "Level1";
+    public string mainMenuSceneName = LevelCatalog.MainMenuSceneName;
 
     public bool IsFinished { get; private set; }
     public float LevelElapsedTime { get; private set; }
@@ -34,6 +34,10 @@ public class LevelGoal : MonoBehaviour
         goalCollider = GetComponent<Collider>();
         if (goalCollider != null)
             goalCollider.isTrigger = true;
+
+        // Eski sahnelerde menü hedefi Level1 olarak serialize edilmişti; runtime'da düzelt.
+        if (string.IsNullOrEmpty(mainMenuSceneName) || LevelCatalog.IsGameplayScene(mainMenuSceneName))
+            mainMenuSceneName = LevelCatalog.MainMenuSceneName;
     }
 
     void Start()
@@ -90,10 +94,30 @@ public class LevelGoal : MonoBehaviour
             Instantiate(victoryVFX, spawnPos, spawnRot);
         }
 
-        StartCoroutine(ShowVictoryUIRoutine());
+        StartCoroutine(ShowVictoryUIRoutine(SaveProgress()));
     }
 
-    private IEnumerator ShowVictoryUIRoutine()
+    /// <summary>
+    /// Bölüm sonucunu kalıcı kayda yazar; VictoryUI'ye gösterilecek özeti döndürür.
+    /// Sahne adı "LevelN" değilse kayıt atlanır, oyun yine de tamamlanmış sayılır.
+    /// </summary>
+    private LevelCompletionResult SaveProgress()
+    {
+        if (!LevelCatalog.TryParseLevelNumber(gameObject.scene.name, out int levelIndex))
+            return default;
+
+        var hud = LevelHUD.Instance;
+        if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
+        int sunsCollected = hud != null ? hud.CollectedSuns : 0;
+        int totalSuns = hud != null ? hud.TotalSuns : 0;
+        int deaths = hud != null ? hud.DeathCount : 0;
+        if (RespawnManager.Instance != null)
+            deaths = Mathf.Max(deaths, RespawnManager.Instance.DeathCount);
+
+        return SaveManager.CompleteLevel(levelIndex, LevelElapsedTime, sunsCollected, totalSuns, deaths);
+    }
+
+    private IEnumerator ShowVictoryUIRoutine(LevelCompletionResult completion)
     {
         if (uiDelay > 0f)
             yield return new WaitForSeconds(uiDelay);
@@ -105,7 +129,7 @@ public class LevelGoal : MonoBehaviour
             ui = uiGO.AddComponent<VictoryUI>();
         }
 
-        ui.ShowVictory(LevelElapsedTime, nextSceneName, mainMenuSceneName);
+        ui.ShowVictory(LevelElapsedTime, nextSceneName, mainMenuSceneName, completion);
     }
 
     void OnDrawGizmos()

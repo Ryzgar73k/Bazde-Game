@@ -127,6 +127,10 @@ public static class KayKitLevelKit
         var list = new List<EditorBuildSettingsScene>();
         var added = new HashSet<string>();
 
+        const string mainMenuPath = "Assets/Scenes/" + LevelCatalog.MainMenuSceneName + ".unity";
+        if (File.Exists(mainMenuPath) && added.Add(mainMenuPath))
+            list.Add(new EditorBuildSettingsScene(mainMenuPath, true));
+
         foreach (string p in BuildScenePaths)
         {
             if (File.Exists(p) && added.Add(p))
@@ -862,23 +866,26 @@ public static class KayKitLevelKit
         cp.activeEmissionColor = new Color(0.2f, 1.2f, 0.45f, 1f);
     }
 
-    public static void PlaceCollectible(CollectibleItem.CollectibleType type, string name, Vector3 pos, Transform parent)
+    public const string SunPrefabPath = "Assets/Art/Collectibles/YildizCollectible.prefab";
+
+    public static void PlaceCollectible(string name, Vector3 pos, Transform parent)
     {
-        string path = type == CollectibleItem.CollectibleType.Diamond ? "blue/diamond_blue" : "yellow/star_yellow";
-        var prefab = LoadKayKitPrefab(path);
-        if (prefab == null) return;
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SunPrefabPath);
+        if (prefab == null)
+        {
+            Debug.LogError("[KayKitLevelKit] Toplanabilir güneş prefabı bulunamadı: " + SunPrefabPath);
+            return;
+        }
 
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
         go.name = name;
         go.transform.position = pos;
-        go.transform.localScale = type == CollectibleItem.CollectibleType.Diamond ? Vector3.one * 0.95f : Vector3.one * 0.85f;
 
         var sc = go.AddComponent<SphereCollider>();
         sc.isTrigger = true;
         sc.radius = 0.85f;
 
-        var item = go.AddComponent<CollectibleItem>();
-        item.itemType = type;
+        go.AddComponent<CollectibleItem>();
     }
 
     public static void PlaceVictoryZone(

@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Hafif parkur HUD'u: süre, aktif checkpoint, toplanan yıldız/elmas ve kısa bildirim banner'ı.
+/// Hafif parkur HUD'u: süre, aktif checkpoint, toplanan güneş ve kısa bildirim banner'ı.
 /// </summary>
 public class LevelHUD : MonoBehaviour
 {
@@ -12,10 +12,8 @@ public class LevelHUD : MonoBehaviour
 
     public string levelLabel = "LEVEL 4";
 
-    public int CollectedStars { get; private set; }
-    public int TotalStars { get; private set; }
-    public int CollectedDiamonds { get; private set; }
-    public int TotalDiamonds { get; private set; }
+    public int CollectedSuns { get; private set; }
+    public int TotalSuns { get; private set; }
     public int DeathCount { get; private set; }
 
     private static readonly Color DefaultToastColor = new Color(0.35f, 1f, 0.55f);
@@ -46,11 +44,7 @@ public class LevelHUD : MonoBehaviour
     void Start()
     {
         var items = FindObjectsByType<CollectibleItem>();
-        foreach (var item in items)
-        {
-            if (item.itemType == CollectibleItem.CollectibleType.Diamond) TotalDiamonds++;
-            else TotalStars++;
-        }
+        TotalSuns = items.Length;
 
         totalCheckpoints = FindObjectsByType<Checkpoint>().Length;
 
@@ -98,15 +92,8 @@ public class LevelHUD : MonoBehaviour
     public void NotifyCollected(CollectibleItem item)
     {
         if (item == null) return;
-        if (item.itemType == CollectibleItem.CollectibleType.Diamond)
-        {
-            CollectedDiamonds++;
-            ShowToast($"ELMAS BULUNDU! ({CollectedDiamonds}/{TotalDiamonds})");
-        }
-        else
-        {
-            CollectedStars++;
-        }
+        CollectedSuns++;
+        ShowToast($"GÜNEŞ BULUNDU! ({CollectedSuns}/{TotalSuns})");
         RefreshText();
     }
 
@@ -158,7 +145,7 @@ public class LevelHUD : MonoBehaviour
             checkpointText.text = $"CP {activeCheckpointIndex}/{totalCheckpoints}  •  ✕ {DeathCount}";
 
         if (collectibleText != null)
-            collectibleText.text = $"★ {CollectedStars}/{TotalStars}   ◆ {CollectedDiamonds}/{TotalDiamonds}";
+            collectibleText.text = $"GÜNEŞ {CollectedSuns}/{TotalSuns}";
     }
 
     private void BuildUI()
@@ -191,7 +178,7 @@ public class LevelHUD : MonoBehaviour
         checkpointText = CreateText(cpRT.gameObject, "CP 0/0  •  ✕ 0", 21, new Color(0.35f, 0.95f, 0.55f), TextAnchor.MiddleLeft);
 
         var colRT = CreateRect("Collectibles", panel, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(230, 36), new Vector2(-131, 28));
-        collectibleText = CreateText(colRT.gameObject, "★ 0/0   ◆ 0/0", 21, new Color(0.65f, 0.88f, 1f), TextAnchor.MiddleRight);
+        collectibleText = CreateText(colRT.gameObject, "GÜNEŞ 0/0", 21, new Color(0.65f, 0.88f, 1f), TextAnchor.MiddleRight);
 
         // Üst orta bildirim banner'ı
         var toastRT = CreateRect("Toast", canvasGO.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 56), new Vector2(0, -64));
