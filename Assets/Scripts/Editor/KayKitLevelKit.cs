@@ -127,6 +127,10 @@ public static class KayKitLevelKit
         var list = new List<EditorBuildSettingsScene>();
         var added = new HashSet<string>();
 
+        const string mainMenuPath = "Assets/Scenes/" + LevelCatalog.MainMenuSceneName + ".unity";
+        if (File.Exists(mainMenuPath) && added.Add(mainMenuPath))
+            list.Add(new EditorBuildSettingsScene(mainMenuPath, true));
+
         foreach (string p in BuildScenePaths)
         {
             if (File.Exists(p) && added.Add(p))

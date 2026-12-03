@@ -145,7 +145,7 @@ public class LevelHUD : MonoBehaviour
             checkpointText.text = $"CP {activeCheckpointIndex}/{totalCheckpoints}  •  ✕ {DeathCount}";
 
         if (collectibleText != null)
-            collectibleText.text = $"☀ {CollectedSuns}/{TotalSuns}";
+            collectibleText.text = $"GÜNEŞ {CollectedSuns}/{TotalSuns}";
     }
 
     private void BuildUI()
@@ -178,7 +178,7 @@ public class LevelHUD : MonoBehaviour
         checkpointText = CreateText(cpRT.gameObject, "CP 0/0  •  ✕ 0", 21, new Color(0.35f, 0.95f, 0.55f), TextAnchor.MiddleLeft);
 
         var colRT = CreateRect("Collectibles", panel, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(230, 36), new Vector2(-131, 28));
-        collectibleText = CreateText(colRT.gameObject, "☀ 0/0", 21, new Color(0.65f, 0.88f, 1f), TextAnchor.MiddleRight);
+        collectibleText = CreateText(colRT.gameObject, "GÜNEŞ 0/0", 21, new Color(0.65f, 0.88f, 1f), TextAnchor.MiddleRight);
 
         // Üst orta bildirim banner'ı
         var toastRT = CreateRect("Toast", canvasGO.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 56), new Vector2(0, -64));

@@ -261,39 +261,39 @@ public static class SaveManager
 
     // ---------------------------------------------------------------- Ayarlar
 
-    public static void SetMasterVolume(float value)
+    public static void SetMasterVolume(float value, bool saveNow = true)
     {
         EnsureLoaded();
         data.settings.masterVolume = Mathf.Clamp01(value);
-        ApplySettingsAndSave();
+        ApplySettingsAndMaybeSave(saveNow);
     }
 
-    public static void SetSfxVolume(float value)
+    public static void SetSfxVolume(float value, bool saveNow = true)
     {
         EnsureLoaded();
         data.settings.sfxVolume = Mathf.Clamp01(value);
-        ApplySettingsAndSave();
+        ApplySettingsAndMaybeSave(saveNow);
     }
 
-    public static void SetMusicVolume(float value)
+    public static void SetMusicVolume(float value, bool saveNow = true)
     {
         EnsureLoaded();
         data.settings.musicVolume = Mathf.Clamp01(value);
-        ApplySettingsAndSave();
+        ApplySettingsAndMaybeSave(saveNow);
     }
 
-    public static void SetMuted(bool muted)
+    public static void SetMuted(bool muted, bool saveNow = true)
     {
         EnsureLoaded();
         data.settings.isMuted = muted;
-        ApplySettingsAndSave();
+        ApplySettingsAndMaybeSave(saveNow);
     }
 
-    public static void SetCameraSensitivity(float value)
+    public static void SetCameraSensitivity(float value, bool saveNow = true)
     {
         EnsureLoaded();
         data.settings.cameraSensitivity = Mathf.Clamp(value, 0.4f, 2f);
-        ApplySettingsAndSave();
+        ApplySettingsAndMaybeSave(saveNow);
     }
 
     /// <summary>Kayıtlı ayarları canlı sistemlere uygular (ses, hassasiyet).</summary>
@@ -310,10 +310,10 @@ public static class SaveManager
         PlayerInputState.LookSensitivity = Mathf.Clamp(settings.cameraSensitivity, 0.4f, 2f);
     }
 
-    private static void ApplySettingsAndSave()
+    private static void ApplySettingsAndMaybeSave(bool saveNow)
     {
         ApplySettings();
-        Save();
+        if (saveNow) Save();
         OnSettingsChanged?.Invoke();
     }
 

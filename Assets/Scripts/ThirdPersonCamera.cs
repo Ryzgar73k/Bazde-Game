@@ -159,10 +159,12 @@ public class ThirdPersonCamera : MonoBehaviour
         }
 
         // ESC tuşuyla fareyi serbest bırak / UI üzerine tıklanmıyorsa tıkla geri kilitle.
-        // PauseMenuUI varsa ESC onun; burada imleç kilidiyle çakışma yapma.
-        if (!Application.isMobilePlatform && PauseMenuUI.Instance == null)
+        // PauseMenuUI varsa ESC onun; ancak sol tıkla imleci geri kilitleme her zaman çalışsın.
+        if (!Application.isMobilePlatform)
         {
-            if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (PauseMenuUI.Instance == null
+                && UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;

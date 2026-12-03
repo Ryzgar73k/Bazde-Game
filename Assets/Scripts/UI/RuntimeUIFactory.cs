@@ -11,7 +11,6 @@ using UnityEngine.UI;
 public static class RuntimeUIFactory
 {
     public static readonly Color PanelColor = new Color(0.12f, 0.14f, 0.22f, 1f);
-    public static readonly Color PanelSoftColor = new Color(0.08f, 0.10f, 0.16f, 0.96f);
     public static readonly Color Gold = new Color(1f, 0.84f, 0.15f, 1f);
     public static readonly Color Green = new Color(0.15f, 0.75f, 0.35f, 1f);
     public static readonly Color Red = new Color(0.84f, 0.14f, 0.16f, 1f);
@@ -207,16 +206,6 @@ public static class RuntimeUIFactory
         if (button == null) return;
         var text = button.GetComponentInChildren<Text>();
         if (text != null) text.text = label;
-    }
-
-    public static void SetButtonColors(Button button, Color normal, Color highlighted, Color pressed)
-    {
-        if (button == null) return;
-        ColorBlock colors = button.colors;
-        colors.normalColor = normal;
-        colors.highlightedColor = highlighted;
-        colors.pressedColor = pressed;
-        button.colors = colors;
     }
 
     private static Sprite roundedSprite;

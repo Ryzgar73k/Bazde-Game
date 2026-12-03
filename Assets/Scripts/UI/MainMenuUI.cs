@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -27,6 +28,7 @@ public class MainMenuUI : MonoBehaviour
     private Text summaryText;
     private Text continueLabel;
     private readonly List<LevelCardView> levelCards = new List<LevelCardView>();
+    private static Texture2D cachedBackgroundTexture;
 
     private void Start()
     {
@@ -47,6 +49,23 @@ public class MainMenuUI : MonoBehaviour
     private void OnDestroy()
     {
         SaveManager.OnProgressChanged -= HandleProgressChanged;
+    }
+
+    private void Update()
+    {
+        if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+            return;
+
+        if (settingsPanel != null)
+        {
+            SaveManager.Save();
+            Destroy(settingsPanel);
+            settingsPanel = null;
+            return;
+        }
+
+        if (levelPanel != null && levelPanel.activeSelf)
+            CloseLevelSelect();
     }
 
     private void HandleProgressChanged()
@@ -109,8 +128,9 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0.5f, 0f), new Vector2(1280f, 42f), new Vector2(0f, 58f));
 
         RuntimeUIFactory.CreateLabel(
-            "Version", canvas.transform, "v0.2.0 • 10 BÖLÜM", 16, new Color(0.5f, 0.55f, 0.65f),
-            TextAnchor.MiddleRight, new Vector2(1f, 0f), new Vector2(420f, 30f), new Vector2(-220f, 34f));
+            "Version", canvas.transform, $"v{Application.version} • {LevelCatalog.LevelCount} BÖLÜM", 16,
+            new Color(0.5f, 0.55f, 0.65f), TextAnchor.MiddleRight,
+            new Vector2(1f, 0f), new Vector2(420f, 30f), new Vector2(-220f, 34f));
 
         BuildLevelSelectPanel();
     }
@@ -391,6 +411,8 @@ public class MainMenuUI : MonoBehaviour
 
     private static Texture2D CreateBackgroundTexture()
     {
+        if (cachedBackgroundTexture != null) return cachedBackgroundTexture;
+
         const int width = 512;
         const int height = 288;
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
@@ -473,7 +495,8 @@ public class MainMenuUI : MonoBehaviour
 
         texture.SetPixels(pixels);
         texture.Apply();
-        return texture;
+        cachedBackgroundTexture = texture;
+        return cachedBackgroundTexture;
     }
 }
 

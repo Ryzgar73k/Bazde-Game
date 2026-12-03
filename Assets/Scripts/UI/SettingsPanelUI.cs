@@ -77,16 +77,16 @@ public static class SettingsPanelUI
         }
 
         AddSliderRow("GENEL SES", 0f, 1f, SaveManager.Settings.masterVolume, -252f,
-            LevelCatalog.FormatPercent, SaveManager.SetMasterVolume);
+            LevelCatalog.FormatPercent, v => SaveManager.SetMasterVolume(v, false));
 
         AddSliderRow("SFX SESİ", 0f, 1f, SaveManager.Settings.sfxVolume, -347f,
-            LevelCatalog.FormatPercent, SaveManager.SetSfxVolume);
+            LevelCatalog.FormatPercent, v => SaveManager.SetSfxVolume(v, false));
 
         AddSliderRow("MÜZİK", 0f, 1f, SaveManager.Settings.musicVolume, -442f,
-            LevelCatalog.FormatPercent, SaveManager.SetMusicVolume);
+            LevelCatalog.FormatPercent, v => SaveManager.SetMusicVolume(v, false));
 
         AddSliderRow("KAMERA HASSASİYETİ", 0.4f, 2f, SaveManager.Settings.cameraSensitivity, -537f,
-            v => v.ToString("0.00") + "x", SaveManager.SetCameraSensitivity);
+            v => v.ToString("0.00") + "x", v => SaveManager.SetCameraSensitivity(v, false));
 
         // --- İlerlemeyi sıfırla (çift onay) ---
         Button resetButton = RuntimeUIFactory.CreateButton(

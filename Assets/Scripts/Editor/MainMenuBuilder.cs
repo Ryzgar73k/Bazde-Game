@@ -36,6 +36,7 @@ public static class MainMenuBuilder
         camera.orthographic = true;
         camera.orthographicSize = 5f;
         camera.transform.position = new Vector3(0f, 0f, -10f);
+        cameraGO.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
         cameraGO.AddComponent<AudioListener>();
         SceneManager.MoveGameObjectToScene(cameraGO, menuScene);
 

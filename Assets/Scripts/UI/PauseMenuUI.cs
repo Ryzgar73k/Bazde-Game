@@ -144,7 +144,7 @@ public class PauseMenuUI : MonoBehaviour
         if (panelGO != null) panelGO.SetActive(false);
         if (pauseButtonGO != null) pauseButtonGO.SetActive(true);
 
-        if (mobileControls != null && mobileControlsWereActive)
+        if (mobileControls != null && mobileControlsWereActive && !VictoryUI.IsAnyVictoryVisible)
             mobileControls.gameObject.SetActive(true);
         mobileControls = null;
 
@@ -197,6 +197,7 @@ public class PauseMenuUI : MonoBehaviour
     private void CloseSettings()
     {
         if (settingsGO == null) return;
+        SaveManager.Save();
         Destroy(settingsGO);
         settingsGO = null;
     }

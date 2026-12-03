@@ -1,7 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -114,7 +112,7 @@ public class VictoryUI : MonoBehaviour
 
             if (hud != null && hud.TotalSuns > 0)
             {
-                subtitleText.text = $"{prefix}  •  ☀ {hud.CollectedSuns}/{hud.TotalSuns}  •  {deathSummary}";
+                subtitleText.text = $"{prefix}  •  Güneş: {hud.CollectedSuns}/{hud.TotalSuns}  •  {deathSummary}";
             }
             else
             {
@@ -175,77 +173,49 @@ public class VictoryUI : MonoBehaviour
 
     private void BuildUI()
     {
-        var es = Object.FindAnyObjectByType<EventSystem>();
-        if (es == null)
-        {
-            var esGO = new GameObject("EventSystem", typeof(EventSystem));
-            es = esGO.GetComponent<EventSystem>();
-        }
+        RuntimeUIFactory.EnsureEventSystem();
 
-        var inputModule = es.GetComponent<InputSystemUIInputModule>();
-        if (inputModule == null)
-            inputModule = es.gameObject.AddComponent<InputSystemUIInputModule>();
-        inputModule.AssignDefaultActions();
-
-        canvasGO = new GameObject("VictoryCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasGO.transform.SetParent(transform, false);
-
-        var canvas = canvasGO.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 999;
-
-        var scaler = canvasGO.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-
+        Canvas canvas = RuntimeUIFactory.CreateCanvas("VictoryCanvas", transform, 999);
+        canvasGO = canvas.gameObject;
         canvasGroup = canvasGO.AddComponent<CanvasGroup>();
 
-        var bg = CreateRect("DarkOverlay", canvasGO.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var bgImg = bg.gameObject.AddComponent<Image>();
-        bgImg.color = overlayColor;
+        var bg = RuntimeUIFactory.CreateRect("DarkOverlay", canvasGO.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        RuntimeUIFactory.CreateImage(bg, overlayColor, false, true);
 
-        cardTransform = CreateRect("VictoryCard", canvasGO.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(760, 680), Vector2.zero);
-        var cardImg = cardTransform.gameObject.AddComponent<Image>();
-        cardImg.color = panelColor;
-        cardImg.sprite = CreateRoundedRectSprite(48);
-        cardImg.type = Image.Type.Sliced;
+        cardTransform = RuntimeUIFactory.CreateRect("VictoryCard", canvasGO.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(760, 680), Vector2.zero);
+        RuntimeUIFactory.CreateImage(cardTransform, panelColor, true, true);
 
         // Level 10 Büyük Finali için Kürdistan bayrağı üç renkli üst şerit (Kırmızı-Beyaz-Yeşil)
-        var ribbonRT = CreateRect("FinaleTricolorRibbon", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 18), new Vector2(0, -16));
+        var ribbonRT = RuntimeUIFactory.CreateRect("FinaleTricolorRibbon", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 18), new Vector2(0, -16));
         finaleRibbonGO = ribbonRT.gameObject;
         Color[] bandColors = { new Color(0.88f, 0.14f, 0.18f, 1f), Color.white, new Color(0.14f, 0.68f, 0.28f, 1f) };
         for (int b = 0; b < 3; b++)
         {
-            var band = CreateRect($"Band_{b}", ribbonRT, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 6), new Vector2(0, -3 - b * 6));
-            var bImg = band.gameObject.AddComponent<Image>();
-            bImg.color = bandColors[b];
+            var band = RuntimeUIFactory.CreateRect($"Band_{b}", ribbonRT, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 6), new Vector2(0, -3 - b * 6));
+            RuntimeUIFactory.CreateImage(band, bandColors[b], false, false);
         }
         finaleRibbonGO.SetActive(false);
 
-        var starsRT = CreateRect("Stars", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(600, 50), new Vector2(0, -54));
-        CreateText(starsRT.gameObject, "★  ★  ★", 40, goldColor, TextAnchor.MiddleCenter);
+        RuntimeUIFactory.CreateLabel("Stars", cardTransform, "★  ★  ★", 40, goldColor, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(600, 50), new Vector2(0, -54));
 
-        var titleRT = CreateRect("Title", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(700, 65), new Vector2(0, -112));
-        titleText = CreateText(titleRT.gameObject, "TEBRİKLER!", 44, goldColor, TextAnchor.MiddleCenter);
+        titleText = RuntimeUIFactory.CreateLabel("Title", cardTransform, "TEBRİKLER!", 44, goldColor, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(700, 65), new Vector2(0, -112));
 
-        var subTitleRT = CreateRect("SubTitle", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 40), new Vector2(0, -165));
-        subtitleText = CreateText(subTitleRT.gameObject, "SEVİYE BAŞARIYLA TAMAMLANDI", 22, new Color(0.85f, 0.9f, 0.98f), TextAnchor.MiddleCenter);
+        subtitleText = RuntimeUIFactory.CreateLabel("SubTitle", cardTransform, "SEVİYE BAŞARIYLA TAMAMLANDI", 22,
+            new Color(0.85f, 0.9f, 0.98f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(680, 40), new Vector2(0, -165));
 
-        var timeBoxRT = CreateRect("TimeBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 120), new Vector2(0, -255));
-        var timeBoxImg = timeBoxRT.gameObject.AddComponent<Image>();
-        timeBoxImg.color = new Color(0.08f, 0.1f, 0.15f, 0.95f);
-        timeBoxImg.sprite = CreateRoundedRectSprite(28);
-        timeBoxImg.type = Image.Type.Sliced;
+        var timeBoxRT = RuntimeUIFactory.CreateRect("TimeBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 120), new Vector2(0, -255));
+        RuntimeUIFactory.CreateImage(timeBoxRT, new Color(0.08f, 0.1f, 0.15f, 0.95f), true, true);
 
-        var timeLabelRT = CreateRect("TimeLabel", timeBoxRT, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(500, 30), new Vector2(0, -18));
-        CreateText(timeLabelRT.gameObject, "TAMAMLANMA SÜRESİ", 18, new Color(0.6f, 0.65f, 0.75f), TextAnchor.MiddleCenter);
+        RuntimeUIFactory.CreateLabel("TimeLabel", timeBoxRT, "TAMAMLANMA SÜRESİ", 18,
+            new Color(0.6f, 0.65f, 0.75f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(500, 30), new Vector2(0, -18));
 
-        var timeValRT = CreateRect("TimeValue", timeBoxRT, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(500, 50), new Vector2(0, -6));
-        timerText = CreateText(timeValRT.gameObject, "00:00.00", 44, timerColor, TextAnchor.MiddleCenter);
+        timerText = RuntimeUIFactory.CreateLabel("TimeValue", timeBoxRT, "00:00.00", 44, timerColor, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f), new Vector2(500, 50), new Vector2(0, -6));
 
-        var recordRT = CreateRect("RecordLabel", timeBoxRT, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(500, 25), new Vector2(0, 15));
-        recordText = CreateText(recordRT.gameObject, "En İyi: --:--.--", 18, goldColor, TextAnchor.MiddleCenter);
+        recordText = RuntimeUIFactory.CreateLabel("RecordLabel", timeBoxRT, "En İyi: --:--.--", 18, goldColor, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0f), new Vector2(500, 25), new Vector2(0, 15));
 
         float btnStartY = -395f;
         float btnSpacing = 80f;
@@ -259,30 +229,18 @@ public class VictoryUI : MonoBehaviour
 
     private RectTransform CreateActionButton(string name, Transform parent, string label, Vector2 pos, Color btnColor, UnityEngine.Events.UnityAction action)
     {
-        var rt = CreateRect(name, parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(480, 68), pos);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = btnColor;
-        img.sprite = CreateRoundedRectSprite(32);
-        img.type = Image.Type.Sliced;
+        Button btn = RuntimeUIFactory.CreateButton(
+            name, parent, label, new Vector2(0.5f, 1f), new Vector2(480, 68), pos, btnColor,
+            () =>
+            {
+                if (buttonClickSound != null)
+                    AudioSource.PlayClipAtPoint(buttonClickSound, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+                action?.Invoke();
+            }, 26);
 
-        var btn = rt.gameObject.AddComponent<Button>();
-        var colors = btn.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
-        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-        colors.selectedColor = Color.white;
-        btn.colors = colors;
-
-        btn.onClick.AddListener(() =>
-        {
-            if (buttonClickSound != null)
-                AudioSource.PlayClipAtPoint(buttonClickSound, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
-            action?.Invoke();
-        });
-
-        var textRT = CreateRect("Text", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        CreateText(textRT.gameObject, label, 26, Color.white, TextAnchor.MiddleCenter);
-        return rt;
+        var text = btn.GetComponentInChildren<Text>();
+        if (text != null) text.color = Color.white;
+        return btn.GetComponent<RectTransform>();
     }
 
     private void OnRestartClicked()
@@ -368,74 +326,5 @@ public class VictoryUI : MonoBehaviour
 
         canvasGroup.alpha = 1f;
         cardTransform.localScale = Vector3.one;
-    }
-
-    private static RectTransform CreateRect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 size, Vector2 pos)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        var rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = aMin;
-        rt.anchorMax = aMax;
-        if (aMin == aMax || size != Vector2.zero)
-        {
-            rt.sizeDelta = size;
-            rt.anchoredPosition = pos;
-        }
-        else
-        {
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-        }
-        return rt;
-    }
-
-    private static Text CreateText(GameObject go, string content, int fontSize, Color col, TextAnchor align)
-    {
-        var txt = go.AddComponent<Text>();
-        txt.text = content;
-        txt.fontSize = fontSize;
-        txt.color = col;
-        txt.alignment = align;
-        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", fontSize);
-        txt.raycastTarget = false;
-        return txt;
-    }
-
-    private static Sprite roundedRectSprite;
-    private static Sprite CreateRoundedRectSprite(int cornerRadius)
-    {
-        if (roundedRectSprite != null) return roundedRectSprite;
-
-        const int size = 128;
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-        {
-            filterMode = FilterMode.Bilinear,
-            wrapMode = TextureWrapMode.Clamp
-        };
-
-        float r = cornerRadius;
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dx = Mathf.Max(0f, Mathf.Abs(x - size * 0.5f) - (size * 0.5f - r));
-                float dy = Mathf.Max(0f, Mathf.Abs(y - size * 0.5f) - (size * 0.5f - r));
-                float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                float alpha = Mathf.Clamp01(r - dist + 0.5f);
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-            }
-        }
-
-        tex.Apply();
-        roundedRectSprite = Sprite.Create(
-            tex,
-            new Rect(0, 0, size, size),
-            new Vector2(0.5f, 0.5f),
-            100f,
-            0,
-            SpriteMeshType.FullRect,
-            new Vector4(r, r, r, r)
-        );
-        return roundedRectSprite;
     }
 }
