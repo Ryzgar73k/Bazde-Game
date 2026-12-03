@@ -191,7 +191,7 @@ public class PauseMenuUI : MonoBehaviour
     private void OpenSettings()
     {
         if (settingsGO != null) return;
-        settingsGO = SettingsPanelUI.Show(canvas.transform, () => settingsGO = null);
+        settingsGO = SettingsPanelUI.Show(canvas.transform, () => settingsGO = null, allowResetProgress: false);
     }
 
     private void CloseSettings()

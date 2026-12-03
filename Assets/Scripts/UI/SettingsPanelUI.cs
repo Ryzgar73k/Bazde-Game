@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// </summary>
 public static class SettingsPanelUI
 {
-    public static GameObject Show(Transform parent, Action onClose = null)
+    public static GameObject Show(Transform parent, Action onClose = null, bool allowResetProgress = true)
     {
         RuntimeUIFactory.EnsureEventSystem();
 
@@ -16,9 +16,10 @@ public static class SettingsPanelUI
             "SettingsOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.74f), false, true);
 
+        float cardHeight = allowResetProgress ? 820f : 725f;
         RectTransform card = RuntimeUIFactory.CreateRect(
             "SettingsCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(1040f, 820f), Vector2.zero);
+            new Vector2(1040f, cardHeight), Vector2.zero);
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
@@ -88,12 +89,15 @@ public static class SettingsPanelUI
         AddSliderRow("KAMERA HASSASİYETİ", 0.4f, 2f, SaveManager.Settings.cameraSensitivity, -537f,
             v => v.ToString("0.00") + "x", v => SaveManager.SetCameraSensitivity(v, false));
 
-        // --- İlerlemeyi sıfırla (çift onay) ---
-        Button resetButton = RuntimeUIFactory.CreateButton(
-            "ResetProgressButton", card, "İLERLEMEYİ SIFIRLA", new Vector2(0.5f, 1f), new Vector2(460f, 64f),
-            new Vector2(0f, -650f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
+        // --- İlerlemeyi sıfırla (yalnızca Ana Menü'den, çift onaylı) ---
+        if (allowResetProgress)
+        {
+            Button resetButton = RuntimeUIFactory.CreateButton(
+                "ResetProgressButton", card, "İLERLEMEYİ SIFIRLA", new Vector2(0.5f, 1f), new Vector2(460f, 64f),
+                new Vector2(0f, -650f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
 
-        resetButton.onClick.AddListener(() => ShowResetConfirmation(overlay));
+            resetButton.onClick.AddListener(() => ShowResetConfirmation(overlay));
+        }
 
         // --- Kapat ---
         void Close()
@@ -104,9 +108,10 @@ public static class SettingsPanelUI
             onClose?.Invoke();
         }
 
+        float closeY = allowResetProgress ? -742f : -648f;
         RuntimeUIFactory.CreateButton(
             "CloseButton", card, "KAPAT", new Vector2(0.5f, 1f), new Vector2(340f, 64f),
-            new Vector2(0f, -742f), RuntimeUIFactory.ButtonDark, () => Close(), 24);
+            new Vector2(0f, closeY), RuntimeUIFactory.ButtonDark, () => Close(), 24);
 
         return overlay.gameObject;
     }
