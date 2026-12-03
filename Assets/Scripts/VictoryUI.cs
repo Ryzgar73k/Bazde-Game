@@ -112,9 +112,9 @@ public class VictoryUI : MonoBehaviour
             string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
             string prefix = isGrandFinale ? "TÜM 10 BÖLÜM TAMAMLANDI!" : "SEVİYE TAMAMLANDI";
 
-            if (hud != null && (hud.TotalStars > 0 || hud.TotalDiamonds > 0))
+            if (hud != null && hud.TotalSuns > 0)
             {
-                subtitleText.text = $"{prefix}  •  ★ {hud.CollectedStars}/{hud.TotalStars}   ◆ {hud.CollectedDiamonds}/{hud.TotalDiamonds}  •  {deathSummary}";
+                subtitleText.text = $"{prefix}  •  ☀ {hud.CollectedSuns}/{hud.TotalSuns}  •  {deathSummary}";
             }
             else
             {

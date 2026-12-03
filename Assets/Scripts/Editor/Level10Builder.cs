@@ -387,14 +387,14 @@ public static class Level10Builder
 
         PlaceWhitePlatform("yellow/platform_4x4x1_yellow", "WhitePlaza_1A", new Vector3(0f, 0.0f, 6.8f), Vector3.one, s, mats);
         PlaceNewrozBoostHoop("yellow/hoop_yellow", "NewrozGate_1A", new Vector3(0f, 1.0f, 6.8f), Quaternion.identity, new Color(1.0f, 0.85f, 0.2f), s, mats);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_1", new Vector3(0f, 2.6f, 6.8f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_1", new Vector3(0f, 2.6f, 6.8f), s);
 
         // Keyifli hızlandıran yeşil konveyör + alçak kolay atlama barı
         KayKitLevelKit.PlaceConveyorBelt("green/conveyor_4x8x1_green", "BoostConveyor_1B",
             new Vector3(0f, 0.1f, 14.4f), Quaternion.identity, beltSpeed: 3.0f, s);
         KayKitLevelKit.PlaceHurdleBar("yellow/barrier_4x1x1_yellow", "EasyHurdle_1B",
             new Vector3(0f, 1.1f, 14.4f), Quaternion.identity, new Vector3(0.95f, 0.45f, 0.6f), s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_2", new Vector3(0f, 2.7f, 14.4f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_2", new Vector3(0f, 2.7f, 14.4f), s);
         AddPointLight(s, "ConveyorLight_1B", new Vector3(0f, 4.0f, 14.4f), new Color(0.20f, 0.92f, 0.42f), 14f, 2.6f);
 
         // Kırmızı -> Beyaz -> Yeşil bayrak basamakları
@@ -402,7 +402,7 @@ public static class Level10Builder
         PlaceWhitePlatform("yellow/platform_4x4x1_yellow", "FlagStep_White_1D", new Vector3(1.2f, 0.5f, 27.6f), Vector3.one, s, mats);
         PlaceNewrozBoostHoop("yellow/hoop_yellow", "NewrozGate_1D", new Vector3(1.2f, 1.5f, 27.6f), Quaternion.identity, new Color(1.0f, 0.85f, 0.2f), s, mats);
         KayKitLevelKit.PlacePlatform("green/platform_4x4x1_green", "FlagStep_Green_1E", new Vector3(0f, 0.7f, 33.2f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_3", new Vector3(0f, 3.3f, 33.2f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_3", new Vector3(0f, 3.3f, 33.2f), s);
 
         KayKitLevelKit.PlacePlatform("red/platform_6x6x1_red", "Checkpoint1_Island", new Vector3(0f, 0.8f, 40.0f), Vector3.one, s);
         AddTricolorSideStrips(s, "CP1_Trim", new Vector3(0f, 1.8f, 40.0f), 2.9f, 2.9f, alongZ: true, mats);
@@ -423,12 +423,12 @@ public static class Level10Builder
 
         PlaceWhitePlatform("yellow/platform_6x6x1_yellow", "SunTerrace_2B", new Vector3(13.6f, 3.8f, 40.0f), Vector3.one, s, mats);
         AddTricolorSideStrips(s, "Terrace2B_Trim", new Vector3(13.6f, 4.8f, 40.0f), 2.9f, 2.9f, alongZ: false, mats);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_4", new Vector3(13.6f, 6.6f, 40.0f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_4", new Vector3(13.6f, 6.6f, 40.0f), s);
 
-        // Keyifli Elmas #1 (güneye rahat yeşil file köprü + geniş altın teras)
+        // Keyifli Güneş #1 (güneye rahat yeşil file köprü + geniş altın teras)
         KayKitLevelKit.PlacePlatform("green/floor_net_4x4x1_green", "NetBridge_2", new Vector3(13.6f, 4.0f, 33.4f), Vector3.one, s);
-        KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "DiamondPedestal_1", new Vector3(13.6f, 4.2f, 27.8f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_1", new Vector3(13.6f, 6.4f, 27.8f), s);
+        KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "GunesPedestal_1", new Vector3(13.6f, 4.2f, 27.8f), Vector3.one, s);
+        KayKitLevelKit.PlaceCollectible("Gunes_5", new Vector3(13.6f, 6.4f, 27.8f), s);
         AddPointLight(s, "Diamond1_Glow", new Vector3(13.6f, 7.2f, 27.8f), new Color(1.0f, 0.84f, 0.25f), 12f, 2.5f);
 
         // Çift keyifli gökyüzü trambolini (geniş 6x6 iniş terasları!)
@@ -436,7 +436,7 @@ public static class Level10Builder
         KayKitLevelKit.PlaceSpringPad("SpringPad_2C", new Vector3(20.4f, 4.25f, 40.0f), 8.8f, s);
 
         KayKitLevelKit.PlacePlatform("green/platform_6x6x1_green", "SkyTerrace_2D", new Vector3(27.4f, 8.8f, 40.0f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_5", new Vector3(27.4f, 11.6f, 40.0f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_6", new Vector3(27.4f, 11.6f, 40.0f), s);
         AddPointLight(s, "SkyTerrace2D_Light", new Vector3(27.4f, 12.6f, 40.0f), new Color(0.22f, 0.92f, 0.42f), 14f, 2.6f);
 
         PlaceWhitePlatform("yellow/platform_4x4x1_yellow", "TrampolineBase_2E", new Vector3(34.2f, 9.0f, 40.0f), Vector3.one, s, mats);
@@ -457,7 +457,7 @@ public static class Level10Builder
 
         // Yavaş ve geniş şenlik çarkı (24°/sn)
         KayKitLevelKit.PlaceSpinningWheelDeck("FestiveWheel_3A", new Vector3(41.2f, 14.0f, 49.6f), 1.25f, 24f, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_6", new Vector3(41.2f, 16.6f, 49.6f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_7", new Vector3(41.2f, 16.6f, 49.6f), s);
         AddPointLight(s, "WheelLight_3A", new Vector3(41.2f, 18.0f, 49.6f), new Color(1.0f, 0.84f, 0.24f), 16f, 2.8f);
 
         // Kırmızı -> Beyaz -> Yeşil üç renkli halay geçidi
@@ -471,12 +471,12 @@ public static class Level10Builder
             new Vector3(41.2f, 14.8f, 77.6f), new Vector3(1.35f, 1f, 1.35f), s);
         KayKitLevelKit.PlaceHighSweeper("yellow/swiper_double_yellow", "PlayfulSweeper_3E",
             new Vector3(41.2f, 15.8f, 77.6f), new Vector3(1.1f, 1.25f, 1.1f), 30f, isQuad: false, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_7", new Vector3(41.2f, 17.8f, 77.6f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_8", new Vector3(41.2f, 17.8f, 77.6f), s);
         AddPointLight(s, "Arena3E_Light", new Vector3(41.2f, 19.2f, 77.6f), new Color(1.0f, 0.35f, 0.28f), 15f, 2.6f);
 
-        // Keyifli Elmas #2 (doğuya geniş güvenli yeşil teras)
-        KayKitLevelKit.PlacePlatform("green/platform_4x4x1_green", "DiamondPedestal_2", new Vector3(49.2f, 15.0f, 77.6f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_2", new Vector3(49.2f, 17.2f, 77.6f), s);
+        // Keyifli Güneş #2 (doğuya geniş güvenli yeşil teras)
+        KayKitLevelKit.PlacePlatform("green/platform_4x4x1_green", "GunesPedestal_2", new Vector3(49.2f, 15.0f, 77.6f), Vector3.one, s);
+        KayKitLevelKit.PlaceCollectible("Gunes_9", new Vector3(49.2f, 17.2f, 77.6f), s);
 
         KayKitLevelKit.PlacePlatform("green/platform_6x6x1_green", "Checkpoint3_Island", new Vector3(41.2f, 15.0f, 86.4f), Vector3.one, s);
         AddTricolorSideStrips(s, "CP3_Trim", new Vector3(41.2f, 16.0f, 86.4f), 2.9f, 2.9f, alongZ: true, mats);
@@ -504,18 +504,18 @@ public static class Level10Builder
 
         KayKitLevelKit.PlacePressureButton("BridgeButton_10", new Vector3(33.6f, 16.4f, 93.0f),
             new List<ActivatedBridge> { bridgeRed, bridgeWhite, bridgeGreen }, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_8", new Vector3(21.4f, 18.4f, 86.4f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_10", new Vector3(21.4f, 18.4f, 86.4f), s);
         AddPointLight(s, "FlagBridgeGlow", new Vector3(21.4f, 19.6f, 86.4f), new Color(1.0f, 0.88f, 0.42f), 18f, 3.0f);
 
         // Yavaş, keyifli döner boru silindir (95°/sn, çok hafif itiş)
         KayKitLevelKit.PlaceRollingCylinder("GentleRoller_4E", new Vector3(8.2f, 16.0f, 86.4f), 4, 1.20f, 95f, s, alongZ: false, pushMultiplier: 0.35f);
 
         KayKitLevelKit.PlacePlatform("red/platform_4x4x1_red", "MidTerrace_4F", new Vector3(0.6f, 16.0f, 86.4f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_9", new Vector3(0.6f, 18.6f, 86.4f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_11", new Vector3(0.6f, 18.6f, 86.4f), s);
 
-        // Keyifli Elmas #3 (güneye kolay altın ada)
-        KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "DiamondPedestal_3", new Vector3(0.6f, 16.2f, 80.6f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_3", new Vector3(0.6f, 18.4f, 80.6f), s);
+        // Keyifli Güneş #3 (güneye kolay altın ada)
+        KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "GunesPedestal_3", new Vector3(0.6f, 16.2f, 80.6f), Vector3.one, s);
+        KayKitLevelKit.PlaceCollectible("Gunes_12", new Vector3(0.6f, 18.4f, 80.6f), s);
 
         PlaceWhitePlatform("yellow/platform_6x6x1_yellow", "Checkpoint4_Island", new Vector3(-6.0f, 16.2f, 86.4f), Vector3.one, s, mats);
         AddTricolorSideStrips(s, "CP4_Trim", new Vector3(-6.0f, 17.2f, 86.4f), 2.9f, 2.9f, alongZ: false, mats);
@@ -533,7 +533,7 @@ public static class Level10Builder
         // Geniş 6x6 Panoramik Seyir Platformu (+12m kuzey, +2.6m tırmanış — manzara yolculuğu!)
         KayKitLevelKit.PlaceMovingPlatform("yellow/platform_6x6x1_yellow", "PanoramicMover_5A",
             new Vector3(-6.0f, 16.4f, 94.0f), new Vector3(0f, 2.6f, 12.0f), 3.2f, 1.0f, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_10", new Vector3(-6.0f, 20.4f, 100.0f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_13", new Vector3(-6.0f, 20.4f, 100.0f), s);
 
         // Seyir yolunun iki yanında parlayan Kürdistan fener sütunları
         PlaceTricolorLanternPillar(s, "SkyLantern_L1", new Vector3(-11.4f, 15.6f, 95.5f), mats, new Color(0.96f, 0.22f, 0.24f));
@@ -543,15 +543,15 @@ public static class Level10Builder
 
         KayKitLevelKit.PlacePlatform("green/platform_6x6x1_green", "SprintPlaza_5B", new Vector3(-6.0f, 19.0f, 113.6f), Vector3.one, s);
 
-        // Keyifli Elmas #4 (batıya geniş kırmızı teras)
-        KayKitLevelKit.PlacePlatform("red/platform_4x4x1_red", "DiamondPedestal_4", new Vector3(-12.8f, 19.2f, 113.6f), Vector3.one, s);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Diamond, "Diamond_4", new Vector3(-12.8f, 21.4f, 113.6f), s);
+        // Keyifli Güneş #4 (batıya geniş kırmızı teras)
+        KayKitLevelKit.PlacePlatform("red/platform_4x4x1_red", "GunesPedestal_4", new Vector3(-12.8f, 19.2f, 113.6f), Vector3.one, s);
+        KayKitLevelKit.PlaceCollectible("Gunes_14", new Vector3(-12.8f, 21.4f, 113.6f), s);
 
         // BÜYÜK HIZ KOŞUSU: Kırmızı -> Altın -> Yeşil üçlü Newroz Güneş Çemberi + hız konveyörleri!
         KayKitLevelKit.PlaceConveyorBelt("green/conveyor_4x8x1_green", "GrandBoost_5C",
             new Vector3(-6.0f, 19.1f, 122.2f), Quaternion.identity, beltSpeed: 3.2f, s);
         PlaceNewrozBoostHoop("red/hoop_red", "NewrozGate_Red_5C", new Vector3(-6.0f, 20.1f, 122.2f), Quaternion.identity, new Color(0.98f, 0.20f, 0.24f), s, mats);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_11", new Vector3(-6.0f, 21.8f, 122.2f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_15", new Vector3(-6.0f, 21.8f, 122.2f), s);
 
         PlaceWhitePlatform("yellow/platform_4x4x1_yellow", "GrandBridge_5D", new Vector3(-6.0f, 19.2f, 129.8f), Vector3.one, s, mats);
         PlaceNewrozBoostHoop("yellow/hoop_yellow", "NewrozGate_Gold_5D", new Vector3(-6.0f, 20.2f, 129.8f), Quaternion.identity, new Color(1.0f, 0.86f, 0.18f), s, mats);
@@ -559,7 +559,7 @@ public static class Level10Builder
         KayKitLevelKit.PlaceConveyorBelt("yellow/conveyor_4x8x1_yellow", "GrandBoost_5E",
             new Vector3(-6.0f, 19.3f, 137.4f), Quaternion.identity, beltSpeed: 3.2f, s);
         PlaceNewrozBoostHoop("green/hoop_green", "NewrozGate_Green_5E", new Vector3(-6.0f, 20.3f, 137.4f), Quaternion.identity, new Color(0.16f, 0.90f, 0.38f), s, mats);
-        KayKitLevelKit.PlaceCollectible(CollectibleItem.CollectibleType.Star, "Star_12", new Vector3(-6.0f, 22.0f, 137.4f), s);
+        KayKitLevelKit.PlaceCollectible("Gunes_16", new Vector3(-6.0f, 22.0f, 137.4f), s);
 
         KayKitLevelKit.PlacePlatform("red/platform_6x6x1_red", "Checkpoint5_Island", new Vector3(-6.0f, 19.4f, 146.0f), Vector3.one, s);
         AddTricolorSideStrips(s, "CP5_Trim", new Vector3(-6.0f, 20.4f, 146.0f), 2.9f, 2.9f, alongZ: true, mats);

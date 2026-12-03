@@ -108,8 +108,8 @@ public class LevelGoal : MonoBehaviour
 
         var hud = LevelHUD.Instance;
         if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
-        int sunsCollected = hud != null ? hud.CollectedStars + hud.CollectedDiamonds : 0;
-        int totalSuns = hud != null ? hud.TotalStars + hud.TotalDiamonds : 0;
+        int sunsCollected = hud != null ? hud.CollectedSuns : 0;
+        int totalSuns = hud != null ? hud.TotalSuns : 0;
         int deaths = hud != null ? hud.DeathCount : 0;
         if (RespawnManager.Instance != null)
             deaths = Mathf.Max(deaths, RespawnManager.Instance.DeathCount);

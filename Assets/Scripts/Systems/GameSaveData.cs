@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Tek bir bölümün kalıcı kaydı. Şema, ileride Yıldız/Elmas yerine
-/// "Kürdistan Güneşi" ve Overall Score sistemine geçişe hazır tutulmuştur.
+/// Tek bir bölümün kalıcı kaydı. Şema, "Kürdistan Güneşi" ve Overall Score
+/// sistemine geçişe hazır tutulmuştur.
 /// </summary>
 [Serializable]
 public class LevelSaveData
@@ -16,10 +16,10 @@ public class LevelSaveData
     /// <summary>En iyi tamamlanma süresi (saniye). 0 veya negatifse kayıt yok.</summary>
     public float bestTimeSeconds = -1f;
 
-    /// <summary>Şimdilik LevelHUD'da toplanan yıldız + elmas sayısı.</summary>
+    /// <summary>Bölümde toplanan güneş sayısı.</summary>
     public int bestSunsCollected;
 
-    /// <summary>Şimdilik LevelHUD'daki toplam yıldız + elmas sayısı.</summary>
+    /// <summary>Bölümdeki toplam güneş sayısı.</summary>
     public int totalSunsInLevel;
 
     /// <summary>Bölüm için hesaplanan en iyi genişletilebilir skor.</summary>

@@ -87,7 +87,8 @@ Proje açıldığında boş bir sahne gelirse **Project** penceresinden şu sahn
 
 ### Yüksek Öncelik
 - [ ] **Ana Menü, Duraklatma (Pause), Ayarlar Menüleri ve Seviye Seçimi:** İlerleme kaydı (`Save`) olacak; leveller oynandıkça kilit açılacak (alınan güneşler ve puanlar da save sistemine dahil edilecek)
-- [ ] **Yıldız ve Elmas Yerine Kürdistan Güneşi & Overall Skor:** Oyunun finaline kadar toplamda kaç güneş toplandığının takibi; levellerin tamamlanma süresi ve toplanan güneş sayısına göre overall skor hesaplama
+- [x] **Yıldız ve Elmas Yerine Kürdistan Güneşi:** Tüm seviyelerdeki eski KayKit yıldız/elmas toplanabilirleri tek tür Kürdistan güneşi (`Assets/Art/Collectibles/YildizCollectible.prefab`) ile değiştirildi; HUD ve kayıt sistemi tek güneş sayacı kullanıyor (Overall Skor hesabı sırada)
+- [ ] **Overall Score:** Oyunun finaline kadar toplamda kaç güneş toplandığının takibi; levellerin tamamlanma süresi ve toplanan güneş sayısına göre overall skor hesaplama
 - [ ] **Ses Efektleri ve Arkaplan Müzikleri:** Zıplama, ayak sesi, trambolin, güneş toplama, checkpoint, ortam sesleri ve seviye/menü müzikleri
 
 ### Orta Öncelik
