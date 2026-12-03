@@ -14,16 +14,16 @@ public static class LevelCatalog
     private static readonly string[] ThemeNames =
     {
         "",
-        "Bahar Yaylası",
-        "Kanyon ve Deniz",
-        "Gün Batımı Geçidi",
+        "Bahar Yaylası (Sabah)",
+        "Kanyon Vadisi (Öğle)",
+        "Yüksek Dağ Geçidi (Gün Batımı)",
         "Karlı Zirveler",
-        "Altın Şafak",
-        "Kızıl Şafak",
-        "Alacakaranlık",
-        "Bakır Kanyon",
-        "Ay Kraterleri",
-        "Newroz Finali"
+        "Zagros Altın Şafak",
+        "Zagros Kızıl Şafak",
+        "Zagros Alacakaranlık",
+        "Zagros Bakır Kanyon",
+        "Ay Kraterleri (Uzay)",
+        "Zagros Newroz Gecesi (Final)"
     };
 
     public static string GetSceneName(int levelIndex)

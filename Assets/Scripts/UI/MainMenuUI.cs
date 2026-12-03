@@ -277,8 +277,15 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0.5f, 1f), new Vector2(220f, 62f), new Vector2(0f, -30f));
 
         Text theme = RuntimeUIFactory.CreateLabel(
-            "Theme", card, LevelCatalog.GetThemeName(level), 20, RuntimeUIFactory.TextLight,
-            TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(244f, 46f), new Vector2(0f, -86f));
+            "Theme", card, LevelCatalog.GetThemeName(level), 18, RuntimeUIFactory.TextLight,
+            TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(248f, 54f), new Vector2(0f, -82f));
+        // Uzun bölüm adları ("Yüksek Dağ Geçidi (Gün Batımı)") iki satıra sığsın.
+        theme.horizontalOverflow = HorizontalWrapMode.Wrap;
+        theme.verticalOverflow = VerticalWrapMode.Truncate;
+        theme.resizeTextForBestFit = true;
+        theme.resizeTextMinSize = 12;
+        theme.resizeTextMaxSize = 18;
+        theme.lineSpacing = 0.9f;
 
         Text status = RuntimeUIFactory.CreateLabel(
             "Status", card, "AÇIK", 18, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
