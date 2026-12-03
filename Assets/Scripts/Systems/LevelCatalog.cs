@@ -1,0 +1,73 @@
+using UnityEngine;
+
+/// <summary>
+/// 10 bölümlü oyunun sabit sahne adları, tema adları ve ortak biçimlendirme yardımcıları.
+/// Kayıt (save) ve menü sistemleri bölüm numarasını tek yerden buradan çözer.
+/// </summary>
+public static class LevelCatalog
+{
+    public const int LevelCount = 10;
+    public const string MainMenuSceneName = "MainMenu";
+    public const string FirstLevelSceneName = "Level1";
+
+    // 0 elemanı kullanılmaz; indeks = bölüm numarası.
+    private static readonly string[] ThemeNames =
+    {
+        "",
+        "Bahar Yaylası",
+        "Kanyon ve Deniz",
+        "Gün Batımı Geçidi",
+        "Karlı Zirveler",
+        "Altın Şafak",
+        "Kızıl Şafak",
+        "Alacakaranlık",
+        "Bakır Kanyon",
+        "Ay Kraterleri",
+        "Newroz Finali"
+    };
+
+    public static string GetSceneName(int levelIndex)
+    {
+        return "Level" + Mathf.Clamp(levelIndex, 1, LevelCount);
+    }
+
+    public static string GetThemeName(int levelIndex)
+    {
+        if (levelIndex < 1 || levelIndex > LevelCount) return "Bilinmeyen Bölüm";
+        return ThemeNames[levelIndex];
+    }
+
+    /// <summary>"Level5" gibi bir sahne adından 1..10 arası bölüm numarası çıkarır.</summary>
+    public static bool TryParseLevelNumber(string sceneName, out int levelIndex)
+    {
+        levelIndex = 0;
+        if (string.IsNullOrEmpty(sceneName)) return false;
+        if (!sceneName.StartsWith("Level", System.StringComparison.OrdinalIgnoreCase)) return false;
+        if (!int.TryParse(sceneName.Substring(5), out int parsed)) return false;
+        if (parsed < 1 || parsed > LevelCount) return false;
+        levelIndex = parsed;
+        return true;
+    }
+
+    public static bool IsGameplayScene(string sceneName)
+    {
+        return TryParseLevelNumber(sceneName, out _);
+    }
+
+    /// <summary>Dakika:saniye biçimi (mm:ss.t). Geçersiz sürelerde tire döner.</summary>
+    public static string FormatTime(float seconds)
+    {
+        if (seconds <= 0f || float.IsNaN(seconds) || float.IsInfinity(seconds))
+            return "--:--.-";
+
+        int minutes = Mathf.FloorToInt(seconds / 60f);
+        float rest = seconds - minutes * 60f;
+        return string.Format("{0:00}:{1:00.0}", minutes, rest);
+    }
+
+    /// <summary>Yüzde biçiminde ses değeri.</summary>
+    public static string FormatPercent(float value)
+    {
+        return Mathf.RoundToInt(Mathf.Clamp01(value) * 100f) + "%";
+    }
+}

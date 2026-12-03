@@ -1,0 +1,152 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Ana menü ve Pause ekranından ortak açılan ayarlar paneli.
+/// Ses, mute, kamera hassasiyeti ve çift onaylı ilerleme sıfırlama içerir.
+/// </summary>
+public static class SettingsPanelUI
+{
+    public static GameObject Show(Transform parent, Action onClose = null)
+    {
+        RuntimeUIFactory.EnsureEventSystem();
+
+        RectTransform overlay = RuntimeUIFactory.CreateRect(
+            "SettingsOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.74f), false, true);
+
+        RectTransform card = RuntimeUIFactory.CreateRect(
+            "SettingsCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(1040f, 820f), Vector2.zero);
+        RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
+
+        RuntimeUIFactory.CreateLabel(
+            "Title", card, "AYARLAR", 46, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(700f, 60f), new Vector2(0f, -52f));
+
+        RuntimeUIFactory.CreateLabel(
+            "Subtitle", card, "SES • KAMERA • İLERLEME", 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(700f, 30f), new Vector2(0f, -98f));
+
+        // --- Ses durumu ---
+        RuntimeUIFactory.CreateLabel(
+            "MuteLabel", card, "SES DURUMU", 22, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            new Vector2(0.5f, 1f), new Vector2(300f, 50f), new Vector2(-320f, -162f));
+
+        Button muteButton = RuntimeUIFactory.CreateButton(
+            "MuteButton", card, "SES: AÇIK", new Vector2(0.5f, 1f), new Vector2(360f, 66f),
+            new Vector2(110f, -162f), RuntimeUIFactory.Green, null, 24);
+
+        void RefreshMuteButton()
+        {
+            bool muted = SaveManager.Settings.isMuted;
+            RuntimeUIFactory.SetButtonLabel(muteButton, muted ? "SES: KAPALI" : "SES: AÇIK");
+            if (muteButton.targetGraphic is Image image)
+                image.color = muted ? RuntimeUIFactory.Red : RuntimeUIFactory.Green;
+        }
+
+        muteButton.onClick.AddListener(() =>
+        {
+            SaveManager.SetMuted(!SaveManager.Settings.isMuted);
+            RefreshMuteButton();
+        });
+        RefreshMuteButton();
+
+        // --- Slider satırları ---
+        void AddSliderRow(string label, float min, float max, float value, float y,
+            Func<float, string> format, Action<float> apply)
+        {
+            RuntimeUIFactory.CreateLabel(
+                label + "Label", card, label, 22, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+                new Vector2(0.5f, 1f), new Vector2(300f, 40f), new Vector2(-320f, y));
+
+            Text valueText = RuntimeUIFactory.CreateLabel(
+                label + "Value", card, format(value), 22, RuntimeUIFactory.Gold, TextAnchor.MiddleRight,
+                new Vector2(0.5f, 1f), new Vector2(110f, 40f), new Vector2(360f, y));
+
+            RuntimeUIFactory.CreateSlider(
+                label + "Slider", card, new Vector2(0.5f, 1f), new Vector2(400f, 40f),
+                new Vector2(35f, y), min, max, value,
+                v =>
+                {
+                    apply(v);
+                    if (valueText != null)
+                        valueText.text = format(v);
+                });
+        }
+
+        AddSliderRow("GENEL SES", 0f, 1f, SaveManager.Settings.masterVolume, -252f,
+            LevelCatalog.FormatPercent, SaveManager.SetMasterVolume);
+
+        AddSliderRow("SFX SESİ", 0f, 1f, SaveManager.Settings.sfxVolume, -347f,
+            LevelCatalog.FormatPercent, SaveManager.SetSfxVolume);
+
+        AddSliderRow("MÜZİK", 0f, 1f, SaveManager.Settings.musicVolume, -442f,
+            LevelCatalog.FormatPercent, SaveManager.SetMusicVolume);
+
+        AddSliderRow("KAMERA HASSASİYETİ", 0.4f, 2f, SaveManager.Settings.cameraSensitivity, -537f,
+            v => v.ToString("0.00") + "x", SaveManager.SetCameraSensitivity);
+
+        // --- İlerlemeyi sıfırla (çift onay) ---
+        Button resetButton = RuntimeUIFactory.CreateButton(
+            "ResetProgressButton", card, "İLERLEMEYİ SIFIRLA", new Vector2(0.5f, 1f), new Vector2(460f, 64f),
+            new Vector2(0f, -650f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
+
+        resetButton.onClick.AddListener(() => ShowResetConfirmation(overlay));
+
+        // --- Kapat ---
+        void Close()
+        {
+            SaveManager.Save();
+            if (overlay != null)
+                UnityEngine.Object.Destroy(overlay.gameObject);
+            onClose?.Invoke();
+        }
+
+        RuntimeUIFactory.CreateButton(
+            "CloseButton", card, "KAPAT", new Vector2(0.5f, 1f), new Vector2(340f, 64f),
+            new Vector2(0f, -742f), RuntimeUIFactory.ButtonDark, () => Close(), 24);
+
+        return overlay.gameObject;
+    }
+
+    private static void ShowResetConfirmation(RectTransform parent)
+    {
+        RectTransform overlay = RuntimeUIFactory.CreateRect(
+            "ResetConfirmOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.68f), false, true);
+
+        RectTransform card = RuntimeUIFactory.CreateRect(
+            "ResetConfirmCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(800f, 380f), Vector2.zero);
+        RuntimeUIFactory.CreateImage(card, new Color(0.10f, 0.11f, 0.17f, 0.99f), true, true);
+
+        RuntimeUIFactory.CreateLabel(
+            "ConfirmTitle", card, "İLERLEMEYİ SIFIRLA", 34, RuntimeUIFactory.Red, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(700f, 60f), new Vector2(0f, -54f));
+
+        RuntimeUIFactory.CreateLabel(
+            "ConfirmMessage", card,
+            "Tüm seviye kilitleri, en iyi süreler ve skorlar silinecek.\nEmin misin?",
+            22, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f), new Vector2(700f, 100f), new Vector2(0f, 30f));
+
+        RuntimeUIFactory.CreateButton(
+            "ConfirmYes", card, "EVET, SIFIRLA", new Vector2(0.5f, 0.5f), new Vector2(310f, 66f),
+            new Vector2(-175f, -100f), RuntimeUIFactory.Red, () =>
+            {
+                SaveManager.ResetProgress();
+                if (overlay != null)
+                    UnityEngine.Object.Destroy(overlay.gameObject);
+            }, 22);
+
+        RuntimeUIFactory.CreateButton(
+            "ConfirmNo", card, "VAZGEÇ", new Vector2(0.5f, 0.5f), new Vector2(310f, 66f),
+            new Vector2(175f, -100f), RuntimeUIFactory.ButtonDark, () =>
+            {
+                if (overlay != null)
+                    UnityEngine.Object.Destroy(overlay.gameObject);
+            }, 22);
+    }
+}

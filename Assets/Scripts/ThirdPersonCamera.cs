@@ -149,15 +149,18 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void Update()
     {
-        if (VictoryUI.IsAnyVictoryVisible)
+        if (VictoryUI.IsAnyVictoryVisible || PauseMenuUI.IsPaused)
         {
+            // Duraklatma sırasında biriken bakış girdisi devam ederken kamerayı savurmasın.
+            PlayerInputState.ConsumeLook();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             return;
         }
 
-        // ESC tuşuyla fareyi serbest bırak / UI üzerine tıklanmıyorsa tıkla geri kilitle
-        if (!Application.isMobilePlatform)
+        // ESC tuşuyla fareyi serbest bırak / UI üzerine tıklanmıyorsa tıkla geri kilitle.
+        // PauseMenuUI varsa ESC onun; burada imleç kilidiyle çakışma yapma.
+        if (!Application.isMobilePlatform && PauseMenuUI.Instance == null)
         {
             if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
             {
@@ -195,8 +198,10 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void LateUpdate()
     {
-        if (VictoryUI.IsAnyVictoryVisible)
+        if (VictoryUI.IsAnyVictoryVisible || PauseMenuUI.IsPaused)
         {
+            // Kamera donar: konum/dönüş korunur, sadece imleç serbest kalır.
+            PlayerInputState.ConsumeLook();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             return;

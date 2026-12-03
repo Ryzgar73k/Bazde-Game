@@ -14,6 +14,12 @@ public static class PlayerInputState
     public static bool TouchJumpPressed;  // bu karede zıplama basıldı
     public static bool TouchJumpHeld;     // zıplama butonu basılı tutuluyor mu
 
+    // Pause / Victory gibi durumlarda tüm oyun girdilerini tek noktadan keser.
+    public static bool InputBlocked;
+
+    // SaveManager'daki kamera hassasiyeti (0.4x - 2.0x). Varsayılan 1 = mevcut hissiyat.
+    public static float LookSensitivity = 1f;
+
     public static bool IsTouchMoveActive => TouchMove.sqrMagnitude > 0.001f;
 
     public static bool IsAnalogStickMove
@@ -32,6 +38,8 @@ public static class PlayerInputState
     {
         get
         {
+            if (InputBlocked) return Vector2.zero;
+
             Vector2 v = TouchMove;
             var kb = Keyboard.current;
             if (kb != null)
@@ -52,6 +60,12 @@ public static class PlayerInputState
 
     static Vector2 PeekOrConsumeLook(bool consumeTouch)
     {
+        if (InputBlocked)
+        {
+            if (consumeTouch) TouchLookDelta = Vector2.zero;
+            return Vector2.zero;
+        }
+
         float dpiScale = 1080f / Mathf.Max(360f, Screen.height);
         Vector2 v = new Vector2(
             TouchLookDelta.x * (0.135f * dpiScale),
@@ -65,13 +79,14 @@ public static class PlayerInputState
         }
         var gp = Gamepad.current;
         if (gp != null) v += gp.rightStick.ReadValue() * 150f * Time.deltaTime;
-        return v;
+        return v * Mathf.Clamp(LookSensitivity, 0.05f, 4f);
     }
 
     public static bool Run
     {
         get
         {
+            if (InputBlocked) return false;
             if (TouchRun) return true;
             var kb = Keyboard.current;
             if (kb != null && kb.leftShiftKey.isPressed) return true;
@@ -84,6 +99,7 @@ public static class PlayerInputState
     {
         get
         {
+            if (InputBlocked) return false;
             if (TouchJumpPressed) return true;
             var kb = Keyboard.current;
             if (kb != null && kb.spaceKey.wasPressedThisFrame) return true;
@@ -96,12 +112,23 @@ public static class PlayerInputState
     {
         get
         {
+            if (InputBlocked) return false;
             if (TouchJumpHeld) return true;
             var kb = Keyboard.current;
             if (kb != null && kb.spaceKey.isPressed) return true;
             var gp = Gamepad.current;
             return gp != null && gp.buttonSouth.isPressed;
         }
+    }
+
+    /// <summary>Pause / sahne geçişi sırasında dokunmatik girdileri tamamen sıfırlar.</summary>
+    public static void ResetTouchInput()
+    {
+        TouchMove = Vector2.zero;
+        TouchLookDelta = Vector2.zero;
+        TouchRun = false;
+        TouchJumpPressed = false;
+        TouchJumpHeld = false;
     }
 
     /// <summary>Kare sonunda tek seferlik girdileri temizler.</summary>

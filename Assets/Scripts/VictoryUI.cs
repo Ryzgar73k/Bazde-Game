@@ -36,7 +36,7 @@ public class VictoryUI : MonoBehaviour
     private GameObject finaleRibbonGO;
 
     private string cachedNextScene = "";
-    private string cachedMenuScene = "Level1";
+    private string cachedMenuScene = LevelCatalog.MainMenuSceneName;
     private bool isVisible = false;
 
     void Awake()
@@ -55,13 +55,14 @@ public class VictoryUI : MonoBehaviour
             Instance = null;
     }
 
-    public void ShowVictory(float completionTime, string nextScene = "", string menuScene = "Level1")
+    public void ShowVictory(float completionTime, string nextScene = "", string menuScene = LevelCatalog.MainMenuSceneName,
+        LevelCompletionResult completion = default)
     {
         if (isVisible) return;
         isVisible = true;
 
         cachedNextScene = nextScene;
-        cachedMenuScene = string.IsNullOrEmpty(menuScene) ? "Level1" : menuScene;
+        cachedMenuScene = string.IsNullOrEmpty(menuScene) ? LevelCatalog.MainMenuSceneName : menuScene;
 
         var mobileControls = Object.FindAnyObjectByType<MobileControlsUI>();
         if (mobileControls != null)
@@ -74,25 +75,28 @@ public class VictoryUI : MonoBehaviour
             BuildUI();
 
         string activeSceneName = SceneManager.GetActiveScene().name;
-        bool isGrandFinale = activeSceneName.Equals("Level10", System.StringComparison.OrdinalIgnoreCase);
+        LevelCatalog.TryParseLevelNumber(activeSceneName, out int activeLevel);
+        bool isGrandFinale = activeLevel == LevelCatalog.LevelCount;
 
         if (finaleRibbonGO != null)
             finaleRibbonGO.SetActive(isGrandFinale);
 
         if (titleText != null)
+        {
             titleText.text = isGrandFinale ? "BÜYÜK ZAFER! NEWROZ PÎROZ BE!" : "TEBRİKLER!";
+            // Uzun final başlığı 44 punto ile kutuya sığmıyor.
+            titleText.fontSize = isGrandFinale ? 32 : 44;
+        }
 
         if (isGrandFinale)
         {
-            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = cachedMenuScene;
+            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = LevelCatalog.FirstLevelSceneName;
             if (nextButtonText != null) nextButtonText.text = "BAŞA DÖN (SEVİYE 1)";
         }
-        else if (activeSceneName.StartsWith("Level", System.StringComparison.OrdinalIgnoreCase)
-            && int.TryParse(activeSceneName.Substring(5), out int lvlNum)
-            && lvlNum >= 1 && lvlNum < 10)
+        else if (activeLevel >= 1 && activeLevel < LevelCatalog.LevelCount)
         {
-            int nextLvl = lvlNum + 1;
-            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = $"Level{nextLvl}";
+            int nextLvl = activeLevel + 1;
+            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = LevelCatalog.GetSceneName(nextLvl);
             if (nextButtonText != null) nextButtonText.text = $"SONRAKİ SEVİYE (SEVİYE {nextLvl})";
         }
         else
@@ -103,6 +107,7 @@ public class VictoryUI : MonoBehaviour
         if (subtitleText != null)
         {
             var hud = LevelHUD.Instance;
+            if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
             int deaths = RespawnManager.Instance != null ? RespawnManager.Instance.DeathCount : (hud != null ? hud.DeathCount : 0);
             string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
             string prefix = isGrandFinale ? "TÜM 10 BÖLÜM TAMAMLANDI!" : "SEVİYE TAMAMLANDI";
@@ -127,14 +132,26 @@ public class VictoryUI : MonoBehaviour
             timerText.text = formattedTime;
 
         string prefKey = "BestTime_" + activeSceneName;
-        float bestTime = PlayerPrefs.GetFloat(prefKey, float.MaxValue);
-        bool isNewRecord = completionTime < bestTime;
+        bool isNewRecord;
+        float bestTime;
 
-        if (isNewRecord)
+        if (completion.valid)
         {
-            bestTime = completionTime;
-            PlayerPrefs.SetFloat(prefKey, bestTime);
-            PlayerPrefs.Save();
+            // Kayıt sistemi en iyi süreyi zaten güncelledi.
+            isNewRecord = completion.newBestTime;
+            bestTime = completion.bestTime > 0f ? completion.bestTime : completionTime;
+        }
+        else
+        {
+            // Level numarası çözülemediyse eski davranışı koru.
+            bestTime = PlayerPrefs.GetFloat(prefKey, float.MaxValue);
+            isNewRecord = completionTime < bestTime;
+            if (isNewRecord)
+            {
+                bestTime = completionTime;
+                PlayerPrefs.SetFloat(prefKey, bestTime);
+                PlayerPrefs.Save();
+            }
         }
 
         if (recordText != null)
@@ -237,7 +254,7 @@ public class VictoryUI : MonoBehaviour
         nextButtonText = nextBtnRT.GetComponentInChildren<Text>();
 
         CreateActionButton("RestartButton", cardTransform, "TEKRAR OYNA", new Vector2(0, btnStartY - btnSpacing), restartButtonColor, OnRestartClicked);
-        CreateActionButton("MenuButton", cardTransform, "SEVİYE 1'E DÖN", new Vector2(0, btnStartY - btnSpacing * 2f), menuButtonColor, OnMainMenuClicked);
+        CreateActionButton("MenuButton", cardTransform, "ANA MENÜ", new Vector2(0, btnStartY - btnSpacing * 2f), menuButtonColor, OnMainMenuClicked);
     }
 
     private RectTransform CreateActionButton(string name, Transform parent, string label, Vector2 pos, Color btnColor, UnityEngine.Events.UnityAction action)
@@ -278,27 +295,55 @@ public class VictoryUI : MonoBehaviour
     {
         Time.timeScale = 1f;
 
-        if (!string.IsNullOrEmpty(cachedNextScene))
+        if (!string.IsNullOrEmpty(cachedNextScene) && Application.CanStreamedLevelBeLoaded(cachedNextScene))
         {
             SceneManager.LoadScene(cachedNextScene);
             return;
         }
 
-        string currentName = SceneManager.GetActiveScene().name;
-        if (currentName.Equals("Level1", System.StringComparison.OrdinalIgnoreCase))
-            SceneManager.LoadScene("Level2");
-        else if (currentName.Equals("Level2", System.StringComparison.OrdinalIgnoreCase))
-            SceneManager.LoadScene("Level3");
-        else if (currentName.Equals("Level3", System.StringComparison.OrdinalIgnoreCase))
-            SceneManager.LoadScene("Level4");
-        else
-            SceneManager.LoadScene(cachedMenuScene);
+        // Yedek: mevcut bölümün bir sonrasına git, son bölümdeyse ana menüye dön.
+        if (LevelCatalog.TryParseLevelNumber(SceneManager.GetActiveScene().name, out int currentLevel)
+            && currentLevel < LevelCatalog.LevelCount)
+        {
+            SceneManager.LoadScene(LevelCatalog.GetSceneName(currentLevel + 1));
+            return;
+        }
+
+        LoadMainMenuOrFallback();
     }
 
     private void OnMainMenuClicked()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene(string.IsNullOrEmpty(cachedMenuScene) ? "Level1" : cachedMenuScene);
+        LoadMainMenuOrFallback();
+    }
+
+    private void LoadMainMenuOrFallback()
+    {
+        // Eski sahnelerde mainMenuSceneName "Level1" olarak kayıtlı olabilir; asla seviyeye dönme.
+        string target = cachedMenuScene;
+        if (string.IsNullOrEmpty(target) || LevelCatalog.TryParseLevelNumber(target, out _))
+            target = LevelCatalog.MainMenuSceneName;
+
+        if (Application.CanStreamedLevelBeLoaded(target))
+        {
+            SceneManager.LoadScene(target);
+            return;
+        }
+
+        if (Application.CanStreamedLevelBeLoaded(LevelCatalog.MainMenuSceneName))
+        {
+            SceneManager.LoadScene(LevelCatalog.MainMenuSceneName);
+            return;
+        }
+
+        if (Application.CanStreamedLevelBeLoaded(LevelCatalog.FirstLevelSceneName))
+        {
+            SceneManager.LoadScene(LevelCatalog.FirstLevelSceneName);
+            return;
+        }
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     private IEnumerator AnimateEntrance()
