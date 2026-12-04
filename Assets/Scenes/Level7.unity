@@ -11167,7 +11167,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: adfd84b49fbcbe249b59202917099719, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 7.9
+      value: 7.7
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: adfd84b49fbcbe249b59202917099719, type: 3}
       propertyPath: m_LocalPosition.z
@@ -11241,7 +11241,7 @@ MonoBehaviour:
   motionType: 1
   localAxis: {x: 0, y: 0, z: 1}
   speed: 1.35
-  swingAngle: 120
+  swingAngle: 140
   phaseOffset: 3.1415927
   hitBehavior: 1
   knockbackSpeed: 7.5
@@ -15260,7 +15260,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: adfd84b49fbcbe249b59202917099719, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 7.9
+      value: 7.7
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: adfd84b49fbcbe249b59202917099719, type: 3}
       propertyPath: m_LocalPosition.z
@@ -15334,7 +15334,7 @@ MonoBehaviour:
   motionType: 1
   localAxis: {x: 0, y: 0, z: 1}
   speed: 1.35
-  swingAngle: 120
+  swingAngle: 140
   phaseOffset: 0
   hitBehavior: 1
   knockbackSpeed: 7.5

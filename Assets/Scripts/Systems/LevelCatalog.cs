@@ -6,7 +6,7 @@ using UnityEngine;
 /// </summary>
 public static class LevelCatalog
 {
-    public const int LevelCount = 10;
+    public const int LevelCount = 12;
     public const string MainMenuSceneName = "MainMenu";
     public const string FirstLevelSceneName = "Level1";
 
@@ -23,6 +23,8 @@ public static class LevelCatalog
         "Zagros Alacakaranlık",
         "Zagros Bakır Kanyon",
         "Ay Kraterleri (Uzay)",
+        "Zagros Antik Taş Labirenti",
+        "Karanlık Gölge Labirenti",
         "Zagros Newroz Gecesi (Final)"
     };
 

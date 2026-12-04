@@ -63,7 +63,7 @@ public static class KurdistanEnvironmentBuilder
         Debug.Log($"[KurdistanEnvironmentBuilder] Aktif sahne çevresi yenilendi: {active.name} (Biyom L{levelNum})");
     }
 
-    [MenuItem("Tools/Parkur/Cevreyi Yenile (Tum Leveller 1-10)")]
+    [MenuItem("Tools/Parkur/Cevreyi Yenile (Tum Leveller 1-12)")]
     public static void RebuildAllLevelsEnvironment()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -114,6 +114,8 @@ public static class KurdistanEnvironmentBuilder
     public static int InferLevelNumber(string scenePath, string sceneName = null)
     {
         string combined = ((scenePath ?? "") + " " + (sceneName ?? "")).ToLowerInvariant();
+        if (combined.Contains("level12")) return 12;
+        if (combined.Contains("level11")) return 11;
         if (combined.Contains("level10")) return 10;
         if (combined.Contains("level9")) return 9;
         if (combined.Contains("level8")) return 8;
@@ -129,7 +131,7 @@ public static class KurdistanEnvironmentBuilder
     public static void BuildEnvironmentForScene(Scene scene, int levelNumber)
     {
         if (!scene.IsValid()) return;
-        levelNumber = Mathf.Clamp(levelNumber, 1, 10);
+        levelNumber = Mathf.Clamp(levelNumber, 1, 12);
         BiomeProfile profile = GetProfile(levelNumber);
 
         // 1. Sahnedeki mevcut parkur sınırlarını ve düşme kotunu oku
@@ -406,6 +408,62 @@ public static class KurdistanEnvironmentBuilder
                 return new BiomeProfile
                 {
                     LevelNumber = 10,
+                    Name = "Zagros Antik Taş Labirenti ve Sisli Kanyon",
+                    SunEuler = new Vector3(34f, -44f, 0f),
+                    SunColor = new Color(0.96f, 0.88f, 0.74f),
+                    SunIntensity = 1.24f,
+                    FogColor = new Color(0.56f, 0.58f, 0.62f),
+                    FogDensity = 0.0032f,
+                    AmbientIntensity = 1.02f,
+                    DefaultFallY = -14f,
+                    SurfaceScrollSpeed = Vector2.zero,
+                    SurfaceBobAmp = 0f,
+                    SurfaceBobSpeed = 0f,
+                    CloudDrift = new Vector3(1.5f, 0f, -0.4f),
+                    TreeCount = 24,
+                    RockCount = 44,
+                    CloudCount = 16,
+                    EagleCount = 4,
+                    AddDeepValleyUnderSurface = false,
+                    AddCloudSeaClusters = false,
+                    DrapedFlagAngleDeg = 86f,
+                    PaintedFlagAngleDeg = 140f,
+                    IsMoonTheme = false,
+                    IsKurdistanFinale = false
+                };
+
+            case 11:
+                return new BiomeProfile
+                {
+                    LevelNumber = 11,
+                    Name = "Karanlık Gölge Labirenti ve Gece Kanyonu",
+                    SunEuler = new Vector3(22f, -110f, 0f),
+                    SunColor = new Color(0.68f, 0.72f, 0.92f),
+                    SunIntensity = 0.56f,
+                    FogColor = new Color(0.05f, 0.05f, 0.09f),
+                    FogDensity = 0.0028f,
+                    AmbientIntensity = 0.36f,
+                    DefaultFallY = -14f,
+                    SurfaceScrollSpeed = Vector2.zero,
+                    SurfaceBobAmp = 0f,
+                    SurfaceBobSpeed = 0f,
+                    CloudDrift = new Vector3(1.2f, 0f, -0.5f),
+                    TreeCount = 16,
+                    RockCount = 48,
+                    CloudCount = 10,
+                    EagleCount = 3,
+                    AddDeepValleyUnderSurface = false,
+                    AddCloudSeaClusters = false,
+                    DrapedFlagAngleDeg = 88f,
+                    PaintedFlagAngleDeg = 142f,
+                    IsMoonTheme = true,
+                    IsKurdistanFinale = false
+                };
+
+            case 12:
+                return new BiomeProfile
+                {
+                    LevelNumber = 12,
                     Name = "Zagros Newroz Gecesi ve Altın Güneş Finali",
                     SunEuler = new Vector3(18f, -15f, 0f),
                     SunColor = new Color(0.95f, 0.88f, 0.78f),

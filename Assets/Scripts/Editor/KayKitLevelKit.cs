@@ -29,7 +29,9 @@ public static class KayKitLevelKit
         "Assets/Scenes/Level7.unity",
         "Assets/Scenes/Level8.unity",
         "Assets/Scenes/Level9.unity",
-        "Assets/Scenes/Level10.unity"
+        "Assets/Scenes/Level10.unity",
+        "Assets/Scenes/Level11.unity",
+        "Assets/Scenes/Level12.unity"
     };
 
     public class SceneContext
@@ -597,10 +599,38 @@ public static class KayKitLevelKit
             meshGo.transform.localPosition = new Vector3(0f, 0f, -1.0f);
         }
 
-        var cap = roller.AddComponent<CapsuleCollider>();
-        cap.direction = 2; // Z ekseni boyunca silindir kapsül
-        cap.radius = 0.96f * radiusScale;
-        cap.height = totalLen;
+        var tempPrim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Mesh cylinderMesh = tempPrim.GetComponent<MeshFilter>().sharedMesh;
+        Object.DestroyImmediate(tempPrim);
+
+        float radius = 0.96f * radiusScale;
+
+        // Uçtan uca düz silindir MeshCollider (convex=true) -> baş/son yuvarlak düşme yok!
+        var colGO = new GameObject("FlatCylinderCollider");
+        colGO.transform.SetParent(roller.transform, false);
+        colGO.transform.localPosition = Vector3.zero;
+        colGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        colGO.transform.localScale = new Vector3(radius * 2.0f, totalLen * 0.5f, radius * 2.0f);
+        var mc = colGO.AddComponent<MeshCollider>();
+        mc.sharedMesh = cylinderMesh;
+        mc.convex = true;
+
+        // İki ucu kapatan beyaz düz kapaklar
+        var shared = KurdistanEnvironmentAssets.EnsureSharedAssets();
+        Material whiteCapMat = shared.AccentWhiteMat;
+        float halfLen = totalLen * 0.5f;
+        float capRadius = radius * 1.01f;
+        for (int end = -1; end <= 1; end += 2)
+        {
+            var cap = new GameObject(end < 0 ? "EndCap_Front" : "EndCap_Back", typeof(MeshFilter), typeof(MeshRenderer));
+            cap.transform.SetParent(roller.transform, false);
+            cap.transform.localPosition = new Vector3(0f, 0f, end * (halfLen - 0.04f));
+            cap.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            cap.transform.localScale = new Vector3(capRadius * 2.0f, 0.06f, capRadius * 2.0f);
+            cap.GetComponent<MeshFilter>().sharedMesh = cylinderMesh;
+            if (whiteCapMat != null)
+                cap.GetComponent<MeshRenderer>().sharedMaterial = whiteCapMat;
+        }
 
         var cyl = roller.AddComponent<RotatingCylinderObstacle>();
         cyl.rotationAxis = alongZ ? RotatingCylinderObstacle.Axis.Z_DikeyTekerlek : RotatingCylinderObstacle.Axis.X_TaklaEksen;
@@ -695,7 +725,7 @@ public static class KayKitLevelKit
         Vector3 bridgeFloorCenter,
         Transform parent,
         float speedRad = 1.2f,
-        float swingAngleDeg = 120f,
+        float swingAngleDeg = 140f,
         float phaseOffset = 0f,
         float gantryYawDeg = 0f)
     {
@@ -719,7 +749,7 @@ public static class KayKitLevelKit
 
         var hammer = (GameObject)PrefabUtility.InstantiatePrefab(hammerPrefab, frameRoot.transform);
         hammer.name = name;
-        hammer.transform.localPosition = new Vector3(0f, 7.9f, 0f);
+        hammer.transform.localPosition = new Vector3(0f, 7.7f, 0f);
         hammer.transform.localRotation = Quaternion.Euler(0f, 0f, -180f);
         hammer.transform.localScale = new Vector3(0.9f, 0.95f, 0.9f);
 

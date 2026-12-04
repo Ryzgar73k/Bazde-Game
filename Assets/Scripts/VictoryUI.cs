@@ -108,7 +108,7 @@ public class VictoryUI : MonoBehaviour
             if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
             int deaths = RespawnManager.Instance != null ? RespawnManager.Instance.DeathCount : (hud != null ? hud.DeathCount : 0);
             string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
-            string prefix = isGrandFinale ? "TÜM 10 BÖLÜM TAMAMLANDI!" : "SEVİYE TAMAMLANDI";
+            string prefix = isGrandFinale ? $"TÜM {LevelCatalog.LevelCount} BÖLÜM TAMAMLANDI!" : "SEVİYE TAMAMLANDI";
 
             if (hud != null && hud.TotalSuns > 0)
             {

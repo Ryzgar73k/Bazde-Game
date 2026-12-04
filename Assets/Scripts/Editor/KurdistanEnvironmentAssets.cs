@@ -377,7 +377,57 @@ public static class KurdistanEnvironmentAssets
                 break;
 
             case 10:
-                // Level 10: Zagros Newroz Gecesi ve Altın Güneş (Karanlık yıldızlı gece — kırmızı-beyaz-yeşil-altın parlar!)
+                // Level 10: Zagros Antik Taş Labirenti (Gizemli sisli kanyon, taş grisi ve derin zümrüt-lacivert su)
+                foothill = new Color(0.26f, 0.36f, 0.28f);
+                cliff = new Color(0.42f, 0.40f, 0.38f);
+                snow = new Color(0.90f, 0.90f, 0.88f);
+                seaDeepColor = new Color(0.02f, 0.07f, 0.14f, 1f);
+                seaShallowColor = new Color(0.06f, 0.24f, 0.32f, 1f);
+                seaFoamColor = new Color(0.86f, 0.90f, 0.92f, 1f);
+                seaFresnelColor = new Color(0.36f, 0.46f, 0.54f, 1f);
+                seaSpecTint = new Color(0.96f, 0.88f, 0.74f, 1f);
+                seaWaveAmplitude = 1.20f;
+                seaWaveSpeed = 1.30f;
+                seaWaveScale = 0.24f;
+                seaFoamThreshold = 0.80f;
+                pineColor = new Color(0.16f, 0.32f, 0.22f);
+                skyTint = new Color(0.48f, 0.50f, 0.54f, 1f);
+                skyExposure = 0.96f;
+                valleyMinHeight = 22f;
+                valleyMaxHeight = 64f;
+                mountainMinHeight = 80f;
+                mountainMaxHeight = 190f;
+                snowThreshold = 0.60f;
+                seed = 10101;
+                break;
+
+            case 11:
+                // Level 11: Karanlık Gölge Labirenti (Koyu obsidyen kayalıklar, derin gece sisi)
+                foothill = new Color(0.10f, 0.12f, 0.18f);
+                cliff = new Color(0.13f, 0.12f, 0.20f);
+                snow = new Color(0.54f, 0.58f, 0.70f);
+                seaDeepColor = new Color(0.01f, 0.015f, 0.04f, 1f);
+                seaShallowColor = new Color(0.04f, 0.06f, 0.14f, 1f);
+                seaFoamColor = new Color(0.45f, 0.52f, 0.72f, 1f);
+                seaFresnelColor = new Color(0.22f, 0.26f, 0.48f, 1f);
+                seaSpecTint = new Color(0.70f, 0.76f, 0.96f, 1f);
+                seaWaveAmplitude = 0.95f;
+                seaWaveSpeed = 1.10f;
+                seaWaveScale = 0.22f;
+                seaFoamThreshold = 0.84f;
+                pineColor = new Color(0.08f, 0.14f, 0.16f);
+                skyTint = new Color(0.05f, 0.05f, 0.10f, 1f);
+                skyExposure = 0.24f;
+                valleyMinHeight = 24f;
+                valleyMaxHeight = 68f;
+                mountainMinHeight = 86f;
+                mountainMaxHeight = 200f;
+                snowThreshold = 0.64f;
+                seed = 11011;
+                break;
+
+            case 12:
+                // Level 12: Zagros Newroz Gecesi ve Altın Güneş (Karanlık yıldızlı gece — kırmızı-beyaz-yeşil-altın parlar!)
                 foothill = new Color(0.11f, 0.24f, 0.16f);
                 cliff = new Color(0.14f, 0.15f, 0.22f);
                 snow = new Color(0.88f, 0.85f, 0.78f);
@@ -398,7 +448,7 @@ public static class KurdistanEnvironmentAssets
                 mountainMinHeight = 76f;
                 mountainMaxHeight = 186f;
                 snowThreshold = 0.56f;
-                seed = 10021;
+                seed = 12021;
                 break;
 
             default:
