@@ -3269,8 +3269,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThirdPersonCamera
   target: {fileID: 1213942508}
-  distance: 3.4
-  height: 0.95
+  distance: 2.4
+  height: 0.9
   minPitch: -20
   maxPitch: 60
   horizontalFollowSpeed: 24
@@ -3278,7 +3278,7 @@ MonoBehaviour:
   maxVerticalLag: 0.85
   lookSmoothing: 26
   lockInstant: 0
-  configVersion: 2
+  configVersion: 3
   collisionMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -4368,7 +4368,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 096949674494557408ccaf22d9e46291, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlinkingPlatform
-  visibleTime: 2.5
+  visibleTime: 2.8
   warningTime: 0.6
   hiddenTime: 0.6
   phaseOffset: 0
@@ -4650,7 +4650,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c0fe96c376a64b44b2d607b12792130, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -37.6
+      value: -35.54
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c0fe96c376a64b44b2d607b12792130, type: 3}
       propertyPath: m_LocalPosition.y
@@ -4658,7 +4658,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c0fe96c376a64b44b2d607b12792130, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 86.2
+      value: 86.09
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c0fe96c376a64b44b2d607b12792130, type: 3}
       propertyPath: m_LocalRotation.w
@@ -5011,6 +5011,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 769410947}
     m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f25472ebac84f541bd4b56938e83727, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.94952
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5f25472ebac84f541bd4b56938e83727, type: 3}
       propertyPath: m_LocalPosition.x
       value: -35.6
@@ -8637,7 +8641,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 096949674494557408ccaf22d9e46291, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlinkingPlatform
-  visibleTime: 2.4
+  visibleTime: 2.7
   warningTime: 0.6
   hiddenTime: 0.6
   phaseOffset: 1.2
@@ -12178,7 +12182,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 096949674494557408ccaf22d9e46291, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlinkingPlatform
-  visibleTime: 2.2
+  visibleTime: 2.5
   warningTime: 0.6
   hiddenTime: 0.8
   phaseOffset: 0.6
@@ -14809,6 +14813,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 1841446313}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.0517
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalPosition.x
       value: -28.6
       objectReference: {fileID: 0}
@@ -16458,7 +16466,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 096949674494557408ccaf22d9e46291, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlinkingPlatform
-  visibleTime: 2.4
+  visibleTime: 2.6
   warningTime: 0.6
   hiddenTime: 0.6
   phaseOffset: 2.4
@@ -18015,7 +18023,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.1476
+      value: 1.2515726
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalPosition.x
@@ -20493,7 +20501,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBelt
   speed: 2
-  localDirection: {x: 1, y: 0, z: 0}
+  localDirection: {x: 0, y: 0, z: 1}
 --- !u!65 &2123960518
 BoxCollider:
   m_ObjectHideFlags: 0

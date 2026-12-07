@@ -4,12 +4,19 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
-/// Çalışma anında mobil kontrolleri oluşturur: solda analog yürü/koş sanal joystick,
-/// sağ altta başparmak hizasında tek ZIPLA butonu, sağ alanda çoklu dokunuşlu kamera döndürme.
+/// Çalışma anında mobil kontrolleri oluşturur:
+/// - Solda (içe doğru konumlandırılmış) Kürdistan kartallı analog joystick + dönen 21 ışınlı Güneş kolu
+/// - Sağda (içe doğru konumlandırılmış) büyük Hilavêtin (tam zıplama) ve küçük Hilavêtin (kısa zıplama) butonları
+/// - Sağ alanda çoklu dokunuşlu kamera döndürme
 /// </summary>
 public class MobileControlsUI : MonoBehaviour
 {
     public bool showOnDesktop = true; // Editörde test için açık bırak
+
+    private const string LeftJoystickSpritePath = "UI/Mobile/left-joystick";
+    private const string SunHandleSpritePath = "UI/Mobile/sun";
+    private const string BigJumpSpritePath = "UI/Mobile/big-jump";
+    private const string SmallJumpSpritePath = "UI/Mobile/jump";
 
     void Awake()
     {
@@ -36,26 +43,62 @@ public class MobileControlsUI : MonoBehaviour
         AddImage(lookArea.gameObject, new Color(0, 0, 0, 0));
         lookArea.gameObject.AddComponent<LookPad>();
 
-        // Sol alt analog joystick: %0..55 eğim = Walk, %55..100 eğim = Run
-        var joyBg = CreateRect("Joystick", canvasGO.transform, Vector2.zero, Vector2.zero, new Vector2(300, 300), new Vector2(240, 230));
+        // 1. SOL ANALOG JOYSTICK (daha içe ve yukarı konumlandırılmış, kartallı arka plan + dönen güneş kolu)
+        Sprite joyBgSprite = LoadMobileSprite(LeftJoystickSpritePath);
+        Sprite sunSprite = LoadMobileSprite(SunHandleSpritePath);
+
+        var joyBg = CreateRect("Joystick", canvasGO.transform, Vector2.zero, Vector2.zero, new Vector2(340, 340), new Vector2(315, 325));
         joyBg.anchorMin = joyBg.anchorMax = Vector2.zero;
         joyBg.pivot = new Vector2(0.5f, 0.5f);
-        AddImage(joyBg.gameObject, new Color(1, 1, 1, 0.22f), true);
+        var joyBgImg = AddSpriteOrCircleImage(joyBg.gameObject, joyBgSprite, new Color(1, 1, 1, 0.96f), new Color(1, 1, 1, 0.22f));
+        joyBgImg.preserveAspect = true;
 
-        var walkRing = CreateRect("WalkRunRing", joyBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(165, 165), Vector2.zero);
-        AddImage(walkRing.gameObject, new Color(1, 1, 1, 0.14f), true).raycastTarget = false;
+        var handle = CreateRect("SunHandle", joyBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(148, 148), Vector2.zero);
+        var handleImg = AddSpriteOrCircleImage(handle.gameObject, sunSprite, Color.white, new Color(1, 0.85f, 0.15f, 0.9f));
+        handleImg.preserveAspect = true;
+        handleImg.raycastTarget = false;
 
-        var handle = CreateRect("Handle", joyBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(120, 120), Vector2.zero);
-        AddImage(handle.gameObject, new Color(1, 1, 1, 0.65f), true).raycastTarget = false;
         var joy = joyBg.gameObject.AddComponent<VirtualJoystick>();
         joy.handle = handle;
-        joy.radius = 140f;
+        joy.radius = 122f;
+        joy.idleSpinSpeed = 16f;
+        joy.activeSpinSpeed = 165f;
 
-        // Sağ alt başparmak hizasında tek büyük Zıpla butonu (kısa/uzun basış destekli)
-        var jump = CreateButton("JumpButton", canvasGO.transform, "ZIPLA", new Vector2(-190, 215), new Vector2(220, 220));
-        var jumpHb = jump.gameObject.AddComponent<HoldButton>();
-        jumpHb.onDown = () => { PlayerInputState.TouchJumpPressed = true; PlayerInputState.TouchJumpHeld = true; };
-        jumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+        // 2. SAĞ BÜYÜK ZIPLAMA BUTONU (Hilavêtin - Tam / Yüksek Zıplama, daha içe doğru)
+        Sprite bigJumpSprite = LoadMobileSprite(BigJumpSpritePath);
+        var bigJump = CreateImageButton("BigJumpButton", canvasGO.transform, bigJumpSprite, "Hilavêtin", new Vector2(-315, 365), new Vector2(245, 245));
+        var bigJumpHb = bigJump.gameObject.AddComponent<HoldButton>();
+        bigJumpHb.pressScale = 0.92f;
+        bigJumpHb.onDown = () =>
+        {
+            PlayerInputState.TouchJumpPressed = true;
+            PlayerInputState.TouchJumpHeld = true;
+        };
+        bigJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+
+        // 3. SAĞ KÜÇÜK ZIPLAMA BUTONU (Hilavêtin - Kısa / Alçak Zıplama, büyük butonun sol altında)
+        Sprite smallJumpSprite = LoadMobileSprite(SmallJumpSpritePath);
+        var smallJump = CreateImageButton("SmallJumpButton", canvasGO.transform, smallJumpSprite, "Hilavêtin", new Vector2(-470, 225), new Vector2(128, 128));
+        var smallJumpHb = smallJump.gameObject.AddComponent<HoldButton>();
+        smallJumpHb.pressScale = 0.90f;
+        smallJumpHb.onDown = () =>
+        {
+            PlayerInputState.TouchJumpPressed = true;
+            PlayerInputState.TouchJumpHeld = false;
+        };
+        smallJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+    }
+
+    static Sprite LoadMobileSprite(string resourcePath)
+    {
+        var sp = Resources.Load<Sprite>(resourcePath);
+        if (sp != null) return sp;
+
+        var tex = Resources.Load<Texture2D>(resourcePath);
+        if (tex != null)
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+
+        return null;
     }
 
     static void EnsureEventSystem()
@@ -95,21 +138,42 @@ public class MobileControlsUI : MonoBehaviour
         return img;
     }
 
-    static RectTransform CreateButton(string name, Transform parent, string label, Vector2 pos, Vector2 size)
+    static Image AddSpriteOrCircleImage(GameObject go, Sprite sprite, Color spriteTint, Color fallbackColor)
     {
-        // Sağ alt köşeye sabitlenir (pos negatif x = sağdan içeri)
+        var img = go.AddComponent<Image>();
+        if (sprite != null)
+        {
+            img.sprite = sprite;
+            img.color = spriteTint;
+        }
+        else
+        {
+            img.sprite = CircleSprite();
+            img.color = fallbackColor;
+        }
+        return img;
+    }
+
+    static RectTransform CreateImageButton(string name, Transform parent, Sprite sprite, string fallbackLabel, Vector2 pos, Vector2 size)
+    {
         var rt = CreateRect(name, parent, new Vector2(1, 0), new Vector2(1, 0), size, pos);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        AddImage(rt.gameObject, new Color(1, 1, 1, 0.35f), true);
 
-        var textRT = CreateRect("Label", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var txt = textRT.gameObject.AddComponent<Text>();
-        txt.text = label;
-        txt.alignment = TextAnchor.MiddleCenter;
-        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        txt.fontSize = 40;
-        txt.color = Color.white;
-        txt.raycastTarget = false;
+        var img = AddSpriteOrCircleImage(rt.gameObject, sprite, new Color(1, 1, 1, 0.96f), new Color(1, 1, 1, 0.35f));
+        img.preserveAspect = true;
+
+        // Görsel yüklendiyse üzerindeki yazı zaten mevcut; yalnızca fallback durumunda metin oluştur
+        if (sprite == null)
+        {
+            var textRT = CreateRect("Label", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var txt = textRT.gameObject.AddComponent<Text>();
+            txt.text = fallbackLabel;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.fontSize = Mathf.RoundToInt(size.x * 0.18f);
+            txt.color = Color.white;
+            txt.raycastTarget = false;
+        }
         return rt;
     }
 
@@ -132,19 +196,33 @@ public class MobileControlsUI : MonoBehaviour
     }
 }
 
-/// <summary>Sanal joystick: PlayerInputState.TouchMove değerini yazar.</summary>
+/// <summary>Sanal joystick: PlayerInputState.TouchMove değerini yazar ve güneş kolunu döndürür.</summary>
 public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
 {
     public RectTransform handle;
-    public float radius = 140f;
+    public float radius = 122f;
+    public float idleSpinSpeed = 16f;
+    public float activeSpinSpeed = 165f;
+
     RectTransform rt;
     int activePointerId = int.MinValue;
+    Vector2 currentInput;
 
     void Awake() { rt = (RectTransform)transform; }
+
+    void Update()
+    {
+        if (handle == null) return;
+        float mag = currentInput.magnitude;
+        float dir = Mathf.Abs(currentInput.x) > 0.08f ? -Mathf.Sign(currentInput.x) : -1f;
+        float spin = mag > 0.05f ? activeSpinSpeed * mag * dir : -idleSpinSpeed;
+        handle.Rotate(0f, 0f, spin * Time.unscaledDeltaTime);
+    }
 
     void OnDisable()
     {
         activePointerId = int.MinValue;
+        currentInput = Vector2.zero;
         if (handle != null) handle.anchoredPosition = Vector2.zero;
         PlayerInputState.TouchMove = Vector2.zero;
     }
@@ -162,13 +240,15 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out Vector2 local);
         Vector2 v = Vector2.ClampMagnitude(local, radius);
         handle.anchoredPosition = v;
-        PlayerInputState.TouchMove = v / radius;
+        currentInput = v / radius;
+        PlayerInputState.TouchMove = currentInput;
     }
 
     public void OnPointerUp(PointerEventData e)
     {
         if (e.pointerId != activePointerId) return;
         activePointerId = int.MinValue;
+        currentInput = Vector2.zero;
         handle.anchoredPosition = Vector2.zero;
         PlayerInputState.TouchMove = Vector2.zero;
     }
@@ -198,17 +278,22 @@ public class LookPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointe
     }
 }
 
-/// <summary>Basma/bırakma olaylarını bildiren tek parmak izlemeli buton.</summary>
+/// <summary>Basma/bırakma olaylarını bildiren tek parmak izlemeli buton (basış ölçek efektli).</summary>
 public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
     public System.Action onDown, onUp;
+    public float pressScale = 0.92f;
     int activePointerId = int.MinValue;
+    Vector3 baseScale = Vector3.one;
+
+    void Awake() { baseScale = transform.localScale; }
 
     void OnDisable()
     {
         if (activePointerId != int.MinValue)
         {
             activePointerId = int.MinValue;
+            transform.localScale = baseScale;
             onUp?.Invoke();
         }
     }
@@ -217,6 +302,7 @@ public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         if (activePointerId != int.MinValue) return;
         activePointerId = e.pointerId;
+        transform.localScale = baseScale * pressScale;
         onDown?.Invoke();
     }
 
@@ -224,6 +310,7 @@ public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         if (e.pointerId != activePointerId) return;
         activePointerId = int.MinValue;
+        transform.localScale = baseScale;
         onUp?.Invoke();
     }
 }

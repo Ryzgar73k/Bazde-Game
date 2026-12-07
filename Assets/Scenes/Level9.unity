@@ -714,7 +714,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab69ea9496ab244ba116dca8a75832f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBelt
-  speed: -0.8
+  speed: -0.7
   localDirection: {x: 0, y: 0, z: 1}
 --- !u!65 &46882589
 BoxCollider:
@@ -5300,6 +5300,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 472899277}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 90409ec8622c7cc468a83f6af1a399a6, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.2169
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90409ec8622c7cc468a83f6af1a399a6, type: 3}
       propertyPath: m_LocalPosition.x
       value: -32.2
       objectReference: {fileID: 0}
@@ -5929,6 +5933,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 472899277}
     m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 90409ec8622c7cc468a83f6af1a399a6, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.1743
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 90409ec8622c7cc468a83f6af1a399a6, type: 3}
       propertyPath: m_LocalPosition.x
       value: -1
@@ -9018,8 +9026,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab69ea9496ab244ba116dca8a75832f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBelt
-  speed: 1.5
-  localDirection: {x: 1, y: 0, z: 0}
+  speed: 2
+  localDirection: {x: 0, y: 0, z: -1}
 --- !u!65 &804722648
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11326,11 +11334,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 5d8d6298ae4eab54e82d1704eb9c39fa, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.6937101
+      value: 1.9745271
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5d8d6298ae4eab54e82d1704eb9c39fa, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.6227001
+      value: 1.8962873
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5d8d6298ae4eab54e82d1704eb9c39fa, type: 3}
       propertyPath: m_LocalPosition.x
@@ -16974,19 +16982,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 28.8
+      value: 28.803951
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 124.6
+      value: 124.662735
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.9980223
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: -0.06286063
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalRotation.y
@@ -16998,7 +17006,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: -7.208
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3e41e176ac9f61b44b161c290c82fe05, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
@@ -18929,6 +18937,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 472899277}
     m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.0616
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalPosition.x
       value: -22.8
