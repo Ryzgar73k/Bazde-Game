@@ -107,7 +107,7 @@ public static class Level7Builder
         for (int i = 0; i < 4; i++)
         {
             KayKitLevelKit.PlaceBlinkingPlatform("blue/platform_4x4x1_blue", $"Blink_1{(char)('A' + i)}",
-                new Vector3(xs[i], 0.2f + i * 0.2f, 7.6f + i * 6.4f), s, 2.2f, 0.6f, 0.8f, phases[i]);
+                new Vector3(xs[i], 0.2f + i * 0.2f, 7.6f + i * 6.4f), s, 2.8f, 0.65f, 0.70f, phases[i]);
         }
         KayKitLevelKit.PlaceCollectible("Gunes_1", new Vector3(-2.2f, 2.6f, 20.4f), s);
 
@@ -133,9 +133,9 @@ public static class Level7Builder
 
         KayKitLevelKit.PlaceTimedSpikeTrap("TimedSpikes_2C", new Vector3(-17.6f, 4.0f, 34.6f), 0.4f, s);
 
-        // YENİ: Dar (2m) bant, yürüyüş yönüne DİK (güneye) iter -> kenara sürükler, sürekli düzeltme gerekir
+        // Genişletilmiş bant, yürüyüş yönüne DİK (güneye) hafifçe iter
         KayKitLevelKit.PlaceConveyorBelt("yellow/conveyor_2x8x1_yellow", "DriftBeam_2D",
-            new Vector3(-26.2f, 4.0f, 34.6f), Quaternion.Euler(0f, 90f, 0f), 2.0f, s, null, Vector3.right);
+            new Vector3(-26.2f, 4.0f, 34.6f), Quaternion.Euler(0f, 90f, 0f), 1.35f, s, new Vector3(1.45f, 1f, 1f), Vector3.right);
         KayKitLevelKit.PlaceCollectible("Gunes_3", new Vector3(-26.2f, 6.4f, 34.6f), s);
 
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "Checkpoint2_Island", new Vector3(-35.6f, 4.0f, 34.6f), Vector3.one, s);
@@ -153,11 +153,11 @@ public static class Level7Builder
         for (int i = 0; i < 4; i++)
         {
             KayKitLevelKit.PlaceBlinkingPlatform("yellow/platform_4x4x1_yellow", $"Blink_3{(char)('A' + i)}",
-                new Vector3(xs[i], 4.4f + i * 0.4f, 40.2f + i * 6.4f), s, 1.9f, 0.6f, 1.0f, phases[i]);
+                new Vector3(xs[i], 4.4f + i * 0.4f, 40.2f + i * 6.4f), s, 2.7f, 0.65f, 0.75f, phases[i]);
         }
         KayKitLevelKit.PlaceCollectible("Gunes_4", new Vector3(-33.4f, 7.6f, 53.0f), s);
 
-        KayKitLevelKit.PlaceSpinningWheelDeck("SpinWheel_3", new Vector3(-35.6f, 6.0f, 67.8f), 1.15f, 34f, s);
+        KayKitLevelKit.PlaceSpinningWheelDeck("SpinWheel_3", new Vector3(-35.6f, 6.0f, 67.8f), 1.15f, 28f, s);
 
         KayKitLevelKit.PlacePlatform("blue/platform_4x4x1_blue", "WheelExit_3", new Vector3(-35.6f, 6.2f, 76.2f), Vector3.one, s);
         KayKitLevelKit.PlaceCollectible("Gunes_5", new Vector3(-35.6f, 8.6f, 76.2f), s);
@@ -172,22 +172,22 @@ public static class Level7Builder
     {
         var s = Sec(parent, "Section4_EastTwinAxesAndMover");
 
-        KayKitLevelKit.PlacePlatform("neutral/floor_wood_2x6", "HammerBridge_4A", new Vector3(-28.6f, 6.7f, 83.6f), Vector3.one, s);
-        KayKitLevelKit.PlaceSwingingHammer("SwingingHammer_4A", new Vector3(-28.6f, 7.2f, 83.6f), s, speedRad: 1.35f, swingAngleDeg: 120f, phaseOffset: 0f);
+        KayKitLevelKit.PlacePlatform("neutral/floor_wood_2x6", "HammerBridge_4A", new Vector3(-28.6f, 6.7f, 83.6f), new Vector3(1f, 1f, 1.25f), s);
+        KayKitLevelKit.PlaceSwingingHammer("SwingingHammer_4A", new Vector3(-28.6f, 7.2f, 83.6f), s, speedRad: 1.12f, swingAngleDeg: 140f, phaseOffset: 0f);
 
         KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "MidPad_4", new Vector3(-21.2f, 6.2f, 83.6f), Vector3.one, s);
         KayKitLevelKit.PlaceCollectible("Gunes_6", new Vector3(-21.2f, 8.8f, 83.6f), s);
 
         // Risk/Ödül Güneş #2: kaybolan platformla kuzeye
-        KayKitLevelKit.PlaceBlinkingPlatform("green/platform_4x4x1_green", "Blink_4Side", new Vector3(-21.2f, 6.4f, 90.0f), s, 2.0f, 0.6f, 1.0f, 0.5f);
+        KayKitLevelKit.PlaceBlinkingPlatform("green/platform_4x4x1_green", "Blink_4Side", new Vector3(-21.2f, 6.4f, 90.0f), s, 2.6f, 0.65f, 0.75f, 0.5f);
         KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "GunesPedestal_2", new Vector3(-21.2f, 6.6f, 95.2f), new Vector3(1.3f, 1f, 1.3f), s);
         KayKitLevelKit.PlaceCollectible("Gunes_7", new Vector3(-21.2f, 8.5f, 95.2f), s);
 
-        KayKitLevelKit.PlacePlatform("neutral/floor_wood_2x6", "HammerBridge_4B", new Vector3(-13.8f, 6.7f, 83.6f), Vector3.one, s);
-        KayKitLevelKit.PlaceSwingingHammer("SwingingHammer_4B", new Vector3(-13.8f, 7.2f, 83.6f), s, speedRad: 1.35f, swingAngleDeg: 120f, phaseOffset: Mathf.PI);
+        KayKitLevelKit.PlacePlatform("neutral/floor_wood_2x6", "HammerBridge_4B", new Vector3(-13.8f, 6.7f, 83.6f), new Vector3(1f, 1f, 1.25f), s);
+        KayKitLevelKit.PlaceSwingingHammer("SwingingHammer_4B", new Vector3(-13.8f, 7.2f, 83.6f), s, speedRad: 1.12f, swingAngleDeg: 140f, phaseOffset: Mathf.PI);
 
         KayKitLevelKit.PlaceMovingPlatform("yellow/platform_4x4x1_yellow", "MovingPlatform_4C",
-            new Vector3(-6.6f, 6.2f, 83.6f), new Vector3(6.0f, 0.8f, 0f), 3.0f, 0.6f, s);
+            new Vector3(-6.6f, 6.2f, 83.6f), new Vector3(6.0f, 0.8f, 0f), 2.5f, 0.8f, s);
         KayKitLevelKit.PlaceCollectible("Gunes_8", new Vector3(-0.6f, 9.6f, 83.6f), s);
 
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "Checkpoint4_Island", new Vector3(5.2f, 7.0f, 83.6f), Vector3.one, s);
@@ -205,7 +205,7 @@ public static class Level7Builder
         KayKitLevelKit.PlacePlatform("blue/platform_4x4x1_blue", "Landing_5B", new Vector3(5.2f, 10.0f, 94.6f), Vector3.one, s);
 
         // Risk/Ödül Güneş #3: doğuya kaybolan platform
-        KayKitLevelKit.PlaceBlinkingPlatform("green/platform_4x4x1_green", "Blink_5Side", new Vector3(11.4f, 10.4f, 94.6f), s, 2.0f, 0.6f, 1.0f, 1.1f);
+        KayKitLevelKit.PlaceBlinkingPlatform("green/platform_4x4x1_green", "Blink_5Side", new Vector3(11.4f, 10.4f, 94.6f), s, 2.6f, 0.65f, 0.75f, 1.1f);
         KayKitLevelKit.PlacePlatform("green/platform_2x2x1_green", "GunesPedestal_3", new Vector3(16.6f, 10.6f, 94.6f), new Vector3(1.3f, 1f, 1.3f), s);
         KayKitLevelKit.PlaceCollectible("Gunes_9", new Vector3(16.6f, 12.5f, 94.6f), s);
 
@@ -214,12 +214,12 @@ public static class Level7Builder
         for (int i = 0; i < 3; i++)
         {
             KayKitLevelKit.PlaceBlinkingPlatform("yellow/platform_4x4x1_yellow", $"Blink_5{(char)('C' + i)}",
-                new Vector3(xs[i], 10.4f + i * 0.4f, 101.0f + i * 6.4f), s, 1.8f, 0.6f, 1.1f, phases[i]);
+                new Vector3(xs[i], 10.4f + i * 0.4f, 101.0f + i * 6.4f), s, 2.6f, 0.65f, 0.80f, phases[i]);
         }
         KayKitLevelKit.PlaceCollectible("Gunes_10", new Vector3(3.0f, 13.2f, 107.4f), s);
 
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "DoubleSawArena_5", new Vector3(5.2f, 11.4f, 121.6f), new Vector3(1.35f, 1f, 1.35f), s);
-        KayKitLevelKit.PlaceDoubleSlidingSawTrap("DoubleSaw_5", new Vector3(5.2f, 12.55f, 118.8f), new Vector3(0f, 0f, 5.6f), Quaternion.identity, s, 3.8f);
+        KayKitLevelKit.PlaceDoubleSlidingSawTrap("DoubleSaw_5", new Vector3(5.2f, 12.55f, 118.8f), new Vector3(0f, 0f, 5.6f), Quaternion.identity, s, 3.1f);
         KayKitLevelKit.PlaceCollectible("Gunes_11", new Vector3(5.2f, 14.0f, 121.6f), s);
 
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x2_blue", "VictorySummitArena", new Vector3(5.2f, 10.4f, 132.0f), new Vector3(1.7f, 1f, 1.7f), s);
