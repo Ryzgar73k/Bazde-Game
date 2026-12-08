@@ -16,6 +16,9 @@ public static class ProceduralGameAudio
     private static AudioClip trapImpactClip;
     private static AudioClip knockbackHitClip;
     private static AudioClip respawnChimeClip;
+    private static AudioClip footstepSoftClip;
+    private static AudioClip jumpWhooshClip;
+    private static AudioClip landThudClip;
 
     private static AudioClip cachedFallAudio;
 
@@ -37,6 +40,9 @@ public static class ProceduralGameAudio
     public static AudioClip TrapImpactClip => trapImpactClip ??= BuildTrapImpactClip();
     public static AudioClip KnockbackHitClip => knockbackHitClip ??= BuildKnockbackHitClip();
     public static AudioClip RespawnChimeClip => respawnChimeClip ??= BuildRespawnChimeClip();
+    public static AudioClip FootstepSoftClip => footstepSoftClip ??= BuildFootstepSoftClip();
+    public static AudioClip JumpWhooshClip => jumpWhooshClip ??= BuildJumpWhooshClip();
+    public static AudioClip LandThudClip => landThudClip ??= BuildLandThudClip();
 
     public static void Play(AudioClip overrideClip, AudioClip fallbackClip, float volumeScale = 1f, float pitchJitter = 0.06f)
     {
@@ -243,6 +249,85 @@ public static class ProceduralGameAudio
         }
 
         return CreateNormalizedClip("Proc_RespawnChime", data);
+    }
+
+    private static AudioClip BuildFootstepSoftClip()
+    {
+        const float duration = 0.07f;
+        int len = Mathf.RoundToInt(SampleRate * duration);
+        float[] data = new float[len];
+        System.Random rng = new System.Random(6203);
+
+        float lp = 0f;
+        float phase = 0f;
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / len;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp += (noise - lp) * 0.14f;
+
+            float freq = Mathf.Lerp(110f, 65f, t);
+            phase += 2f * Mathf.PI * freq / SampleRate;
+            float thud = Mathf.Sin(phase) * Mathf.Exp(-t * 28f) * 0.55f;
+            float brush = lp * Mathf.Sin(t * Mathf.PI) * Mathf.Exp(-t * 14f) * 0.65f;
+            data[i] = thud + brush;
+        }
+
+        return CreateNormalizedClip("Proc_FootstepSoft", data);
+    }
+
+    private static AudioClip BuildJumpWhooshClip()
+    {
+        const float duration = 0.16f;
+        int len = Mathf.RoundToInt(SampleRate * duration);
+        float[] data = new float[len];
+        System.Random rng = new System.Random(7309);
+
+        float lp1 = 0f;
+        float lp2 = 0f;
+        float phase = 0f;
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / len;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            float cutoff = Mathf.Lerp(0.10f, 0.24f, t);
+            lp1 += (noise - lp1) * cutoff;
+            lp2 += (lp1 - lp2) * 0.22f;
+
+            float freq = Mathf.Lerp(180f, 440f, Mathf.Pow(t, 0.72f));
+            phase += 2f * Mathf.PI * freq / SampleRate;
+            float env = Mathf.Sin(Mathf.Min(1f, t * 2.5f) * Mathf.PI * 0.5f) * Mathf.Exp(-t * 11f);
+            float tone = Mathf.Sin(phase) * 0.42f * env;
+            float air = lp2 * Mathf.Sin(t * Mathf.PI) * 0.70f;
+            data[i] = tone + air;
+        }
+
+        return CreateNormalizedClip("Proc_JumpWhoosh", data);
+    }
+
+    private static AudioClip BuildLandThudClip()
+    {
+        const float duration = 0.14f;
+        int len = Mathf.RoundToInt(SampleRate * duration);
+        float[] data = new float[len];
+        System.Random rng = new System.Random(8419);
+
+        float lp = 0f;
+        float phase = 0f;
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / len;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp += (noise - lp) * 0.18f;
+
+            float freq = Mathf.Lerp(135f, 52f, Mathf.Pow(t, 0.6f));
+            phase += 2f * Mathf.PI * freq / SampleRate;
+            float thump = Mathf.Sin(phase) * Mathf.Exp(-t * 19f) * 0.78f;
+            float dust = lp * Mathf.Exp(-t * 16f) * 0.45f;
+            data[i] = thump + dust;
+        }
+
+        return CreateNormalizedClip("Proc_LandThud", data);
     }
 
     private static AudioClip CreateNormalizedClip(string clipName, float[] samples)

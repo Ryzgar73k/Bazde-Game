@@ -87,6 +87,9 @@ public class PlayerController : MonoBehaviour
     bool wasAirborneForAnim;
     float airborneAnimDuration;
     float minAirborneVy;
+    bool wasAirborneForFeedback;
+    float airborneFeedbackDuration;
+    float minAirborneFeedbackVy;
     bool isMantling;
     float mantleElapsed;
     bool isMantleHandIKActive;
@@ -144,6 +147,11 @@ public class PlayerController : MonoBehaviour
     public bool IsGrounded => effectiveGrounded;
     public float VerticalVelocity => verticalVelocity;
     public bool IsRunning { get; private set; }
+    public bool IsGroundedForEffects => effectiveGrounded && !isJumpOrFallAirborne && !isMantling && canControl;
+    public float HorizontalSpeed => horizontalVelocity.magnitude;
+    public event System.Action<Vector3> OnJumped;
+    public event System.Action<Vector3, float> OnTrampolineLaunched;
+    public event System.Action<Vector3, float, float> OnLanded;
     public bool IsMantling => isMantling;
     public bool IsMantleHandIKActive => isMantling && isMantleHandIKActive;
     public float MantleProgress => isMantling && mantleActiveDuration > 0.001f ? Mathf.Clamp01(mantleElapsed / mantleActiveDuration) : 0f;
@@ -289,6 +297,9 @@ public class PlayerController : MonoBehaviour
         wasAirborneForAnim = false;
         airborneAnimDuration = 0f;
         minAirborneVy = 0f;
+        wasAirborneForFeedback = false;
+        airborneFeedbackDuration = 0f;
+        minAirborneFeedbackVy = 0f;
         isSlippingOffEdge = false;
         edgeSlipDir = Vector3.zero;
         canCutJump = false;
@@ -540,6 +551,8 @@ public class PlayerController : MonoBehaviour
             visualBaseLocalRot = visualRoot.localRotation;
         }
         cachedRenderers = GetComponentsInChildren<Renderer>(true);
+        if (GetComponent<PlayerMovementEffects>() == null)
+            gameObject.AddComponent<PlayerMovementEffects>();
     }
 
     void OnValidate()
@@ -718,6 +731,7 @@ public class PlayerController : MonoBehaviour
                 if (hasLandParam) animator.ResetTrigger(LandTrigger);
                 if (hasJumpParam) animator.SetTrigger(JumpTrigger);
             }
+            OnJumped?.Invoke(transform.position);
         }
 
         // Kısa zıplama + tok düşüş eğrisi
@@ -846,6 +860,23 @@ public class PlayerController : MonoBehaviour
             && !HasWalkableGroundBelow(minFallAnimClearance))
         {
             isJumpOrFallAirborne = true;
+        }
+
+        // Hareket/iniş geri bildirim olayını Animator varlığından bağımsız takip et
+        bool feedbackGrounded = !isJumpOrFallAirborne && verticalVelocity <= 0.1f;
+        if (!feedbackGrounded)
+        {
+            wasAirborneForFeedback = true;
+            airborneFeedbackDuration += dt;
+            if (verticalVelocity < minAirborneFeedbackVy) minAirborneFeedbackVy = verticalVelocity;
+        }
+        else if (wasAirborneForFeedback)
+        {
+            if (airborneFeedbackDuration >= 0.18f || minAirborneFeedbackVy <= -4.5f)
+                OnLanded?.Invoke(transform.position, Mathf.Abs(minAirborneFeedbackVy), airborneFeedbackDuration);
+            wasAirborneForFeedback = false;
+            airborneFeedbackDuration = 0f;
+            minAirborneFeedbackVy = 0f;
         }
 
         // Animator parametrelerini güncelle
@@ -1379,6 +1410,7 @@ public class PlayerController : MonoBehaviour
             else if (animator.HasState(0, JumpStateHash))
                 animator.CrossFadeInFixedTime(JumpStateHash, 0.05f, 0, 0f);
         }
+        OnTrampolineLaunched?.Invoke(transform.position, bounceHeight);
     }
 
     bool TryStartAutoMantle(Vector3 footPos, Vector3 wishNormalized)
@@ -1520,6 +1552,9 @@ public class PlayerController : MonoBehaviour
             airborneTimer = 0f;
             airborneAnimDuration = 0f;
             minAirborneVy = 0f;
+            wasAirborneForFeedback = false;
+            airborneFeedbackDuration = 0f;
+            minAirborneFeedbackVy = 0f;
             verticalVelocity = -0.5f;
             if (animator != null)
             {
