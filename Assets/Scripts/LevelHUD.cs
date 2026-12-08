@@ -116,6 +116,12 @@ public class LevelHUD : MonoBehaviour
         ShowToast(msg, 1.15f, DeathToastColor);
     }
 
+    public void SetHudVisible(bool visible)
+    {
+        if (canvasGO != null && canvasGO.activeSelf != visible)
+            canvasGO.SetActive(visible);
+    }
+
     public void ShowToast(string message, float duration = 2.0f, Color? textColor = null)
     {
         if (toastText == null || toastGroup == null) return;

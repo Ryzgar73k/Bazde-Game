@@ -77,11 +77,69 @@ public class LevelGoal : MonoBehaviour
             player.ResetVelocity();
         }
 
+        bool isGrandFinale = LevelCatalog.TryParseLevelNumber(gameObject.scene.name, out int activeLevel)
+            && activeLevel == LevelCatalog.LevelCount;
+
         var victoryFlags = Object.FindObjectsByType<HoistableFlag>();
+        Transform summitFlagTransform = null;
+        float closestDistSq = float.MaxValue;
         for (int i = 0; i < victoryFlags.Length; i++)
         {
-            if (victoryFlags[i] != null && victoryFlags[i].triggerOnVictory)
-                victoryFlags[i].Raise();
+            var flag = victoryFlags[i];
+            if (flag == null) continue;
+            if (flag.triggerOnVictory || flag.wavingFlag != null)
+                flag.Raise();
+
+            if (flag.wavingFlag != null)
+            {
+                if (flag.gameObject.name == "KurdistanSummitFlag")
+                {
+                    summitFlagTransform = flag.transform;
+                }
+                else if (summitFlagTransform == null)
+                {
+                    float dSq = (flag.transform.position - transform.position).sqrMagnitude;
+                    if (dSq < closestDistSq)
+                    {
+                        closestDistSq = dSq;
+                        summitFlagTransform = flag.transform;
+                    }
+                }
+            }
+        }
+
+        if (summitFlagTransform == null)
+        {
+            var wavingFlags = Object.FindObjectsByType<WavingFlagMesh>();
+            for (int i = 0; i < wavingFlags.Length; i++)
+            {
+                var wf = wavingFlags[i];
+                if (wf == null) continue;
+                float dSq = (wf.transform.position - transform.position).sqrMagnitude;
+                if (dSq < closestDistSq)
+                {
+                    closestDistSq = dSq;
+                    summitFlagTransform = wf.transform;
+                }
+            }
+        }
+
+        var mobileControls = Object.FindAnyObjectByType<MobileControlsUI>();
+        if (mobileControls != null)
+            mobileControls.gameObject.SetActive(false);
+
+        if (isGrandFinale)
+        {
+            var hud = LevelHUD.Instance != null ? LevelHUD.Instance : Object.FindAnyObjectByType<LevelHUD>();
+            if (hud != null)
+                hud.SetHudVisible(false);
+        }
+
+        if (summitFlagTransform != null)
+        {
+            var cam = Object.FindAnyObjectByType<ThirdPersonCamera>();
+            if (cam != null)
+                cam.StartVictoryFlagShowcase(summitFlagTransform, isGrandFinale);
         }
 
         if (victorySound != null)
@@ -94,7 +152,7 @@ public class LevelGoal : MonoBehaviour
             Instantiate(victoryVFX, spawnPos, spawnRot);
         }
 
-        StartCoroutine(ShowVictoryUIRoutine(SaveProgress()));
+        StartCoroutine(ShowVictoryUIRoutine(SaveProgress(), isGrandFinale));
     }
 
     /// <summary>
@@ -117,10 +175,11 @@ public class LevelGoal : MonoBehaviour
         return SaveManager.CompleteLevel(levelIndex, LevelElapsedTime, sunsCollected, totalSuns, deaths);
     }
 
-    private IEnumerator ShowVictoryUIRoutine(LevelCompletionResult completion)
+    private IEnumerator ShowVictoryUIRoutine(LevelCompletionResult completion, bool isGrandFinale)
     {
-        if (uiDelay > 0f)
-            yield return new WaitForSeconds(uiDelay);
+        float waitDuration = isGrandFinale ? 3.5f : Mathf.Max(uiDelay, 1.4f);
+        if (waitDuration > 0f)
+            yield return new WaitForSecondsRealtime(waitDuration);
 
         VictoryUI ui = VictoryUI.Instance;
         if (ui == null)

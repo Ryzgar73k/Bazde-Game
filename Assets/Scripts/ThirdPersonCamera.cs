@@ -61,6 +61,19 @@ public class ThirdPersonCamera : MonoBehaviour
     Vector3 lockedCameraPos;
     Transform deathLookTarget;
     Vector3 deathLookFallbackPoint;
+
+    bool isVictoryShowcaseActive;
+    bool victoryShowcaseIsGrandFinale;
+    Transform victoryFlagTarget;
+    Vector3 victoryLookPoint;
+    Vector3 victoryApproachDir;
+    float victoryShowcaseDist;
+    float victoryShowcaseHeight;
+    float victoryOrbitAmpDeg;
+    float victoryOrbitSpeed;
+    float victoryBlendRate;
+    float victoryShowcaseElapsed;
+
     readonly RaycastHit[] hitBuffer = new RaycastHit[16];
     readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>(8);
 
@@ -122,10 +135,95 @@ public class ThirdPersonCamera : MonoBehaviour
         deathLookTarget = null;
     }
 
+    public bool IsVictoryShowcaseActive => isVictoryShowcaseActive;
+
+    public void StartVictoryFlagShowcase(Transform flagTarget, bool isGrandFinale)
+    {
+        isDeathWatchLocked = false;
+        deathLookTarget = null;
+        trauma = 0f;
+        isVictoryShowcaseActive = true;
+        victoryShowcaseIsGrandFinale = isGrandFinale;
+        victoryFlagTarget = flagTarget;
+        victoryShowcaseElapsed = 0f;
+
+        Vector3 forward = Vector3.forward;
+        if (flagTarget != null)
+        {
+            Vector3 flatFwd = Vector3.ProjectOnPlane(flagTarget.forward, Vector3.up);
+            if (flatFwd.sqrMagnitude > 0.001f)
+                forward = flatFwd.normalized;
+            else
+            {
+                Vector3 camFwd = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+                if (camFwd.sqrMagnitude > 0.001f) forward = camFwd.normalized;
+            }
+        }
+        victoryApproachDir = forward;
+
+        // Bayrağın göndere çekilmiş halindeki bez merkezini hedefle (henüz yükseliyorken bile doğru kadraj)
+        Vector3 targetPoint;
+        if (flagTarget != null)
+        {
+            var hoist = flagTarget.GetComponentInChildren<HoistableFlag>();
+            var wave = flagTarget.GetComponentInChildren<WavingFlagMesh>();
+            if (hoist != null && hoist.movingTarget != null)
+            {
+                float widthOffset = wave != null ? wave.width * 0.48f : 1.55f;
+                Vector3 localRaisedCenter = new Vector3(widthOffset, hoist.raisedLocalY, 0f);
+                Vector3 oldLocalPos = hoist.movingTarget.localPosition;
+                Vector3 raisedLocalPos = new Vector3(oldLocalPos.x, hoist.raisedLocalY, oldLocalPos.z);
+                Vector3 worldDelta = hoist.movingTarget.TransformVector(new Vector3(widthOffset, 0f, 0f));
+                Vector3 raisedPos = flagTarget.TransformPoint(raisedLocalPos);
+                targetPoint = raisedPos + worldDelta;
+            }
+            else if (wave != null)
+            {
+                var mr = wave.GetComponent<MeshRenderer>();
+                targetPoint = mr != null ? mr.bounds.center : (flagTarget.position + Vector3.up * 4.5f);
+            }
+            else
+            {
+                targetPoint = flagTarget.position + Vector3.up * 3.8f;
+            }
+        }
+        else
+        {
+            targetPoint = transform.position + forward * 5f;
+        }
+
+        if (isGrandFinale)
+        {
+            // Üst %70'te bayraklar + dev güneş + havai fişekler, alt %25'te kompakt final şeridi için nefes payı
+            victoryLookPoint = targetPoint - Vector3.up * 0.65f;
+            victoryShowcaseDist = 7.0f;
+            victoryShowcaseHeight = -0.35f;
+            victoryOrbitAmpDeg = 18f;
+            victoryOrbitSpeed = 0.42f;
+            victoryBlendRate = 2.6f;
+        }
+        else
+        {
+            victoryLookPoint = targetPoint;
+            victoryShowcaseDist = 5.2f;
+            victoryShowcaseHeight = 0.25f;
+            victoryOrbitAmpDeg = 6f;
+            victoryOrbitSpeed = 0.35f;
+            victoryBlendRate = 3.8f;
+        }
+    }
+
+    public void StopVictoryShowcase()
+    {
+        isVictoryShowcaseActive = false;
+        victoryFlagTarget = null;
+    }
+
     /// <summary>Yeniden doğma sonrası kamerayı oyun başındaki veya belirtilen bakış yönüne döndürür.</summary>
     public void ResetView(float? overrideYaw = null)
     {
         UnlockDeathWatch();
+        StopVictoryShowcase();
         trauma = 0f;
 
         if (!hasInitialPose)
@@ -149,6 +247,14 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void Update()
     {
+        if (isVictoryShowcaseActive)
+        {
+            PlayerInputState.ConsumeLook();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
         if (VictoryUI.IsAnyVictoryVisible || PauseMenuUI.IsPaused)
         {
             // Duraklatma sırasında biriken bakış girdisi devam ederken kamerayı savurmasın.
@@ -200,7 +306,41 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void LateUpdate()
     {
-        if (VictoryUI.IsAnyVictoryVisible || PauseMenuUI.IsPaused)
+        if (PauseMenuUI.IsPaused)
+        {
+            // Kamera donar: konum/dönüş korunur, sadece imleç serbest kalır.
+            PlayerInputState.ConsumeLook();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
+        if (isVictoryShowcaseActive)
+        {
+            PlayerInputState.ConsumeLook();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            float showcaseDt = Time.unscaledDeltaTime;
+            victoryShowcaseElapsed += showcaseDt;
+
+            float orbitAngle = Mathf.Sin(victoryShowcaseElapsed * victoryOrbitSpeed) * victoryOrbitAmpDeg;
+            Vector3 orbitOffsetDir = Quaternion.Euler(0f, orbitAngle, 0f) * (-victoryApproachDir);
+            Vector3 desiredPos = victoryLookPoint + orbitOffsetDir * victoryShowcaseDist + Vector3.up * victoryShowcaseHeight;
+
+            Vector3 toLook = victoryLookPoint - desiredPos;
+            Quaternion desiredRot = toLook.sqrMagnitude > 0.001f
+                ? Quaternion.LookRotation(toLook.normalized, Vector3.up)
+                : transform.rotation;
+
+            float blend = 1f - Mathf.Exp(-victoryBlendRate * showcaseDt);
+            Vector3 nextPos = Vector3.Lerp(transform.position, desiredPos, blend);
+            Quaternion nextRot = Quaternion.Slerp(transform.rotation, desiredRot, blend);
+            transform.SetPositionAndRotation(nextPos, nextRot);
+            return;
+        }
+
+        if (VictoryUI.IsAnyVictoryVisible)
         {
             // Kamera donar: konum/dönüş korunur, sadece imleç serbest kalır.
             PlayerInputState.ConsumeLook();

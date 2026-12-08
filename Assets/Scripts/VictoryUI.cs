@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -13,7 +14,7 @@ public class VictoryUI : MonoBehaviour
     public static bool IsAnyVictoryVisible => Instance != null && Instance.isVisible;
 
     [Header("Tema Renkleri")]
-    public Color overlayColor = new Color(0.04f, 0.05f, 0.08f, 0.82f);
+    public Color overlayColor = new Color(0.04f, 0.05f, 0.08f, 0.62f);
     public Color panelColor = new Color(0.12f, 0.14f, 0.22f, 0.98f);
     public Color goldColor = new Color(1f, 0.84f, 0.15f, 1f);
     public Color timerColor = new Color(0.2f, 0.95f, 0.5f, 1f);
@@ -25,13 +26,27 @@ public class VictoryUI : MonoBehaviour
 
     private GameObject canvasGO;
     private CanvasGroup canvasGroup;
+    private GameObject darkOverlayGO;
     private RectTransform cardTransform;
     private Text titleText;
     private Text subtitleText;
     private Text timerText;
     private Text recordText;
     private Text nextButtonText;
+    private Button standardNextButton;
     private GameObject finaleRibbonGO;
+
+    private RectTransform safeAreaTransform;
+    private GameObject finaleBarGO;
+    private RectTransform finaleBarTransform;
+    private Text finaleTitleText;
+    private Text finaleSummaryText;
+    private Button finaleNextButton;
+    private GameObject finaleShowButtonGO;
+    private Button finaleShowButton;
+    private bool currentIsGrandFinale;
+    private Rect lastSafeArea;
+    private Vector2Int lastScreenSize;
 
     private string cachedNextScene = "";
     private string cachedMenuScene = LevelCatalog.MainMenuSceneName;
@@ -75,6 +90,14 @@ public class VictoryUI : MonoBehaviour
         string activeSceneName = SceneManager.GetActiveScene().name;
         LevelCatalog.TryParseLevelNumber(activeSceneName, out int activeLevel);
         bool isGrandFinale = activeLevel == LevelCatalog.LevelCount;
+        currentIsGrandFinale = isGrandFinale;
+
+        ApplySafeArea();
+
+        if (darkOverlayGO != null) darkOverlayGO.SetActive(!isGrandFinale);
+        if (cardTransform != null) cardTransform.gameObject.SetActive(!isGrandFinale);
+        if (finaleBarGO != null) finaleBarGO.SetActive(isGrandFinale);
+        if (finaleShowButtonGO != null) finaleShowButtonGO.SetActive(false);
 
         if (finaleRibbonGO != null)
             finaleRibbonGO.SetActive(isGrandFinale);
@@ -168,7 +191,35 @@ public class VictoryUI : MonoBehaviour
             }
         }
 
+        if (isGrandFinale)
+        {
+            var hud = LevelHUD.Instance;
+            if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
+            int deaths = RespawnManager.Instance != null ? RespawnManager.Instance.DeathCount : (hud != null ? hud.DeathCount : 0);
+            string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
+            string sunPart = (hud != null && hud.TotalSuns > 0) ? $"Güneş: {hud.CollectedSuns}/{hud.TotalSuns}  •  " : "";
+            string recPart = isNewRecord ? "★ YENİ REKOR!" : (recordText != null ? recordText.text : "");
+            if (finaleTitleText != null)
+                finaleTitleText.text = "BÜYÜK ZAFER! NEWROZ PÎROZ BE!";
+            if (finaleSummaryText != null)
+                finaleSummaryText.text = $"{formattedTime}  •  {recPart}  •  {sunPart}{deathSummary}";
+        }
+
+        if (EventSystem.current != null)
+        {
+            Button focusTarget = isGrandFinale ? finaleNextButton : standardNextButton;
+            if (focusTarget != null)
+                EventSystem.current.SetSelectedGameObject(focusTarget.gameObject);
+        }
+
         StartCoroutine(AnimateEntrance());
+    }
+
+    void Update()
+    {
+        if (!isVisible || !currentIsGrandFinale) return;
+        if (Screen.safeArea != lastSafeArea || Screen.width != lastScreenSize.x || Screen.height != lastScreenSize.y)
+            ApplySafeArea();
     }
 
     private void BuildUI()
@@ -180,6 +231,7 @@ public class VictoryUI : MonoBehaviour
         canvasGroup = canvasGO.AddComponent<CanvasGroup>();
 
         var bg = RuntimeUIFactory.CreateRect("DarkOverlay", canvasGO.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        darkOverlayGO = bg.gameObject;
         RuntimeUIFactory.CreateImage(bg, overlayColor, false, true);
 
         cardTransform = RuntimeUIFactory.CreateRect("VictoryCard", canvasGO.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(760, 680), Vector2.zero);
@@ -221,10 +273,145 @@ public class VictoryUI : MonoBehaviour
         float btnSpacing = 80f;
 
         var nextBtnRT = CreateActionButton("NextButton", cardTransform, "SONRAKİ SEVİYE", new Vector2(0, btnStartY), nextButtonColor, OnNextLevelClicked);
+        standardNextButton = nextBtnRT.GetComponent<Button>();
         nextButtonText = nextBtnRT.GetComponentInChildren<Text>();
 
         CreateActionButton("RestartButton", cardTransform, "TEKRAR OYNA", new Vector2(0, btnStartY - btnSpacing), restartButtonColor, OnRestartClicked);
         CreateActionButton("MenuButton", cardTransform, "ANA MENÜ", new Vector2(0, btnStartY - btnSpacing * 2f), menuButtonColor, OnMainMenuClicked);
+
+        BuildFinaleBottomBar();
+    }
+
+    private void BuildFinaleBottomBar()
+    {
+        safeAreaTransform = RuntimeUIFactory.CreateRect("SafeArea", canvasGO.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        ApplySafeArea();
+
+        finaleBarTransform = RuntimeUIFactory.CreateRect(
+            "FinaleBottomBar",
+            safeAreaTransform,
+            new Vector2(0.03f, 0.02f),
+            new Vector2(0.97f, 0.02f),
+            new Vector2(0f, 178f),
+            Vector2.zero);
+        finaleBarTransform.pivot = new Vector2(0.5f, 0f);
+        finaleBarGO = finaleBarTransform.gameObject;
+        RuntimeUIFactory.CreateImage(finaleBarTransform, new Color(0.06f, 0.08f, 0.14f, 0.70f), true, true);
+
+        // İnce Kürdistan üç renkli üst şerit (Kırmızı-Beyaz-Yeşil)
+        var ribbonRT = RuntimeUIFactory.CreateRect("FinaleBarRibbon", finaleBarTransform,
+            new Vector2(0.02f, 1f), new Vector2(0.98f, 1f), new Vector2(0f, 6f), new Vector2(0f, -6f));
+        ribbonRT.pivot = new Vector2(0.5f, 1f);
+        Color[] bandColors = { new Color(0.88f, 0.14f, 0.18f, 1f), Color.white, new Color(0.14f, 0.68f, 0.28f, 1f) };
+        for (int b = 0; b < 3; b++)
+        {
+            var band = RuntimeUIFactory.CreateRect($"Band_{b}", ribbonRT,
+                new Vector2(0f, 1f - (b + 1) / 3f), new Vector2(1f, 1f - b / 3f), Vector2.zero, Vector2.zero);
+            RuntimeUIFactory.CreateImage(band, bandColors[b], false, false);
+        }
+
+        // Üst bilgi satırı: sol başlık, sağ süre/özet
+        var headerRow = RuntimeUIFactory.CreateRect("HeaderRow", finaleBarTransform,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(-48f, 52f), new Vector2(0f, -18f));
+        headerRow.pivot = new Vector2(0.5f, 1f);
+
+        var titleRT = RuntimeUIFactory.CreateRect("FinaleTitle", headerRow,
+            new Vector2(0f, 0f), new Vector2(0.46f, 1f), Vector2.zero, Vector2.zero);
+        finaleTitleText = RuntimeUIFactory.CreateText(titleRT, "BÜYÜK ZAFER! NEWROZ PÎROZ BE!", 28, goldColor, TextAnchor.MiddleLeft);
+
+        var summaryRT = RuntimeUIFactory.CreateRect("FinaleSummary", headerRow,
+            new Vector2(0.47f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+        finaleSummaryText = RuntimeUIFactory.CreateText(summaryRT, "", 21, new Color(0.90f, 0.94f, 0.98f, 1f), TextAnchor.MiddleRight);
+
+        // Alt buton satırı
+        var btnRow = RuntimeUIFactory.CreateRect("ButtonRow", finaleBarTransform,
+            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(-48f, 68f), new Vector2(0f, 18f));
+        btnRow.pivot = new Vector2(0.5f, 0f);
+        var layout = btnRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 14f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = true;
+
+        finaleNextButton = CreateRowButton("FinaleNextButton", btnRow, "BAŞA DÖN (SEVİYE 1)", nextButtonColor, OnNextLevelClicked, 22);
+        CreateRowButton("FinaleRestartButton", btnRow, "TEKRAR OYNA", restartButtonColor, OnRestartClicked, 22);
+        CreateRowButton("FinaleMenuButton", btnRow, "ANA MENÜ", menuButtonColor, OnMainMenuClicked, 22);
+        CreateRowButton("FinaleHideButton", btnRow, "PANELİ GİZLE", new Color(0.24f, 0.29f, 0.38f, 0.92f), OnHideFinaleBarClicked, 22);
+
+        // Panel gizlendiğinde sağ altta açılan küçük göster butonu
+        finaleShowButton = RuntimeUIFactory.CreateButton(
+            "FinaleShowButton",
+            safeAreaTransform,
+            "PANELİ GÖSTER",
+            new Vector2(1f, 0f),
+            new Vector2(236f, 54f),
+            new Vector2(-24f, 20f),
+            new Color(0.08f, 0.11f, 0.19f, 0.78f),
+            OnShowFinaleBarClicked,
+            20);
+        var showRT = finaleShowButton.GetComponent<RectTransform>();
+        showRT.pivot = new Vector2(1f, 0f);
+        showRT.anchoredPosition = new Vector2(-24f, 20f);
+        var showTxt = finaleShowButton.GetComponentInChildren<Text>();
+        if (showTxt != null) showTxt.color = goldColor;
+        finaleShowButtonGO = finaleShowButton.gameObject;
+
+        finaleBarGO.SetActive(false);
+        finaleShowButtonGO.SetActive(false);
+    }
+
+    private Button CreateRowButton(string name, Transform parent, string label, Color btnColor, UnityEngine.Events.UnityAction action, int fontSize)
+    {
+        Button btn = RuntimeUIFactory.CreateButton(
+            name, parent, label, new Vector2(0.5f, 0.5f), new Vector2(220f, 64f), Vector2.zero, btnColor,
+            () =>
+            {
+                if (buttonClickSound != null)
+                    AudioSource.PlayClipAtPoint(buttonClickSound, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+                action?.Invoke();
+            }, fontSize);
+        var le = btn.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = 56f;
+        le.preferredHeight = 64f;
+        le.flexibleWidth = 1f;
+        return btn;
+    }
+
+    private void OnHideFinaleBarClicked()
+    {
+        if (finaleBarGO != null) finaleBarGO.SetActive(false);
+        if (finaleShowButtonGO != null) finaleShowButtonGO.SetActive(true);
+        if (EventSystem.current != null && finaleShowButton != null)
+            EventSystem.current.SetSelectedGameObject(finaleShowButton.gameObject);
+    }
+
+    private void OnShowFinaleBarClicked()
+    {
+        if (finaleBarGO != null) finaleBarGO.SetActive(true);
+        if (finaleShowButtonGO != null) finaleShowButtonGO.SetActive(false);
+        if (EventSystem.current != null && finaleNextButton != null)
+            EventSystem.current.SetSelectedGameObject(finaleNextButton.gameObject);
+    }
+
+    private void ApplySafeArea()
+    {
+        if (safeAreaTransform == null || Screen.width <= 0 || Screen.height <= 0) return;
+        Rect sa = Screen.safeArea;
+        lastSafeArea = sa;
+        lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+
+        Vector2 anchorMin = sa.position;
+        Vector2 anchorMax = sa.position + sa.size;
+        anchorMin.x /= Screen.width;
+        anchorMin.y /= Screen.height;
+        anchorMax.x /= Screen.width;
+        anchorMax.y /= Screen.height;
+        safeAreaTransform.anchorMin = anchorMin;
+        safeAreaTransform.anchorMax = anchorMax;
+        safeAreaTransform.offsetMin = Vector2.zero;
+        safeAreaTransform.offsetMax = Vector2.zero;
     }
 
     private RectTransform CreateActionButton(string name, Transform parent, string label, Vector2 pos, Color btnColor, UnityEngine.Events.UnityAction action)
@@ -307,7 +494,10 @@ public class VictoryUI : MonoBehaviour
     private IEnumerator AnimateEntrance()
     {
         canvasGroup.alpha = 0f;
-        cardTransform.localScale = Vector3.one * 0.75f;
+        if (!currentIsGrandFinale && cardTransform != null)
+            cardTransform.localScale = Vector3.one * 0.75f;
+        if (currentIsGrandFinale && finaleBarTransform != null)
+            finaleBarTransform.anchoredPosition = new Vector2(0f, -60f);
 
         float duration = 0.35f;
         float elapsed = 0f;
@@ -319,12 +509,28 @@ public class VictoryUI : MonoBehaviour
             float ease = 1f - Mathf.Pow(1f - t, 3f);
 
             canvasGroup.alpha = ease;
-            cardTransform.localScale = Vector3.LerpUnclamped(Vector3.one * 0.75f, Vector3.one, ease);
+            if (currentIsGrandFinale)
+            {
+                if (finaleBarTransform != null)
+                    finaleBarTransform.anchoredPosition = Vector2.LerpUnclamped(new Vector2(0f, -60f), Vector2.zero, ease);
+            }
+            else if (cardTransform != null)
+            {
+                cardTransform.localScale = Vector3.LerpUnclamped(Vector3.one * 0.75f, Vector3.one, ease);
+            }
 
             yield return null;
         }
 
         canvasGroup.alpha = 1f;
-        cardTransform.localScale = Vector3.one;
+        if (currentIsGrandFinale)
+        {
+            if (finaleBarTransform != null)
+                finaleBarTransform.anchoredPosition = Vector2.zero;
+        }
+        else if (cardTransform != null)
+        {
+            cardTransform.localScale = Vector3.one;
+        }
     }
 }
