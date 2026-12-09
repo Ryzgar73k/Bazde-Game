@@ -15,8 +15,8 @@ public class MobileControlsUI : MonoBehaviour
 
     private const string LeftJoystickSpritePath = "UI/Mobile/left-joystick";
     private const string SunHandleSpritePath = "UI/Mobile/sun";
-    private const string BigJumpSpritePath = "UI/Mobile/big-jump";
-    private const string SmallJumpSpritePath = "UI/Mobile/jump";
+    private const string BigJumpSpritePath = "UI/Mobile/high-jump";
+    private const string SmallJumpSpritePath = "UI/Mobile/jump2";
 
     void Awake()
     {
@@ -71,6 +71,8 @@ public class MobileControlsUI : MonoBehaviour
         bigJumpHb.pressScale = 0.92f;
         bigJumpHb.onDown = () =>
         {
+            PlayerInputState.LastJumpFromTouch = true;
+            PlayerInputState.LastJumpWasSmall = false;
             PlayerInputState.TouchJumpPressed = true;
             PlayerInputState.TouchJumpHeld = true;
         };
@@ -83,6 +85,8 @@ public class MobileControlsUI : MonoBehaviour
         smallJumpHb.pressScale = 0.90f;
         smallJumpHb.onDown = () =>
         {
+            PlayerInputState.LastJumpFromTouch = true;
+            PlayerInputState.LastJumpWasSmall = true;
             PlayerInputState.TouchJumpPressed = true;
             PlayerInputState.TouchJumpHeld = false;
         };

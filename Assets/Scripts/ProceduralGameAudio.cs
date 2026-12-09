@@ -21,6 +21,16 @@ public static class ProceduralGameAudio
     private static AudioClip landThudClip;
 
     private static AudioClip cachedFallAudio;
+    private static AudioClip cachedTrampolineJumpAudio;
+    private static AudioClip cachedCheckpointAudio;
+    private static AudioClip cachedCertainFallAudio;
+    private static AudioClip cachedCoinAudio;
+    private static AudioClip cachedStarterAudio;
+    private static AudioClip cachedLevel12FinalAudio;
+    private static AudioClip cachedBigJumpAudio;
+    private static AudioClip cachedHighJumpAudio;
+    private static AudioClip cachedTrapDeathAudio;
+    private static bool sceneHookRegistered;
 
     public static AudioClip DefaultFallAudio
     {
@@ -32,6 +42,58 @@ public static class ProceduralGameAudio
             }
             return cachedFallAudio != null ? cachedFallAudio : FallWhooshClip;
         }
+    }
+
+    public static AudioClip TrampolineJumpAudio => cachedTrampolineJumpAudio ??= Resources.Load<AudioClip>("Audio/jump");
+    public static AudioClip CheckpointAudio => cachedCheckpointAudio ??= Resources.Load<AudioClip>("Audio/checkp");
+    public static AudioClip CertainFallAudio => cachedCertainFallAudio ??= Resources.Load<AudioClip>("Audio/idare");
+    public static AudioClip CoinAudio => cachedCoinAudio ??= Resources.Load<AudioClip>("Audio/coin");
+    public static AudioClip StarterAudio => cachedStarterAudio ??= Resources.Load<AudioClip>("Audio/starter");
+    public static AudioClip Level12FinalAudio => cachedLevel12FinalAudio ??= Resources.Load<AudioClip>("Audio/level12final");
+    public static AudioClip NormalJumpAudio => cachedBigJumpAudio ??= Resources.Load<AudioClip>("Audio/big-jump");
+    public static AudioClip HighJumpAudio => cachedHighJumpAudio ??= Resources.Load<AudioClip>("Audio/hii");
+    public static AudioClip TrapDeathAudio => cachedTrapDeathAudio ??= Resources.Load<AudioClip>("Audio/cartoon-hammer");
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void PreloadAudioClips()
+    {
+        EnsureSource();
+        WarmClip(JumpWhooshClip);
+        WarmClip(DefaultFallAudio);
+        WarmClip(TrampolineJumpAudio);
+        WarmClip(CheckpointAudio);
+        WarmClip(CertainFallAudio);
+        WarmClip(CoinAudio);
+        WarmClip(StarterAudio);
+        WarmClip(Level12FinalAudio);
+        WarmClip(NormalJumpAudio);
+        WarmClip(HighJumpAudio);
+        WarmClip(TrapDeathAudio);
+
+        if (!sceneHookRegistered)
+        {
+            sceneHookRegistered = true;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        TryPlayStarterForScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
+
+    private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        TryPlayStarterForScene(scene.name);
+    }
+
+    private static void TryPlayStarterForScene(string sceneName)
+    {
+        if (string.Equals(sceneName, "Level1", System.StringComparison.OrdinalIgnoreCase))
+            Play(null, StarterAudio, 0.5f, 0f);
+    }
+
+    private static void WarmClip(AudioClip clip)
+    {
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+            clip.LoadAudioData();
     }
 
     public static AudioClip FallWhooshClip => fallWhooshClip ??= BuildFallWhooshClip();

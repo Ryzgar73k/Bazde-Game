@@ -20,6 +20,9 @@ public class TrampolinePad : MonoBehaviour
     [Tooltip("Üzerinde oyuncuyu algılama mesafesi (metre)")]
     public float detectionPadding = 0.28f;
 
+    [Tooltip("Fırlatma sesi (boşsa Resources/Audio/jump.mp3 çalar)")]
+    public AudioClip bounceSound;
+
     public const int LatestConfigVersion = 3;
 
     [HideInInspector] public int configVersion = 0;
@@ -99,6 +102,7 @@ public class TrampolinePad : MonoBehaviour
             timer += Time.deltaTime;
             if (timer >= bounceInterval)
             {
+                ProceduralGameAudio.Play(bounceSound, ProceduralGameAudio.TrampolineJumpAudio, 0.95f, 0.04f);
                 cachedPlayer.Bounce(bounceHeight);
                 TriggerSquashStretch();
                 timer = 0f;

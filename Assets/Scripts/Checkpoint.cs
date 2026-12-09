@@ -117,8 +117,8 @@ public class Checkpoint : MonoBehaviour
         if (activeVFX != null)
             activeVFX.SetActive(true);
 
-        if (activateSound != null)
-            AudioSource.PlayClipAtPoint(activateSound, transform.position, soundVolume);
+        if (activateSound != null || ProceduralGameAudio.CheckpointAudio != null)
+            ProceduralGameAudio.Play(activateSound, ProceduralGameAudio.CheckpointAudio, soundVolume, 0.03f);
 
         if (RespawnManager.Instance != null)
             RespawnManager.Instance.SetActiveCheckpoint(this);

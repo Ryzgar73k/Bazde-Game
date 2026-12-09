@@ -16,6 +16,7 @@ public class MobileUISpriteImporter : AssetPostprocessor
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.alphaIsTransparency = true;
         importer.mipmapEnabled = false;
-        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.maxTextureSize = 512;
+        importer.textureCompression = TextureImporterCompression.CompressedHQ;
     }
 }

@@ -81,6 +81,8 @@ public class PlayerController : MonoBehaviour
     float coyoteCounter;
     float jumpBufferCounter;
     float airborneTimer;
+    float expectedAirDuration = 0.25f;
+    bool certainFallNotified;
     bool effectiveGrounded;
     bool isJumpOrFallAirborne;
     bool canCutJump;
@@ -287,6 +289,8 @@ public class PlayerController : MonoBehaviour
         coyoteCounter = 0f;
         jumpBufferCounter = 0f;
         airborneTimer = 0f;
+        expectedAirDuration = 0.25f;
+        certainFallNotified = false;
         knockbackTimer = 0f;
         isMantling = false;
         isMantleHandIKActive = false;
@@ -715,6 +719,8 @@ public class PlayerController : MonoBehaviour
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
             airborneTimer = 0.08f;
+            expectedAirDuration = ComputeExpectedJumpDuration(jumpHeight);
+            certainFallNotified = false;
             effectiveGrounded = false;
             isJumpOrFallAirborne = true;
             isSlippingOffEdge = false;
@@ -862,6 +868,19 @@ public class PlayerController : MonoBehaviour
             isJumpOrFallAirborne = true;
         }
 
+        // Kesin suya düşüş algılama: normal atlama süresini +0.1 sn aştıysa ve altında zemin yoksa idare.mp3 + düşme efekti
+        if (!effectiveGrounded && !isMantling && !certainFallNotified
+            && verticalVelocity < -1.5f
+            && airborneTimer >= expectedAirDuration + 0.10f
+            && !HasWalkableGroundBelow(2.2f))
+        {
+            certainFallNotified = true;
+            if (DeathFeedbackController.Instance != null)
+                DeathFeedbackController.Instance.NotifyCertainWaterFall(transform.position);
+            else
+                ProceduralGameAudio.Play(null, ProceduralGameAudio.CertainFallAudio, 0.95f, 0.02f);
+        }
+
         // Hareket/iniş geri bildirim olayını Animator varlığından bağımsız takip et
         bool feedbackGrounded = !isJumpOrFallAirborne && verticalVelocity <= 0.1f;
         if (!feedbackGrounded)
@@ -996,6 +1015,8 @@ public class PlayerController : MonoBehaviour
             isSlippingOffEdge = false;
             edgeSlipDir = Vector3.zero;
             airborneTimer = 0f;
+            expectedAirDuration = 0.25f;
+            certainFallNotified = false;
             if (!jumpedThisFrame && verticalVelocity <= 1.5f)
             {
                 isJumpOrFallAirborne = false;
@@ -1366,6 +1387,15 @@ public class PlayerController : MonoBehaviour
     /// <summary>
     /// Trambolin veya fırlatıcı yüzeylerin oyuncuyu havaya fırlatması için kullanılır.
     /// </summary>
+    float ComputeExpectedJumpDuration(float targetHeight)
+    {
+        float absG = Mathf.Max(1f, Mathf.Abs(gravity));
+        float h = Mathf.Max(0.2f, targetHeight);
+        float tUp = Mathf.Sqrt(2f * h / absG);
+        float tDown = Mathf.Sqrt(2f * h / (absG * Mathf.Max(1f, fallGravityMultiplier)));
+        return tUp + tDown;
+    }
+
     public void Bounce(float bounceHeight, float maxHorizSpeedOverride = -1f)
     {
         isMantling = false;
@@ -1384,6 +1414,8 @@ public class PlayerController : MonoBehaviour
         coyoteCounter = 0f;
         jumpBufferCounter = 0f;
         airborneTimer = 0.2f;
+        expectedAirDuration = ComputeExpectedJumpDuration(bounceHeight);
+        certainFallNotified = false;
         effectiveGrounded = false;
         isJumpOrFallAirborne = true;
         isSlippingOffEdge = false;

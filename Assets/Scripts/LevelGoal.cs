@@ -144,6 +144,8 @@ public class LevelGoal : MonoBehaviour
 
         if (victorySound != null)
             AudioSource.PlayClipAtPoint(victorySound, transform.position, victorySoundVolume);
+        else if (string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "Level12", System.StringComparison.OrdinalIgnoreCase))
+            ProceduralGameAudio.Play(null, ProceduralGameAudio.Level12FinalAudio, 0.95f, 0f);
 
         if (victoryVFX != null)
         {

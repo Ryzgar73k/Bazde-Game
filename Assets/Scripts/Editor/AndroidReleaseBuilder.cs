@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -41,6 +42,8 @@ public static class AndroidReleaseBuilder
         EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.development = false;
+        PlayerSettings.stripEngineCode = true;
+        PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium);
 
         var opts = new BuildPlayerOptions
         {
@@ -48,7 +51,7 @@ public static class AndroidReleaseBuilder
             locationPathName = output,
             target = BuildTarget.Android,
             targetGroup = BuildTargetGroup.Android,
-            options = BuildOptions.None
+            options = BuildOptions.CompressWithLz4HC
         };
 
         BuildReport report = BuildPipeline.BuildPlayer(opts);

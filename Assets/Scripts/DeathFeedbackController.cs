@@ -97,6 +97,64 @@ public class DeathFeedbackController : MonoBehaviour
             ProceduralGameAudio.Play(fallWhooshClip, null, 0.72f, 0.05f);
     }
 
+    /// <summary>
+    /// Karakter normal zıplama süresini +0.5 sn aşıp boşluğa düşmeye başladığında çağrılır:
+    /// idare.mp3 çalar, etrafında yukarı savrulan rüzgâr çizgileri ve hafif ekran efekti üretir.
+    /// </summary>
+    public void NotifyCertainWaterFall(Vector3 playerPos)
+    {
+        EnsureOverlayUI();
+        ProceduralGameAudio.Play(fallWhooshClip, ProceduralGameAudio.CertainFallAudio, 0.95f, 0.02f);
+
+        var cam = ResolveMainCameraController();
+        if (cam != null)
+            cam.AddTrauma(0.24f);
+
+        PulseVignette(new Color(0.18f, 0.45f, 0.85f, 1f), 0.30f, 0.55f);
+        SpawnFallingWindEffect(playerPos);
+    }
+
+    private void SpawnFallingWindEffect(Vector3 pos)
+    {
+        var go = new GameObject("CertainFallWindVFX");
+        go.transform.position = pos + Vector3.up * 0.6f;
+
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = ps.main;
+        main.duration = 0.75f;
+        main.loop = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.30f, 0.55f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(6.5f, 11.5f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.22f);
+        main.maxParticles = 32;
+        main.stopAction = ParticleSystemStopAction.Destroy;
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.88f, 0.95f, 1.0f, 0.75f),
+            new Color(0.55f, 0.80f, 1.0f, 0.55f));
+
+        var em = ps.emission;
+        em.rateOverTime = 0f;
+        em.SetBursts(new[] { new ParticleSystem.Burst(0f, 24) });
+
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 12f;
+        shape.radius = 0.55f;
+        shape.rotation = new Vector3(-90f, 0f, 0f);
+
+        var rend = ps.GetComponent<ParticleSystemRenderer>();
+        rend.renderMode = ParticleSystemRenderMode.Stretch;
+        rend.lengthScale = 3.2f;
+        var mat = Resources.Load<Material>("Prefabs/WaterSplashParticle");
+        if (mat != null) rend.sharedMaterial = mat;
+        rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        rend.receiveShadows = false;
+
+        ps.Play();
+    }
+
     public void PlayNonLethalHitFeedback(Vector3 hitPos)
     {
         TriggerHitStop(knockbackHitStopDuration, knockbackHitStopScale);
@@ -272,7 +330,8 @@ public class DeathFeedbackController : MonoBehaviour
         }
         else
         {
-            ProceduralGameAudio.Play(trapImpactClip, ProceduralGameAudio.TrapImpactClip, 0.95f, 0.06f);
+            AudioClip hazardClip = trapImpactClip != null ? trapImpactClip : ProceduralGameAudio.TrapDeathAudio;
+            ProceduralGameAudio.Play(hazardClip, ProceduralGameAudio.TrapImpactClip, 0.95f, 0.04f);
         }
     }
 

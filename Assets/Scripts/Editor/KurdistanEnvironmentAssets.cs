@@ -1512,7 +1512,7 @@ public static class KurdistanEnvironmentAssets
 
     static Mesh BuildWavySeaMesh()
     {
-        const int seg = 96;
+        const int seg = 48;
         const int cols = seg + 1;
         const float halfExtent = 550f;
 

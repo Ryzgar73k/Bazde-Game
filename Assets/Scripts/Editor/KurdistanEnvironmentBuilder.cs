@@ -723,8 +723,8 @@ public static class KurdistanEnvironmentBuilder
             CreateStaticMeshObject(
                 $"FirTree_{i + 1}",
                 natureGroup,
-                new Vector3(x, y, z),
-                Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f),
+                new Vector3(x, y - 0.6f, z),
+                Quaternion.Euler(-90f, (float)rng.NextDouble() * 360f, 0f),
                 Vector3.one * s,
                 chosen,
                 firMats);

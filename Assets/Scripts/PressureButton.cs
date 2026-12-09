@@ -59,6 +59,8 @@ public class PressureButton : MonoBehaviour
             if (target != null) target.Activate();
         }
 
+        ProceduralGameAudio.Play(null, ProceduralGameAudio.CheckpointAudio, 0.90f, 0.03f);
+
         if (LevelHUD.Instance != null && !string.IsNullOrEmpty(toastMessage))
             LevelHUD.Instance.ShowToast(toastMessage);
     }

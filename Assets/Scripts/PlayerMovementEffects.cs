@@ -12,7 +12,7 @@ public class PlayerMovementEffects : MonoBehaviour
     [Range(0f, 1f)] public float footstepVolume = 0.15f;
 
     [Header("Zıplama ve İniş Efektleri")]
-    [Range(0f, 1f)] public float jumpVolume = 0.24f;
+    [Range(0f, 1f)] public float jumpVolume = 0.55f;
     [Range(0f, 1f)] public float trampolineVolume = 0.32f;
     [Range(0f, 1f)] public float landMinVolume = 0.22f;
     [Range(0f, 1f)] public float landMaxVolume = 0.32f;
@@ -120,7 +120,28 @@ public class PlayerMovementEffects : MonoBehaviour
         EnsureParticleSystems();
         Vector3 footPos = player != null ? player.GetWorldFootPosition() : transform.position;
         EmitDustRing(footPos + Vector3.up * 0.04f, Random.Range(6, 9), 0.90f, 1.60f, 0.35f, 0.70f, 0.14f, 0.22f, 0.28f, 0.42f);
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.JumpWhooshClip, jumpVolume, 0.08f);
+
+        if (PlayerInputState.LastJumpFromTouch)
+        {
+            AudioClip jumpClip = PlayerInputState.LastJumpWasSmall
+                ? ProceduralGameAudio.NormalJumpAudio
+                : ProceduralGameAudio.HighJumpAudio;
+            ProceduralGameAudio.Play(jumpClip, ProceduralGameAudio.JumpWhooshClip, jumpVolume, 0.06f);
+        }
+        else
+        {
+            StartCoroutine(PlayKeyboardJumpSoundRoutine());
+        }
+    }
+
+    private System.Collections.IEnumerator PlayKeyboardJumpSoundRoutine()
+    {
+        // Space kısa basıldıysa big-jump.mp3, uzun basılı tutulduysa (0.11 sn+) hii.wav çalar
+        yield return new WaitForSeconds(0.11f);
+        AudioClip jumpClip = PlayerInputState.JumpHeld
+            ? ProceduralGameAudio.HighJumpAudio
+            : ProceduralGameAudio.NormalJumpAudio;
+        ProceduralGameAudio.Play(jumpClip, ProceduralGameAudio.JumpWhooshClip, jumpVolume, 0.06f);
     }
 
     private void HandleTrampolineLaunched(Vector3 _, float __)

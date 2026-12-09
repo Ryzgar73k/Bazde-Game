@@ -13,6 +13,8 @@ public static class PlayerInputState
     public static bool TouchRun;          // koşma butonu basılı mı (toggle değil, basılı tutma)
     public static bool TouchJumpPressed;  // bu karede zıplama basıldı
     public static bool TouchJumpHeld;     // zıplama butonu basılı tutuluyor mu
+    public static bool LastJumpWasSmall;  // son zıplama küçük yıldız-toplama butonundan mı geldi?
+    public static bool LastJumpFromTouch; // son zıplama dokunmatik butondan mı geldi?
 
     // Pause / Victory gibi durumlarda tüm oyun girdilerini tek noktadan keser.
     public static bool InputBlocked;
@@ -102,9 +104,10 @@ public static class PlayerInputState
             if (InputBlocked) return false;
             if (TouchJumpPressed) return true;
             var kb = Keyboard.current;
-            if (kb != null && kb.spaceKey.wasPressedThisFrame) return true;
+            if (kb != null && kb.spaceKey.wasPressedThisFrame) { LastJumpWasSmall = false; LastJumpFromTouch = false; return true; }
             var gp = Gamepad.current;
-            return gp != null && gp.buttonSouth.wasPressedThisFrame;
+            if (gp != null && gp.buttonSouth.wasPressedThisFrame) { LastJumpWasSmall = false; LastJumpFromTouch = false; return true; }
+            return false;
         }
     }
 
@@ -129,6 +132,7 @@ public static class PlayerInputState
         TouchRun = false;
         TouchJumpPressed = false;
         TouchJumpHeld = false;
+        LastJumpWasSmall = false;
     }
 
     /// <summary>Kare sonunda tek seferlik girdileri temizler.</summary>
