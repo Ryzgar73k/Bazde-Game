@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -24,6 +24,9 @@ public class PlayerController : MonoBehaviour
 
     [Header("Zıplama")]
     public float jumpHeight = 1.70f;
+    [Tooltip("Küçük (yıldız) butonla yapılan kısa zıplamanın, tam zıplamaya oranı")]
+    [Range(0.2f, 1f)]
+    public float shortJumpHeightRatio = 0.5f;
     [Tooltip("Zıplarken ileri hareket halindeysen eklenecek ekstra hız (0 = ekstra boost yok)")]
     public float jumpForwardBoost = 0f;
     public float gravity = -26f;
@@ -700,8 +703,9 @@ public class PlayerController : MonoBehaviour
         if (jumpBufferCounter > 0f && coyoteCounter > 0f)
         {
             jumpedThisFrame = true;
-            canCutJump = true;
-            verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            canCutJump = false; // basılı tutma süresi artık zıplama yüksekliğini etkilemez
+            float thisJumpHeight = (PlayerInputState.LastJumpFromTouch && PlayerInputState.LastJumpWasSmall) ? jumpHeight * shortJumpHeightRatio : jumpHeight;
+            verticalVelocity = Mathf.Sqrt(thisJumpHeight * -2f * gravity);
 
             if (hasMoveInput)
             {
@@ -719,7 +723,7 @@ public class PlayerController : MonoBehaviour
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
             airborneTimer = 0.08f;
-            expectedAirDuration = ComputeExpectedJumpDuration(jumpHeight);
+            expectedAirDuration = ComputeExpectedJumpDuration(thisJumpHeight);
             certainFallNotified = false;
             effectiveGrounded = false;
             isJumpOrFallAirborne = true;

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -44,6 +44,18 @@ public class RespawnManager : MonoBehaviour
     public bool IsRespawning => isRespawning;
     public int DeathCount { get; private set; }
 
+    [Header("Can Sistemi")]
+    [Tooltip("Her bölümün başında verilen can sayısı")]
+    public int maxLives = 5;
+
+    [Tooltip("Reklam izleyince verilen can sayısı")]
+    public int continueRewardLives = 2;
+
+    public int Lives { get; private set; }
+    public bool IsGameOver { get; private set; }
+    public event System.Action<int, int> OnLivesChanged; // (mevcut, maksimum)
+    public event System.Action OnGameOver;
+
     public event System.Action<Checkpoint> OnCheckpointChanged;
     public event System.Action<PlayerController, DeathCause, Vector3> OnPlayerDied;
     public event System.Action<PlayerController> OnPlayerRespawned;
@@ -62,6 +74,8 @@ public class RespawnManager : MonoBehaviour
             return;
         }
         Instance = this;
+        Lives = Mathf.Max(1, maxLives);
+        if (GetComponent<LivesUI>() == null) gameObject.AddComponent<LivesUI>();
 
         feedbackController = GetComponent<DeathFeedbackController>();
         if (feedbackController == null)
@@ -153,6 +167,8 @@ public class RespawnManager : MonoBehaviour
             return;
 
         DeathCount++;
+        Lives = Mathf.Max(0, Lives - 1);
+        OnLivesChanged?.Invoke(Lives, maxLives);
         Vector3 deathPos = target.transform.position;
         isRespawning = true;
         target.canControl = false;
@@ -172,9 +188,7 @@ public class RespawnManager : MonoBehaviour
         else
         {
             ExecuteRespawn(target);
-            target.canControl = !VictoryUI.IsAnyVictoryVisible;
-            hasPlayedFallWhoosh = false;
-            isRespawning = false;
+            FinishRespawn(target);
         }
     }
 
@@ -196,10 +210,7 @@ public class RespawnManager : MonoBehaviour
             overrideDeathVFX,
             () => ExecuteRespawn(target));
 
-        if (target != null)
-            target.canControl = !VictoryUI.IsAnyVictoryVisible;
-        hasPlayedFallWhoosh = false;
-        isRespawning = false;
+        FinishRespawn(target);
     }
 
     private IEnumerator RespawnRoutine(PlayerController target)
@@ -207,12 +218,50 @@ public class RespawnManager : MonoBehaviour
         isRespawning = true;
         yield return new WaitForSecondsRealtime(respawnDelay);
         ExecuteRespawn(target);
+        FinishRespawn(target);
+    }
+
+    private void FinishRespawn(PlayerController target)
+    {
+        hasPlayedFallWhoosh = false;
+
+        if (Lives <= 0 && !VictoryUI.IsAnyVictoryVisible)
+        {
+            // Canlar bitti: oyuncu son checkpoint'te donuk bekler, isRespawning true kalır (yeni ölüm tetiklenmez).
+            IsGameOver = true;
+            if (target != null) target.canControl = false;
+            OnGameOver?.Invoke();
+            return;
+        }
+
         if (target != null)
             target.canControl = !VictoryUI.IsAnyVictoryVisible;
-        hasPlayedFallWhoosh = false;
         isRespawning = false;
     }
 
+    /// <summary>Reklam ödülü sonrası: can ekler ve son checkpoint'ten devam ettirir.</summary>
+    public void ContinueAfterReward()
+    {
+        if (!IsGameOver) return;
+        Lives = Mathf.Max(1, continueRewardLives);
+        IsGameOver = false;
+        OnLivesChanged?.Invoke(Lives, maxLives);
+
+        if (player == null) player = Object.FindAnyObjectByType<PlayerController>();
+        if (player != null)
+        {
+            ExecuteRespawn(player); // garanti: son checkpoint'e yerleştir
+            player.canControl = !VictoryUI.IsAnyVictoryVisible;
+        }
+        isRespawning = false;
+    }
+
+    /// <summary>Bölümü baştan başlatır (canlar ve checkpoint sıfırlanır).</summary>
+    public void RestartLevel()
+    {
+        Time.timeScale = 1f;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
     private void ExecuteRespawn(PlayerController target)
     {
         Vector3 targetPos;
