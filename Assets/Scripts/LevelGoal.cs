@@ -80,6 +80,11 @@ public class LevelGoal : MonoBehaviour
         bool isGrandFinale = LevelCatalog.TryParseLevelNumber(gameObject.scene.name, out int activeLevel)
             && activeLevel == LevelCatalog.LevelCount;
 
+        // Mevcut süre sistemi (LevelElapsedTime) burada durdu; aynı gerçek süreyi
+        // PlayFab liderlik tablosuna gönder. Yeni bir kronometre kullanılmaz.
+        if (activeLevel >= 1)
+            LeaderboardService.SubmitLevelTime(activeLevel, LevelElapsedTime);
+
         var victoryFlags = Object.FindObjectsByType<HoistableFlag>();
         Transform summitFlagTransform = null;
         float closestDistSq = float.MaxValue;
