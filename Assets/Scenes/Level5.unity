@@ -3370,6 +3370,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3324889312843907426, guid: da944059581de904383fe1f6dcb39551, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 3331698592316995550, guid: da944059581de904383fe1f6dcb39551, type: 3}
       propertyPath: cameraTransform
       value: 
@@ -9538,6 +9542,62 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.200001, y: 1.0000015, z: 8}
   m_Center: {x: 0, y: 0.50000006, z: -0.00000047683716}
+--- !u!1 &1049662522
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1049662524}
+  - component: {fileID: 1049662523}
+  m_Layer: 0
+  m_Name: LevelCameraRoute
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1049662523
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049662522}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbe7fd59e8eb59049b90193d22f04a3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelCameraRoute
+  waypoints:
+  - {x: 0, y: 1.05, z: -1.5}
+  - {x: 0, y: 5.2, z: 43.2}
+  - {x: 39.5, y: 10.2, z: 66.8}
+  - {x: 1.5, y: 20.2, z: 82.6}
+  - {x: 51.6, y: 22.2, z: 82.6}
+  - {x: 34, y: 31.7, z: 110.3}
+  recordRuntimePath: 1
+  recordMinDistance: 1.5
+  maxRecordedPoints: 256
+  tangentWindow: 6
+  maxRouteDistance: 18
+--- !u!4 &1049662524
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049662522}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1053616688
 GameObject:
   m_ObjectHideFlags: 0
@@ -19693,3 +19753,4 @@ SceneRoots:
   - {fileID: 1193786528}
   - {fileID: 1302083346}
   - {fileID: 1073164000}
+  - {fileID: 1049662524}

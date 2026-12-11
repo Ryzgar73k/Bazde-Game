@@ -220,6 +220,12 @@ MonoBehaviour:
   maxShakeRoll: 5.5
   enableFallWatch: 1
   fallWatchMarginAboveThreshold: 4
+  autoFollowRoute: 1
+  routeAlignSpeed: 2.2
+  manualOverrideHold: 2
+  routeMinMoveSpeed: 0.8
+  route: {fileID: 0}
+  visibilityMode: 1
 --- !u!81 &16340525
 AudioListener:
   m_ObjectHideFlags: 0
@@ -12006,6 +12012,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3324889312843907426, guid: da944059581de904383fe1f6dcb39551, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 3331698592316995550, guid: da944059581de904383fe1f6dcb39551, type: 3}
       propertyPath: gravity
       value: -11.5
@@ -14326,6 +14336,62 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1422293157}
   m_Mesh: {fileID: 4300000, guid: 26fb55e8ae34728499f6f45cd0527c73, type: 3}
+--- !u!1 &1442533823
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1442533825}
+  - component: {fileID: 1442533824}
+  m_Layer: 0
+  m_Name: LevelCameraRoute
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1442533824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1442533823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbe7fd59e8eb59049b90193d22f04a3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelCameraRoute
+  waypoints:
+  - {x: 0, y: 1.05, z: -1.5}
+  - {x: 0, y: 7.2, z: 47.4}
+  - {x: -52, y: 12.4, z: 47.4}
+  - {x: -52, y: 25, z: 108.8}
+  - {x: 14.8, y: 30.4, z: 108.8}
+  - {x: 14.8, y: 37.9, z: 179.5}
+  recordRuntimePath: 1
+  recordMinDistance: 1.5
+  maxRecordedPoints: 256
+  tangentWindow: 6
+  maxRouteDistance: 18
+--- !u!4 &1442533825
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1442533823}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1444097486
 GameObject:
   m_ObjectHideFlags: 0
@@ -20687,3 +20753,4 @@ SceneRoots:
   - {fileID: 792633541}
   - {fileID: 66121774}
   - {fileID: 66034448}
+  - {fileID: 1442533825}

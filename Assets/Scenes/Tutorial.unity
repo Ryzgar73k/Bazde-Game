@@ -2033,6 +2033,59 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 294390704561489683, guid: fff4fb8aaec301d4189760525a3dea48, type: 3}
   m_PrefabInstance: {fileID: 339446904}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &366736121
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 366736123}
+  - component: {fileID: 366736122}
+  m_Layer: 0
+  m_Name: LevelCameraRoute
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &366736122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 366736121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbe7fd59e8eb59049b90193d22f04a3b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelCameraRoute
+  waypoints:
+  - {x: 0, y: 1.05, z: -1.5}
+  - {x: 0, y: 2.4, z: 34.6}
+  - {x: 10.1, y: 3.9, z: 71}
+  recordRuntimePath: 1
+  recordMinDistance: 1.5
+  maxRecordedPoints: 256
+  tangentWindow: 6
+  maxRouteDistance: 18
+--- !u!4 &366736123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 366736121}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &390123499
 GameObject:
   m_ObjectHideFlags: 0
@@ -3309,6 +3362,10 @@ PrefabInstance:
     - target: {fileID: 2984900696537443840, guid: da944059581de904383fe1f6dcb39551, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3324889312843907426, guid: da944059581de904383fe1f6dcb39551, type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3331698592316995550, guid: da944059581de904383fe1f6dcb39551, type: 3}
       propertyPath: cameraTransform
@@ -8292,6 +8349,7 @@ MonoBehaviour:
   moveSpeed: 5
   holdDuration: 10
   lowerSpeed: 5
+  vanishDuration: 0
 --- !u!65 &1458400296
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -8855,6 +8913,7 @@ MonoBehaviour:
   moveSpeed: 5
   holdDuration: 10
   lowerSpeed: 5
+  vanishDuration: 0
 --- !u!65 &1495985150
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12905,3 +12964,4 @@ SceneRoots:
   - {fileID: 1742659850}
   - {fileID: 2008380684}
   - {fileID: 2028810084}
+  - {fileID: 366736123}

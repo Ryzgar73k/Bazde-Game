@@ -19,6 +19,15 @@ public enum JoystickControlMode
     Dynamic = 1
 }
 
+/// <summary>Kamera takip düzeni.</summary>
+public enum CameraFollowMode
+{
+    /// <summary>Kamera, bölüm rotasına yumuşakça hizalanır (varsayılan).</summary>
+    AutoFollow = 0,
+    /// <summary>Kamera yalnızca oyuncunun bakış girdisiyle döner.</summary>
+    Manual = 1
+}
+
 /// <summary>
 /// PlayerPrefs tabanlı kontrol düzeni ayarları (zıplama modu, joystick modu).
 /// Değişiklik anında <see cref="Changed"/> olayı ile UI'ları uyarır.
@@ -27,10 +36,12 @@ public static class ControlSettings
 {
     private const string KeyJumpMode = "Bazde_JumpMode";
     private const string KeyJoystickMode = "Bazde_JoystickMode";
+    private const string KeyCameraMode = "Bazde_CameraFollowMode";
 
     private static bool loaded;
     private static JumpControlMode jumpMode = JumpControlMode.DualButtons;
     private static JoystickControlMode joystickMode = JoystickControlMode.Fixed;
+    private static CameraFollowMode cameraFollowMode = CameraFollowMode.AutoFollow;
 
     /// <summary>Herhangi bir kontrol ayarı değiştiğinde tetiklenir.</summary>
     public static event Action Changed;
@@ -66,6 +77,20 @@ public static class ControlSettings
     public static bool UsesSingleJumpButton => JumpMode == JumpControlMode.SingleButton;
     public static bool UsesDynamicJoystick => JoystickMode == JoystickControlMode.Dynamic;
 
+    public static CameraFollowMode CameraMode
+    {
+        get { EnsureLoaded(); return cameraFollowMode; }
+        set
+        {
+            EnsureLoaded();
+            if (cameraFollowMode == value) return;
+            cameraFollowMode = value;
+            PlayerPrefs.SetInt(KeyCameraMode, (int)cameraFollowMode);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
+    }
+
     /// <summary>Panel/testlerde değerleri okumak için (değiştirmez).</summary>
     public static void Reload()
     {
@@ -83,5 +108,8 @@ public static class ControlSettings
 
         int k = PlayerPrefs.GetInt(KeyJoystickMode, (int)JoystickControlMode.Fixed);
         joystickMode = k == (int)JoystickControlMode.Dynamic ? JoystickControlMode.Dynamic : JoystickControlMode.Fixed;
+
+        int c = PlayerPrefs.GetInt(KeyCameraMode, (int)CameraFollowMode.AutoFollow);
+        cameraFollowMode = c == (int)CameraFollowMode.Manual ? CameraFollowMode.Manual : CameraFollowMode.AutoFollow;
     }
 }

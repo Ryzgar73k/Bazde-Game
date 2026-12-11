@@ -16,7 +16,7 @@ public static class SettingsPanelUI
             "SettingsOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.74f), false, true);
 
-        float cardHeight = allowResetProgress ? 1010f : 915f;
+        float cardHeight = allowResetProgress ? 1060f : 965f;
         RectTransform card = RuntimeUIFactory.CreateRect(
             "SettingsCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(1040f, cardHeight), Vector2.zero);
@@ -126,12 +126,17 @@ public static class SettingsPanelUI
             () => (int)ControlSettings.JoystickMode,
             i => ControlSettings.JoystickMode = (JoystickControlMode)i, -717f);
 
+        AddChoiceRow("KAMERA",
+            new[] { "OTOMATİK", "MANUEL" },
+            () => (int)ControlSettings.CameraMode,
+            i => ControlSettings.CameraMode = (CameraFollowMode)i, -802f);
+
         // --- İlerlemeyi sıfırla (yalnızca Ana Menü'den, çift onaylı) ---
         if (allowResetProgress)
         {
             Button resetButton = RuntimeUIFactory.CreateButton(
                 "ResetProgressButton", card, "İLERLEMEYİ SIFIRLA", new Vector2(0.5f, 1f), new Vector2(460f, 64f),
-                new Vector2(0f, -805f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
+                new Vector2(0f, -888f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
 
             resetButton.onClick.AddListener(() => ShowResetConfirmation(overlay));
         }
@@ -145,7 +150,7 @@ public static class SettingsPanelUI
             onClose?.Invoke();
         }
 
-        float closeY = allowResetProgress ? -897f : -805f;
+        float closeY = allowResetProgress ? -972f : -880f;
         RuntimeUIFactory.CreateButton(
             "CloseButton", card, "KAPAT", new Vector2(0.5f, 1f), new Vector2(340f, 64f),
             new Vector2(0f, closeY), RuntimeUIFactory.ButtonDark, () => Close(), 24);
