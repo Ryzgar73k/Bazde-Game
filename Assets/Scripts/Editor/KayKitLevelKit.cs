@@ -20,6 +20,7 @@ public static class KayKitLevelKit
 
     public static readonly string[] BuildScenePaths =
     {
+        "Assets/Scenes/Tutorial.unity",
         "Assets/Scenes/Level1.unity",
         "Assets/Scenes/Level2.unity",
         "Assets/Scenes/Level3.unity",
@@ -709,8 +710,9 @@ public static class KayKitLevelKit
         {
             var trig = spikesChild.gameObject.AddComponent<BoxCollider>();
             trig.isTrigger = true;
-            trig.center = new Vector3(0f, 1.25f, 0f);
-            trig.size = new Vector3(3.4f, 0.55f, 3.4f);
+            // Kenarlara basılmasını engellemek için tetikleyici karo boyutunu (4x4) tamamen kaplar.
+            trig.center = new Vector3(0f, 1.35f, 0f);
+            trig.size = new Vector3(4.05f, 0.7f, 4.05f);
             spikeTrigger = trig;
         }
 

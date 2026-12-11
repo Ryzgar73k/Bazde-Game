@@ -3047,7 +3047,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c03671a5003bf7a4f8875cd97866f161, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 6.65
+      value: 7.4200006
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c03671a5003bf7a4f8875cd97866f161, type: 3}
       propertyPath: m_LocalPosition.z
@@ -5160,6 +5160,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ActivatedBridge
   activeOffset: {x: 0, y: -4.6, z: 0}
   moveSpeed: 5
+  holdDuration: 0
+  lowerSpeed: 0
+  vanishDuration: 0
 --- !u!65 &504598469
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -13286,6 +13289,8 @@ MonoBehaviour:
   respawnSound: {fileID: 0}
   respawnVFX: {fileID: 0}
   currentCheckpoint: {fileID: 0}
+  maxLives: 5
+  continueRewardLives: 2
 --- !u!1001 &1427810314
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13490,8 +13495,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.4, y: 0.55, z: 3.4}
-  m_Center: {x: 0, y: 1.25, z: 0}
+  m_Size: {x: 4.05, y: 0.7, z: 4.05}
+  m_Center: {x: 0, y: 1.35, z: 0}
 --- !u!114 &1428114724
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16617,6 +16622,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1734211006}
   - component: {fileID: 1734211007}
+  - component: {fileID: 1734211008}
   m_Layer: 0
   m_Name: --- ENVIRONMENT & LIGHTING ---
   m_TagString: Untagged
@@ -16695,6 +16701,28 @@ MonoBehaviour:
   uvScrollSpeed: {x: 0, y: 0}
   verticalBobAmplitude: 0
   verticalBobSpeed: 0
+--- !u!114 &1734211008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1734211005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e1e0f0cdb3b3814a8da1c565fbc465e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LabyrinthFog
+  fogColor: {r: 0.05, g: 0.05, b: 0.09, a: 1}
+  strength: 1
+  fogDensity: 0.072
+  clearRadius: 6
+  viewRadius: 24
+  upTaper: 0.09
+  noiseStrength: 0.85
+  sunBoost: 0.25
+  distanceFogDensity: 0.004
+  blendDuration: 1.5
 --- !u!1001 &1751721509
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17935,6 +17963,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ActivatedBridge
   activeOffset: {x: 0, y: 5.2, z: 0}
   moveSpeed: 6.2
+  holdDuration: 5
+  lowerSpeed: 16.119999
+  vanishDuration: 1.6
 --- !u!65 &1832040172
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -20273,6 +20304,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ActivatedBridge
   activeOffset: {x: 0, y: -4.6, z: 0}
   moveSpeed: 5
+  holdDuration: 0
+  lowerSpeed: 0
+  vanishDuration: 0
 --- !u!65 &2011244599
 BoxCollider:
   m_ObjectHideFlags: 0

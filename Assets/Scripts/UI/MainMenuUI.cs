@@ -146,23 +146,28 @@ public class MainMenuUI : MonoBehaviour
         continueLabel = continueButton.GetComponentInChildren<Text>();
 
         RuntimeUIFactory.CreateButton(
+            "TutorialButton", canvas.transform, "EĞİTİM (NASIL OYNANIR?)", new Vector2(0.5f, 1f),
+            new Vector2(560f, 82f), new Vector2(0f, -526f), new Color(0.20f, 0.62f, 0.72f, 1f),
+            LoadTutorial, 26);
+
+        RuntimeUIFactory.CreateButton(
             "LevelSelectButton", canvas.transform, "SEVİYE SEÇİMİ", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -532f), RuntimeUIFactory.Blue,
+            new Vector2(560f, 82f), new Vector2(0f, -622f), RuntimeUIFactory.Blue,
             OpenLevelSelect, 28);
 
         RuntimeUIFactory.CreateButton(
             "LeaderboardButton", canvas.transform, "LİDERLİK TABLOSU", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -634f), new Color(0.93f, 0.45f, 0.08f, 1f),
+            new Vector2(560f, 82f), new Vector2(0f, -718f), new Color(0.93f, 0.45f, 0.08f, 1f),
             OpenLeaderboard, 28);
 
         RuntimeUIFactory.CreateButton(
             "SettingsButton", canvas.transform, "AYARLAR", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -736f), RuntimeUIFactory.ButtonDark,
+            new Vector2(560f, 82f), new Vector2(0f, -814f), RuntimeUIFactory.ButtonDark,
             OpenSettings, 28);
 
         RuntimeUIFactory.CreateButton(
             "QuitButton", canvas.transform, "ÇIKIŞ", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -838f), new Color(0.48f, 0.16f, 0.18f, 1f),
+            new Vector2(560f, 82f), new Vector2(0f, -910f), new Color(0.48f, 0.16f, 0.18f, 1f),
             QuitGame, 28);
 
         summaryText = RuntimeUIFactory.CreateLabel(
@@ -949,6 +954,22 @@ public class MainMenuUI : MonoBehaviour
     {
         if (levelPanel != null)
             levelPanel.SetActive(false);
+    }
+
+    private void LoadTutorial()
+    {
+        Time.timeScale = 1f;
+        PlayerInputState.InputBlocked = false;
+        PlayerInputState.ResetTouchInput();
+
+        const string tutorialScene = "Tutorial";
+        if (Application.CanStreamedLevelBeLoaded(tutorialScene))
+        {
+            SceneManager.LoadScene(tutorialScene);
+            return;
+        }
+
+        Debug.LogError("[MainMenuUI] Tutorial sahnesi Build Settings'te bulunamadı.");
     }
 
     private void LoadLevel(int level)
