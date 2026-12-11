@@ -21,7 +21,7 @@ public enum JoystickControlMode
 
 /// <summary>
 /// PlayerPrefs tabanlı kontrol düzeni ayarları (zıplama modu, joystick modu).
-/// Değişiklik anında <see cref="Changed"/> olayı ile UI'ları uyarır.
+/// Değişiklik anında <see cref="OnSettingsChanged"/> olayı ile UI'ları uyarır.
 /// </summary>
 public static class ControlSettings
 {
@@ -32,8 +32,11 @@ public static class ControlSettings
     private static JumpControlMode jumpMode = JumpControlMode.DualButtons;
     private static JoystickControlMode joystickMode = JoystickControlMode.Fixed;
 
-    /// <summary>Herhangi bir kontrol ayarı değiştiğinde tetiklenir.</summary>
-    public static event Action Changed;
+    /// <summary>
+    /// Herhangi bir kontrol ayarı değiştiğinde ANINDA (timeScale'den bağımsız) tetiklenir.
+    /// Abone UI'lar düzeni aynı karede uygular; böylece Pause (timeScale = 0) sırasında da geçerlidir.
+    /// </summary>
+    public static event Action OnSettingsChanged;
 
     public static JumpControlMode JumpMode
     {
@@ -45,7 +48,7 @@ public static class ControlSettings
             jumpMode = value;
             PlayerPrefs.SetInt(KeyJumpMode, (int)jumpMode);
             PlayerPrefs.Save();
-            Changed?.Invoke();
+            OnSettingsChanged?.Invoke();
         }
     }
 
@@ -59,7 +62,7 @@ public static class ControlSettings
             joystickMode = value;
             PlayerPrefs.SetInt(KeyJoystickMode, (int)joystickMode);
             PlayerPrefs.Save();
-            Changed?.Invoke();
+            OnSettingsChanged?.Invoke();
         }
     }
 

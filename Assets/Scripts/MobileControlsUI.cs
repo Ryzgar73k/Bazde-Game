@@ -21,16 +21,19 @@ public class MobileControlsUI : MonoBehaviour
 
     void OnEnable()
     {
-        ControlSettings.Changed += ApplyControlLayout;
+        // Ayarlar değiştiği anda (Pause sırasında timeScale = 0 olsa bile) düzeni uygula.
+        ControlSettings.OnSettingsChanged += ApplyControlSettings;
+        // Duraklatma sırasında kaçırılan değişiklikleri devam ederken aynı karede uygula.
+        ApplyControlSettings();
     }
 
     void OnDisable()
     {
-        ControlSettings.Changed -= ApplyControlLayout;
+        ControlSettings.OnSettingsChanged -= ApplyControlSettings;
     }
 
-    /// <summary>Zıplama modu değişince buton düzenini anında günceller.</summary>
-    void ApplyControlLayout()
+    /// <summary>Zıplama/joystick modu değişince düzeni aynı karede günceller.</summary>
+    void ApplyControlSettings()
     {
         bool single = ControlSettings.UsesSingleJumpButton;
         if (smallJumpRect != null) smallJumpRect.gameObject.SetActive(!single);
@@ -69,8 +72,8 @@ public class MobileControlsUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGO.transform.SetParent(transform, false);
 
-        // Kamera döndürme alanı (ekranın sağ %60'ı, çoklu dokunuş destekli)
-        var lookArea = CreateRect("LookArea", canvasGO.transform, new Vector2(0.4f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+        // Kamera döndürme alanı (ekranın sağ yarısı, çoklu dokunuş destekli)
+        var lookArea = CreateRect("LookArea", canvasGO.transform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
         AddImage(lookArea.gameObject, new Color(0, 0, 0, 0));
         lookArea.gameObject.AddComponent<LookPad>();
 
@@ -89,11 +92,11 @@ public class MobileControlsUI : MonoBehaviour
         handleImg.preserveAspect = true;
         handleImg.raycastTarget = false;
 
-        // Dinamik modda dokunma alanı: ekranın sol alt çeyreği.
+        // Dinamik modda dokunma alanı: ekranın SOL YARISI (0,0)-(0.5,1).
         // Sabit modda joystick kendi görselinin üzerinden dokunma alır.
+        // Not: stretch anchor'da offset'ler zaten sıfır; localPosition atamak alanı kaydırır.
         var dynamicTouchArea = CreateRect("DynamicJoystickArea", canvasGO.transform,
-            new Vector2(0f, 0f), new Vector2(0.4f, 0.62f), Vector2.zero, Vector2.zero);
-        dynamicTouchArea.localPosition = Vector3.zero;
+            new Vector2(0f, 0f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
         var dynAreaImg = AddImage(dynamicTouchArea.gameObject, new Color(0, 0, 0, 0));
         dynAreaImg.raycastTarget = true;
 
@@ -146,7 +149,7 @@ public class MobileControlsUI : MonoBehaviour
         smallJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
         smallJumpRect = smallJump;
 
-        ApplyControlLayout();
+        ApplyControlSettings();
     }
 
     static Sprite LoadMobileSprite(string resourcePath)
@@ -440,12 +443,13 @@ public class LookPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointe
 
     public void OnPointerDown(PointerEventData e)
     {
+        // Yalnızca boştayken tek parmak sahiplenir; diğer parmaklar kamera alanını kullanabilir.
         if (activePointerId == int.MinValue) activePointerId = e.pointerId;
     }
 
     public void OnDrag(PointerEventData e)
     {
-        if (activePointerId == int.MinValue) activePointerId = e.pointerId;
+        // Sıkı takip: yalnızca bu alanı sahiplenen parmağın sürüklemesi kameraya gider.
         if (e.pointerId == activePointerId) PlayerInputState.TouchLookDelta += e.delta;
     }
 
