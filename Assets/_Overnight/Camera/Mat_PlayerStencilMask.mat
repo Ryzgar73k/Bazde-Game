@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Mat_SilhouetteDither
-  m_Shader: {fileID: 4800000, guid: 1743504a660cfff438bdd7f2ab631be6, type: 3}
+  m_Name: Mat_PlayerStencilMask
+  m_Shader: {fileID: 4800000, guid: ca9580d3643178240a9ed4e00249e57f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -24,12 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats:
-    - _Dither: 1
-    - _DitherCoverage: 0.55
-    - _DitherScale: 1
-    - _RimPower: 2.2
-    m_Colors:
-    - _Color: {r: 1, g: 0.82, b: 0.25, a: 1}
+    m_Floats: []
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

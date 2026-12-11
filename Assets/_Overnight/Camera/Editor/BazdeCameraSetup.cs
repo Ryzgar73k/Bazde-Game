@@ -6,10 +6,11 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// Kamera gorevi kurulumu:
+/// Kamera gorevi kurulumu (stencil tabanli duvar arkasi silueti):
 ///  - "PlayerSilhouette" katmani (6) + oyuncu renderer'larini bu katmana tasima (tum sahneler)
-///  - Siluet ve tarama materyalleri
-///  - PC + Mobile renderer'lara iki Render Objects feature'i
+///  - Iki Render Objects feature'i (mask + siluet), HER IKISI de PC ve Mobile renderer'da
+///  - Mask (1. asama): ZTest LEqual, ColorMask 0, Stencil Replace 1 -> gorunen oyuncu pikselleri
+///  - Siluet (2. asama): ZTest Greater, Stencil NotEqual 1 -> yalnizca duvar arkasi pikseller
 /// Menu: Tools/Parkur/Kamera - Katman ve Duvar Arkasi Kurulumu
 /// </summary>
 public static class BazdeCameraSetup
@@ -17,9 +18,20 @@ public static class BazdeCameraSetup
     public const string SilhouetteLayerName = "PlayerSilhouette";
     public const int SilhouetteLayerIndex = 6;
 
-    const string ShaderPath = "Assets/_Overnight/Camera/PlayerSilhouette.shader";
-    const string SolidMatPath = "Assets/_Overnight/Camera/Mat_SilhouetteSolid.mat";
-    const string DitherMatPath = "Assets/_Overnight/Camera/Mat_SilhouetteDither.mat";
+    const string MaskShaderPath = "Assets/_Overnight/Camera/PlayerStencilMask.shader";
+    const string SilhouetteShaderPath = "Assets/_Overnight/Camera/PlayerOccludedSilhouette.shader";
+    const string MaskMatPath = "Assets/_Overnight/Camera/Mat_PlayerStencilMask.mat";
+    const string SilhouetteMatPath = "Assets/_Overnight/Camera/Mat_PlayerOccludedSilhouette.mat";
+
+    const string MaskFeatureName = "PlayerStencilMask";
+    const string SilhouetteFeatureName = "PlayerOccludedSilhouette";
+
+    // Onceki (ZTest Greater, stencil'siz) denemenin adlari: kurulumda temizlenir.
+    static readonly string[] LegacyFeatureNames =
+    {
+        "Bazde Player Silhouette",
+        "Bazde Player Silhouette Dither"
+    };
 
     static readonly string[] RendererPaths =
     {
@@ -42,14 +54,14 @@ public static class BazdeCameraSetup
     public static void InstallAll()
     {
         EnsureLayer();
-        var solid = EnsureMaterial(SolidMatPath, 0f);
-        var dither = EnsureMaterial(DitherMatPath, 1f);
-        EnsureFeatures(solid, dither);
+        var mask = EnsureMaterial(MaskMatPath, MaskShaderPath, false);
+        var silhouette = EnsureMaterial(SilhouetteMatPath, SilhouetteShaderPath, true);
+        EnsureFeatures(mask, silhouette);
         PatchPlayerLayersInAllScenes();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[BazdeCameraSetup] Kamera duvar arkasi kurulumu tamam.");
+        Debug.Log("[BazdeCameraSetup] Stencil mask + siluet kurulumu tamam.");
     }
 
     // ---------------- Katman ----------------
@@ -91,12 +103,12 @@ public static class BazdeCameraSetup
 
     // ---------------- Materyaller ----------------
 
-    static Material EnsureMaterial(string path, float dither)
+    static Material EnsureMaterial(string path, string shaderPath, bool silhouette)
     {
-        var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
         if (shader == null)
         {
-            Debug.LogError("[BazdeCameraSetup] Shader bulunamadi: " + ShaderPath);
+            Debug.LogError("[BazdeCameraSetup] Shader bulunamadi: " + shaderPath);
             return null;
         }
 
@@ -108,19 +120,24 @@ public static class BazdeCameraSetup
         }
         else mat.shader = shader;
 
-        mat.SetColor("_Color", new Color(1f, 0.82f, 0.25f, 1f));
-        mat.SetFloat("_RimPower", 2.2f);
-        mat.SetFloat("_Dither", dither);
-        mat.SetFloat("_DitherScale", 1f);
-        mat.SetFloat("_DitherCoverage", 0.72f);
-        mat.renderQueue = (int)RenderQueue.Geometry + 10;
+        if (silhouette)
+        {
+            mat.SetColor("_Color", new Color(1f, 0.82f, 0.25f, 1f));
+            mat.SetFloat("_RimPower", 2.2f);
+            mat.renderQueue = (int)RenderQueue.Geometry + 11;
+        }
+        else
+        {
+            mat.renderQueue = (int)RenderQueue.Geometry + 10;
+        }
+
         EditorUtility.SetDirty(mat);
         return mat;
     }
 
     // ---------------- Render Objects feature'lari ----------------
 
-    static void EnsureFeatures(Material solid, Material dither)
+    static void EnsureFeatures(Material mask, Material silhouette)
     {
         int layer = ResolveLayerIndex();
 
@@ -133,14 +150,40 @@ public static class BazdeCameraSetup
                 continue;
             }
 
-            EnsureFeature(rendererData, "Bazde Player Silhouette", solid, layer);
-            EnsureFeature(rendererData, "Bazde Player Silhouette Dither", dither, layer);
+            RemoveLegacyFeatures(rendererData);
+
+            // Feature sirasi ayni event'te onemli: once mask, sonra siluet.
+            EnsureFeature(rendererData, MaskFeatureName, "UniversalForward", layer, mask,
+                CompareFunction.LessEqual, false);
+            EnsureFeature(rendererData, SilhouetteFeatureName, "UniversalForward", layer, silhouette,
+                CompareFunction.Greater, true);
 
             EditorUtility.SetDirty(rendererData);
         }
     }
 
-    static void EnsureFeature(ScriptableRendererData rendererData, string featureName, Material mat, int layer)
+    static void RemoveLegacyFeatures(ScriptableRendererData rendererData)
+    {
+        var remove = new List<RenderObjects>();
+        foreach (var f in rendererData.rendererFeatures)
+        {
+            if (f == null) continue;
+            bool legacy = false;
+            foreach (var n in LegacyFeatureNames)
+                if (f.name == n) { legacy = true; break; }
+            if (legacy) remove.Add(f as RenderObjects);
+        }
+
+        foreach (var f in remove)
+        {
+            rendererData.rendererFeatures.Remove(f);
+            AssetDatabase.RemoveObjectFromAsset(f);
+            Object.DestroyImmediate(f, true);
+        }
+    }
+
+    static void EnsureFeature(ScriptableRendererData rendererData, string featureName, string passTag,
+        int layer, Material mat, CompareFunction depthCompare, bool isSilhouette)
     {
         RenderObjects existing = null;
         foreach (var f in rendererData.rendererFeatures)
@@ -148,8 +191,7 @@ public static class BazdeCameraSetup
             if (f != null && f.name == featureName && f is RenderObjects ro) { existing = ro; break; }
         }
 
-        bool isNew = existing == null;
-        if (isNew)
+        if (existing == null)
         {
             existing = ScriptableObject.CreateInstance<RenderObjects>();
             existing.name = featureName;
@@ -158,20 +200,21 @@ public static class BazdeCameraSetup
         }
 
         var settings = existing.settings;
-        settings.passTag = featureName;
+        settings.passTag = passTag;
         settings.Event = RenderPassEvent.AfterRenderingOpaques;
         settings.filterSettings.LayerMask = 1 << layer;
         settings.filterSettings.RenderQueueType = RenderQueueType.Opaque;
         settings.overrideMode = RenderObjects.RenderObjectsSettings.OverrideMaterialMode.Material;
         settings.overrideMaterial = mat;
         settings.overrideMaterialPassIndex = 0;
-        settings.overrideDepthState = false;
-        settings.depthCompareFunction = CompareFunction.LessEqual;
+        settings.overrideDepthState = true;
+        settings.depthCompareFunction = depthCompare;
         settings.enableWrite = false;
         existing.settings = settings;
+        existing.SetActive(true);
 
-        // Varsayilan: siluet acik, tarama kapali (kamera acilista Apply ile hizalar).
-        existing.SetActive(featureName == "Bazde Player Silhouette");
+        // Siluet kullanilmiyorsa derleyici uyarmasin.
+        if (isSilhouette && mat == null) Debug.LogWarning("[BazdeCameraSetup] Siluet materyali yok.");
 
         EditorUtility.SetDirty(existing);
     }
