@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8507280271037502434}
   - component: {fileID: 1383263914020518361}
   - component: {fileID: 8699561344354123269}
+  - component: {fileID: 1774428190732159419}
   m_Layer: 0
   m_Name: MainCamera
   m_TagString: MainCamera
@@ -115,6 +116,14 @@ MonoBehaviour:
   maxVerticalLag: 0.85
   lookSmoothing: 26
   lockInstant: 0
+  smartLookEnabled: 1
+  smartYawResponsiveness: 5
+  smartPitchResponsiveness: 3
+  smartMaxTurnSpeed: 120
+  smartMaxPitchSpeed: 90
+  manualReturnDelay: 1.2
+  manualReturnBlend: 0.3
+  manualLookThreshold: 0.08
   configVersion: 3
   collisionMask:
     serializedVersion: 2
@@ -128,3 +137,51 @@ MonoBehaviour:
   maxShakeRoll: 5.5
   enableFallWatch: 1
   fallWatchMarginAboveThreshold: 4
+--- !u!114 &1774428190732159419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6083257402269254690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6320b070c929b247ac056ecfe35f1af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SmartCameraDirector
+  player: {fileID: 0}
+  followCamera: {fileID: 8699561344354123269}
+  enableSmartYaw: 1
+  minSpeed: 0.4
+  velocitySmoothing: 8
+  yawDeadzone: 3
+  targetYawSmoothing: 8
+  applyFraming: 1
+  cameraDistance: 6
+  cameraHeight: 4
+  lookAtHeight: 1.2
+  autoTurnSmoothTime: 0.3
+  autoTurnSpeed: 5
+  manualToAutoTime: 1.2
+  useCheckpointRoute: 1
+  routeLookAhead: 14
+  routeWeightGrounded: 0.45
+  routeWeightAirborne: 0.25
+  progressWindow: 35
+  reacquireDistance: 10
+  predictLanding: 1
+  landingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  predictionTime: 1.4
+  predictionStep: 0.1
+  landingProbeInterval: 0.05
+  landingWeightAirborne: 0.6
+  landingPitchStrength: 0.7
+  landingSmoothSpeed: 6
+  groundYawWeight: 1
+  jumpYawWeight: 0.9
+  fallYawWeight: 1
+  mantleYawWeight: 0.35
+  landingHoldTime: 0.35
+  landingPitch: 8

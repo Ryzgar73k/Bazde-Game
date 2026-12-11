@@ -26,6 +26,24 @@ public class ThirdPersonCamera : MonoBehaviour
     [Tooltip("Zıplama ve ani hareketlerde anında kilitlenme (titreme önlemek için kapalı tutulur)")]
     public bool lockInstant = false;
 
+    [Header("Akıllı Kamera Desteği")]
+    [Tooltip("Akıllı yön önerisini uygula (SmartCameraDirector tarafından beslenir).")]
+    public bool smartLookEnabled = true;
+    [Tooltip("Yatay yönün öneriye yaklaşma hızı.")]
+    public float smartYawResponsiveness = 5f;
+    [Tooltip("Dikey bakışın öneriye yaklaşma hızı.")]
+    public float smartPitchResponsiveness = 3f;
+    [Tooltip("Otomatik dönüşün maksimum açısal hızı (derece/sn).")]
+    public float smartMaxTurnSpeed = 120f;
+    [Tooltip("Otomatik dikey bakışın maksimum hızı (derece/sn).")]
+    public float smartMaxPitchSpeed = 90f;
+    [Tooltip("Manuel bakıştan sonra otomatik moda dönmeden önce beklenecek süre (sn).")]
+    public float manualReturnDelay = 1.2f;
+    [Tooltip("Manuel bakıştan otomatik moda geçiş süresi (sn).")]
+    public float manualReturnBlend = 0.3f;
+    [Tooltip("Bu büyüklüğün üzerindeki bakış girdisi manuel kabul edilir.")]
+    public float manualLookThreshold = 0.08f;
+
     [HideInInspector] public int configVersion = 0;
     public const int LatestConfigVersion = 3;
 
@@ -57,6 +75,13 @@ public class ThirdPersonCamera : MonoBehaviour
     float currentDistance;
     float trauma;
     float shakeClock;
+
+    float smartYawDegrees;
+    float smartPitchDegrees;
+    float smartYawWeight;
+    float smartPitchWeight;
+    float manualOverrideTimer;
+    float smartBlend = 1f;
     bool isDeathWatchLocked;
     Vector3 lockedCameraPos;
     Transform deathLookTarget;
@@ -119,6 +144,34 @@ public class ThirdPersonCamera : MonoBehaviour
     public void AddTrauma(float amount)
     {
         trauma = Mathf.Clamp01(trauma + amount);
+    }
+
+    /// <summary>
+    /// Akıllı kamera önerisini besler. Ağırlıklar 0..1 arasıdır; manuel bakış
+    /// sırasında ThirdPersonCamera bunları otomatik olarak devre dışı bırakır.
+    /// </summary>
+    public void SetSmartLook(float yawDegrees, float yawWeight, float pitchDegrees, float pitchWeight)
+    {
+        smartYawDegrees = Mathf.Repeat(yawDegrees, 360f);
+        smartYawWeight = Mathf.Clamp01(yawWeight);
+        smartPitchDegrees = pitchDegrees;
+        smartPitchWeight = Mathf.Clamp01(pitchWeight);
+    }
+
+    public void ClearSmartLook()
+    {
+        smartYawWeight = 0f;
+        smartPitchWeight = 0f;
+    }
+
+    /// <summary>Kamera çerçevelemesini çalışma anında uygular (mesafe, pivot yüksekliği, varsayılan pitch).</summary>
+    public void ApplyFraming(float newDistance, float newHeight, float newPitch)
+    {
+        distance = Mathf.Max(0.5f, newDistance);
+        height = newHeight;
+        pitch = targetPitch = Mathf.Clamp(newPitch, minPitch, maxPitch);
+        initialPitch = pitch;
+        hasInitialPose = true;
     }
 
     public void LockDeathWatch(Transform lookTarget, Vector3 fallbackPoint)
@@ -391,8 +444,48 @@ public class ThirdPersonCamera : MonoBehaviour
 
         float dt = Time.deltaTime;
         Vector2 look = PlayerInputState.ConsumeLook();
+
+        // Manuel bakış her zaman önce uygulanır; ardından kısa bir bekleme sonrası
+        // akıllı yön önerisi yumuşakça geri devreye girer.
+        bool isManualLook = look.sqrMagnitude > manualLookThreshold * manualLookThreshold;
+        if (isManualLook)
+        {
+            manualOverrideTimer = Mathf.Max(0f, manualReturnDelay);
+            smartBlend = 0f;
+        }
+        else if (manualOverrideTimer > 0f)
+        {
+            manualOverrideTimer = Mathf.Max(0f, manualOverrideTimer - dt);
+            smartBlend = 0f;
+        }
+        else
+        {
+            smartBlend = Mathf.MoveTowards(smartBlend, 1f, dt / Mathf.Max(0.01f, manualReturnBlend));
+        }
+
         targetYaw += look.x;
         targetPitch = Mathf.Clamp(targetPitch - look.y, minPitch, maxPitch);
+
+        float effectiveYawWeight = smartLookEnabled ? smartYawWeight * smartBlend : 0f;
+        float effectivePitchWeight = smartLookEnabled ? smartPitchWeight * smartBlend : 0f;
+
+        if (effectiveYawWeight > 0.0001f)
+        {
+            float yawFactor = 1f - Mathf.Exp(-Mathf.Max(0.1f, smartYawResponsiveness) * dt);
+            float delta = Mathf.DeltaAngle(targetYaw, smartYawDegrees)
+                * effectiveYawWeight * yawFactor;
+            float maxDelta = Mathf.Max(1f, smartMaxTurnSpeed) * dt;
+            targetYaw += Mathf.Clamp(delta, -maxDelta, maxDelta);
+        }
+
+        if (effectivePitchWeight > 0.0001f)
+        {
+            float pitchFactor = 1f - Mathf.Exp(-Mathf.Max(0.1f, smartPitchResponsiveness) * dt);
+            float desiredPitch = Mathf.Clamp(smartPitchDegrees, minPitch, maxPitch);
+            float delta = (desiredPitch - targetPitch) * effectivePitchWeight * pitchFactor;
+            float maxDelta = Mathf.Max(1f, smartMaxPitchSpeed) * dt;
+            targetPitch = Mathf.Clamp(targetPitch + Mathf.Clamp(delta, -maxDelta, maxDelta), minPitch, maxPitch);
+        }
 
         float lookFactor = lookSmoothing > 0.01f ? (1f - Mathf.Exp(-lookSmoothing * dt)) : 1f;
         yaw = Mathf.LerpAngle(yaw, targetYaw, lookFactor);

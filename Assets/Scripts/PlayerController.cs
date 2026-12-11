@@ -151,6 +151,11 @@ public class PlayerController : MonoBehaviour
 
     public bool IsGrounded => effectiveGrounded;
     public float VerticalVelocity => verticalVelocity;
+    public Vector3 HorizontalVelocity => horizontalVelocity;
+    public Vector3 CurrentVelocity => horizontalVelocity + Vector3.up * verticalVelocity;
+    public bool IsAirborne => !effectiveGrounded && !isMantling;
+    public bool HasMoveInput => hasDirectionalInputThisFrame;
+    public Vector3 WishDirection => lastWishDir;
     public bool IsRunning { get; private set; }
     public bool IsGroundedForEffects => effectiveGrounded && !isJumpOrFallAirborne && !isMantling && canControl;
     public float HorizontalSpeed => horizontalVelocity.magnitude;
