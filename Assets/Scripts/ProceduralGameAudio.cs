@@ -30,6 +30,8 @@ public static class ProceduralGameAudio
     private static AudioClip cachedBigJumpAudio;
     private static AudioClip cachedHighJumpAudio;
     private static AudioClip cachedTrapDeathAudio;
+    private static AudioClip waterAmbienceClip;
+    private static AudioClip windAmbienceClip;
     private static bool sceneHookRegistered;
 
     public static AudioClip DefaultFallAudio
@@ -96,15 +98,19 @@ public static class ProceduralGameAudio
             clip.LoadAudioData();
     }
 
-    public static AudioClip FallWhooshClip => fallWhooshClip ??= BuildFallWhooshClip();
-    public static AudioClip WaterSplashClip => waterSplashClip ??= BuildWaterSplashClip();
-    public static AudioClip MistCloudPoofClip => mistCloudPoofClip ??= BuildMistCloudPoofClip();
-    public static AudioClip TrapImpactClip => trapImpactClip ??= BuildTrapImpactClip();
-    public static AudioClip KnockbackHitClip => knockbackHitClip ??= BuildKnockbackHitClip();
-    public static AudioClip RespawnChimeClip => respawnChimeClip ??= BuildRespawnChimeClip();
-    public static AudioClip FootstepSoftClip => footstepSoftClip ??= BuildFootstepSoftClip();
-    public static AudioClip JumpWhooshClip => jumpWhooshClip ??= BuildJumpWhooshClip();
-    public static AudioClip LandThudClip => landThudClip ??= BuildLandThudClip();
+    public static AudioClip FallWhooshClip => Keep(ref fallWhooshClip, BuildFallWhooshClip);
+    public static AudioClip WaterSplashClip => Keep(ref waterSplashClip, BuildWaterSplashClip);
+    public static AudioClip MistCloudPoofClip => Keep(ref mistCloudPoofClip, BuildMistCloudPoofClip);
+    public static AudioClip TrapImpactClip => Keep(ref trapImpactClip, BuildTrapImpactClip);
+    public static AudioClip KnockbackHitClip => Keep(ref knockbackHitClip, BuildKnockbackHitClip);
+    public static AudioClip RespawnChimeClip => Keep(ref respawnChimeClip, BuildRespawnChimeClip);
+    public static AudioClip FootstepSoftClip => Keep(ref footstepSoftClip, BuildFootstepSoftClip);
+    public static AudioClip JumpWhooshClip => Keep(ref jumpWhooshClip, BuildJumpWhooshClip);
+    public static AudioClip LandThudClip => Keep(ref landThudClip, BuildLandThudClip);
+
+    // --- Ambiyans donguleri (kesintisiz, bas/son eslesmeli) ---
+    public static AudioClip WaterAmbienceClip => Keep(ref waterAmbienceClip, BuildWaterAmbienceClip);
+    public static AudioClip WindAmbienceClip => Keep(ref windAmbienceClip, BuildWindAmbienceClip);
 
     public static void Play(AudioClip overrideClip, AudioClip fallbackClip, float volumeScale = 1f, float pitchJitter = 0.06f)
     {
@@ -392,6 +398,124 @@ public static class ProceduralGameAudio
         return CreateNormalizedClip("Proc_LandThud", data);
     }
 
+    /// <summary>
+    /// Su sapirtisi ambiyansi: iki katman alcalak frekansli gurultu (dalga) + yavas
+    /// genlik dalgalanmasi. Bas ve son %8'de capraz gecis yaparak kesintisiz dongu saglar.
+    /// </summary>
+    private static AudioClip BuildWaterAmbienceClip()
+    {
+        const float duration = 8f;
+        int len = Mathf.RoundToInt(SampleRate * duration);
+        int fade = Mathf.RoundToInt(len * 0.08f);
+        float[] data = new float[len];
+        System.Random rng = new System.Random(7301);
+
+        float lp1 = 0f;
+        float lp2 = 0f;
+        float lp3 = 0f;
+
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / len;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            // Uc kademeli alcak geciren: yumusak su gurultusu
+            lp1 += (noise - lp1) * 0.035f;
+            lp2 += (lp1 - lp2) * 0.05f;
+            lp3 += (lp2 - lp3) * 0.09f;
+
+            // Iki farkli periyotta dalga kabarmasi (asallar -> dongu icinde tekrar etmez)
+            float swell = 0.62f + 0.26f * Mathf.Sin(t * Mathf.PI * 2f * 3f + 0.7f)
+                                + 0.12f * Mathf.Sin(t * Mathf.PI * 2f * 7f + 2.1f);
+
+            // Hafif kabarcik hissi: cok yavas genlik modulasyonu
+            float bubble = 1f + 0.10f * Mathf.Sin(t * Mathf.PI * 2f * 41f);
+
+            data[i] = lp3 * 3.1f * swell * bubble;
+        }
+
+        data = CrossfadeLoop(data, fade);
+        return CreateNormalizedClip("Proc_WaterAmbience", data);
+    }
+
+    /// <summary>
+    /// Ruzgar ambiyansi: bant geciren gurultu + yavas esinti dalgalanmasi.
+    /// Yukseklikle artan ruzgar hissi icin tiz bilesen hafifce eklenir.
+    /// </summary>
+    private static AudioClip BuildWindAmbienceClip()
+    {
+        const float duration = 9f;
+        int len = Mathf.RoundToInt(SampleRate * duration);
+        int fade = Mathf.RoundToInt(len * 0.08f);
+        float[] data = new float[len];
+        System.Random rng = new System.Random(8807);
+
+        float lpLow = 0f;
+        float lpHigh = 0f;
+        float prevLow = 0f;
+
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / len;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            lpLow += (noise - lpLow) * 0.012f;       // cok alcak: ugultu
+            lpHigh += (noise - lpHigh) * 0.22f;      // daha tiz: esinti hisi
+
+            float hiss = lpHigh - prevLow;           // bant geciren benzeri
+            prevLow = lpLow;
+
+            // Yavas esinti dalgalanmasi (gust)
+            float gust = 0.55f + 0.30f * Mathf.Sin(t * Mathf.PI * 2f * 2f + 1.3f)
+                                + 0.15f * Mathf.Sin(t * Mathf.PI * 2f * 5f + 4.2f);
+
+            data[i] = (lpLow * 2.4f + hiss * 0.55f) * gust;
+        }
+
+        data = CrossfadeLoop(data, fade);
+        return CreateNormalizedClip("Proc_WindAmbience", data);
+    }
+
+    /// <summary>
+    /// Dairesel capraz gecis (circular crossfade): dongu noktasini tamponun icine tasir.
+    /// Bastaki <paramref name="fade"/> ornek, sondaki ayni uzunluktaki bolumle harmanlanir;
+    /// yeni dongu noktasi tamponun ici (komsu ornekler) oldugu icin dikissiz duyulur.
+    /// </summary>
+    private static float[] CrossfadeLoop(float[] data, int fade)
+    {
+        if (fade <= 1 || fade * 2 >= data.Length) return data;
+
+        int n = data.Length;
+        int outLen = n - fade;
+        var result = new float[outLen];
+
+        for (int i = fade; i < outLen; i++) result[i] = data[i];
+        for (int i = 0; i < fade; i++)
+        {
+            float w = (float)i / fade;
+            result[i] = Mathf.Lerp(data[n - fade + i], data[i], w);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Calisma zamaninda uretilen klipler icin guvenli onbellek.
+    /// Neden <c>??=</c> degil: sahne yuklemesinde Resources.UnloadUnusedAssets uretilen
+    /// AudioClip'i yok eder, fakat static alanda "yok edilmis" C# referansi kalir.
+    /// <c>??=</c> yalnizca gercek null'a bakar ve yok edilmis klibi dondururdu;
+    /// Unity'nin <c>!= null</c> operatoru yok edilmis nesneyi de null sayar.
+    /// </summary>
+    private static AudioClip Keep(ref AudioClip cache, System.Func<AudioClip> build)
+    {
+        if (cache != null) return cache;
+        cache = build();
+        if (cache != null) cache.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        return cache;
+    }
+
+    /// <summary>
+    /// Ornekleri tepe noktasina gore normalize edip 1 kanalli AudioClip uretir.
+    /// </summary>
     private static AudioClip CreateNormalizedClip(string clipName, float[] samples)
     {
         float max = 0.0001f;
