@@ -46,22 +46,6 @@ public class ThirdPersonCamera : MonoBehaviour
     public bool enableFallWatch = true;
     public float fallWatchMarginAboveThreshold = 4.0f;
 
-    [Header("Otomatik Rota Takibi")]
-    [Tooltip("Otomatik: oyuncu ilerlerken kamera bolum rotasina yumusakca hizalanir. Manuel: kamera yalnizca oyuncu girdisiyle doner.")]
-    public bool autoFollowRoute = true;
-    [Tooltip("Kameranin rota yonune yaklasma hizi (dusuk = daha yavas/yumusak).")]
-    public float routeAlignSpeed = 2.2f;
-    [Tooltip("Oyuncu kamerayi elle cevirdikten sonra rotaya donmeden once beklenen sure (saniye).")]
-    public float manualOverrideHold = 2.0f;
-    [Tooltip("Oyuncu bu hizin altindayken rotaya hizalanma yapilmaz (dururken kamera donmesin).")]
-    public float routeMinMoveSpeed = 0.8f;
-    [Tooltip("Rota rehberi. Bos birakilirsa sahnedeki LevelCameraRoute otomatik bulunur.")]
-    public LevelCameraRoute route;
-
-    [Header("Duvar Arkası Görünürlük")]
-    [Tooltip("Kapalı: hiçbiri. Siluet: düz renkli siluet. Tarama: 4x4 noktalı siluet. İkisi: aynı anda (siluet öncelikli).")]
-    public PlayerVisibilityMode visibilityMode = PlayerVisibilityMode.Silhouette;
-
     float yaw;
     float pitch = 20f;
     float targetYaw;
@@ -93,15 +77,6 @@ public class ThirdPersonCamera : MonoBehaviour
     readonly RaycastHit[] hitBuffer = new RaycastHit[16];
     readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>(8);
 
-    // Otomatik rota takibi durumu
-    float manualOverrideTimer;
-    Vector3 lastTargetPosition;
-    bool hasLastTargetPosition;
-    LevelCameraRoute cachedRoute;
-    int appliedVisibilityMode = -1;
-    bool occludedNow;
-    bool appliedOccludedState;
-
     public void ApplyConfigMigration()
     {
         if (configVersion < 2)
@@ -132,16 +107,6 @@ public class ThirdPersonCamera : MonoBehaviour
         targetYaw = yaw;
         targetPitch = pitch;
         currentDistance = distance;
-
-        if (route == null) route = FindAnyObjectByType<LevelCameraRoute>();
-        if (route != null)
-        {
-            cachedRoute = route;
-            route.SetTrackedTarget(target);
-        }
-        if (target != null) lastTargetPosition = target.position;
-
-        ApplyVisibilityMode();
 
         // PC editöründe fareyi ekranda kilitle (istediğin gibi serbestçe dönmek için)
         if (!Application.isMobilePlatform)
@@ -321,51 +286,6 @@ public class ThirdPersonCamera : MonoBehaviour
         }
     }
 
-    void ApplyVisibilityMode()
-    {
-        int mode = (int)visibilityMode;
-        if (mode == appliedVisibilityMode && occludedNow == appliedOccludedState) return;
-        appliedVisibilityMode = mode;
-        appliedOccludedState = occludedNow;
-        PlayerVisibilityController.Apply(visibilityMode, occludedNow);
-    }
-
-    /// <summary>
-    /// Kameradan oyuncuya uzanan hatta (kapsul yaricapiyla) opak engel var mi?
-    /// Siluet yalnizca engel varken acilir; boylece karakterin kendi parcalari yanlis cizilmez.
-    /// </summary>
-    bool DetectPlayerOcclusion(Vector3 camPos, Vector3 pivot)
-    {
-        Vector3 to = pivot - camPos;
-        float dist = to.magnitude;
-        if (dist < 0.01f) return false;
-
-        int count = Physics.SphereCastNonAlloc(
-            camPos,
-            Mathf.Max(0.05f, cameraRadius * 0.9f),
-            to / dist,
-            hitBuffer,
-            Mathf.Max(0f, dist - 0.15f),
-            collisionMask,
-            QueryTriggerInteraction.Ignore);
-
-        Transform targetRoot = target != null ? target.root : null;
-
-        for (int i = 0; i < count; i++)
-        {
-            RaycastHit h = hitBuffer[i];
-            if (h.collider == null || h.collider.isTrigger) continue;
-            if (h.collider.transform == transform) continue;
-            if (target != null && (h.collider.transform == target || h.collider.transform.IsChildOf(target))) continue;
-            if (targetRoot != null && h.collider.transform.IsChildOf(targetRoot)) continue;
-            if (h.distance <= 0.001f) continue;
-
-            // Rota/atmosfer gibi ince dekoratif engelleri sayma: en az 0.12 m kalinlik bekle.
-            return true;
-        }
-        return false;
-    }
-
     bool IsPointerOverControlUI()
     {
         if (EventSystem.current == null || UnityEngine.InputSystem.Mouse.current == null) return false;
@@ -474,53 +394,6 @@ public class ThirdPersonCamera : MonoBehaviour
         targetYaw += look.x;
         targetPitch = Mathf.Clamp(targetPitch - look.y, minPitch, maxPitch);
 
-        // --- Otomatik rota takibi ---
-        // Oyuncu kamerayi elle cevirdiyse bir sure rotaya donme (kontrol oyuncuda kalsin).
-        if (look.sqrMagnitude > 0.02f) manualOverrideTimer = manualOverrideHold;
-        else manualOverrideTimer = Mathf.Max(0f, manualOverrideTimer - dt);
-
-        bool autoFollow = autoFollowRoute
-            && ControlSettings.CameraMode == CameraFollowMode.AutoFollow;
-
-        if (autoFollow && manualOverrideTimer <= 0f)
-        {
-            Vector3 flatMove = Vector3.zero;
-            if (hasLastTargetPosition)
-            {
-                flatMove = target.position - lastTargetPosition;
-                flatMove.y = 0f;
-            }
-
-            float flatSpeed = dt > 0.0001f ? flatMove.magnitude / dt : 0f;
-            if (flatSpeed >= routeMinMoveSpeed)
-            {
-                bool hasYaw = false;
-                float desiredYaw = 0f;
-
-                LevelCameraRoute r = cachedRoute != null ? cachedRoute : route;
-                if (r != null) hasYaw = r.TryGetYaw(target.position, out desiredYaw);
-
-                // Rota zayifsa (uzak/kayit yok) oyuncunun gercek hareket yonu devreye girer.
-                if (!hasYaw)
-                {
-                    desiredYaw = Mathf.Atan2(flatMove.x, flatMove.z) * Mathf.Rad2Deg;
-                    hasYaw = flatMove.sqrMagnitude > 0.0001f;
-                }
-
-                if (hasYaw)
-                {
-                    float alignFactor = 1f - Mathf.Exp(-Mathf.Max(0.05f, routeAlignSpeed) * dt);
-                    targetYaw = Mathf.LerpAngle(targetYaw, desiredYaw, alignFactor);
-                }
-            }
-        }
-
-        if (target != null)
-        {
-            lastTargetPosition = target.position;
-            hasLastTargetPosition = true;
-        }
-
         float lookFactor = lookSmoothing > 0.01f ? (1f - Mathf.Exp(-lookSmoothing * dt)) : 1f;
         yaw = Mathf.LerpAngle(yaw, targetYaw, lookFactor);
         pitch = Mathf.Lerp(pitch, targetPitch, lookFactor);
@@ -588,13 +461,6 @@ public class ThirdPersonCamera : MonoBehaviour
         }
 
         transform.SetPositionAndRotation(camPos + rot * shakeOffset, rot * Quaternion.Euler(0f, 0f, shakeRoll));
-
-        // Duvar arkasi gorunurluk: yalnizca kamera-oyuncu hattinda gercek engel varsa siluet acilir.
-        if (visibilityMode != PlayerVisibilityMode.Off)
-        {
-            occludedNow = DetectPlayerOcclusion(transform.position, pivot + Vector3.up * 0.15f);
-            ApplyVisibilityMode();
-        }
     }
 
     float ResolveCameraCollision(Vector3 pivot, Vector3 castDir, float maxDist)

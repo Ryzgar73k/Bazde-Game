@@ -10,8 +10,7 @@ using UnityEngine.Rendering.Universal;
 ///  - "PlayerSilhouette" katmani (6) + oyuncu renderer'larini bu katmana tasima (tum sahneler)
 ///  - Siluet ve tarama materyalleri
 ///  - PC + Mobile renderer'lara iki Render Objects feature'i
-///  - Her sahneye LevelCameraRoute + sahne akisindan waypoint uretimi
-/// Menu: Tools/Parkur/Kamera - Rota ve Duvar Arkasi Kurulumu
+/// Menu: Tools/Parkur/Kamera - Katman ve Duvar Arkasi Kurulumu
 /// </summary>
 public static class BazdeCameraSetup
 {
@@ -39,7 +38,7 @@ public static class BazdeCameraSetup
         "Assets/Scenes/Level11.unity", "Assets/Scenes/Level12.unity"
     };
 
-    [MenuItem("Tools/Parkur/Kamera - Rota ve Duvar Arkasi Kurulumu")]
+    [MenuItem("Tools/Parkur/Kamera - Katman ve Duvar Arkasi Kurulumu")]
     public static void InstallAll()
     {
         EnsureLayer();
@@ -47,11 +46,10 @@ public static class BazdeCameraSetup
         var dither = EnsureMaterial(DitherMatPath, 1f);
         EnsureFeatures(solid, dither);
         PatchPlayerLayersInAllScenes();
-        BuildRoutesInAllScenes();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[BazdeCameraSetup] Kamera rota + duvar arkasi kurulumu tamam.");
+        Debug.Log("[BazdeCameraSetup] Kamera duvar arkasi kurulumu tamam.");
     }
 
     // ---------------- Katman ----------------
@@ -217,103 +215,5 @@ public static class BazdeCameraSetup
         }
 
         Debug.Log($"[BazdeCameraSetup] Oyuncu katmani: {patchedRenderers} renderer, {patchedScenes} sahne.");
-    }
-
-    // ---------------- Sahne: rota uretimi ----------------
-
-    static void BuildRoutesInAllScenes()
-    {
-        foreach (string scenePath in ScenePaths)
-        {
-            if (!File.Exists(scenePath)) continue;
-            BuildRouteForScene(scenePath);
-        }
-    }
-
-    [MenuItem("Tools/Parkur/Kamera - Sahnelerdeki Rotayi Yeniden Uret")]
-    public static void BuildRoutesOnly() => BuildRoutesInAllScenes();
-
-    static void BuildRouteForScene(string scenePath)
-    {
-        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
-
-        LevelCameraRoute route = null;
-        foreach (var root in scene.GetRootGameObjects())
-        {
-            route = root.GetComponentInChildren<LevelCameraRoute>(true);
-            if (route != null) break;
-        }
-
-        if (route == null)
-        {
-            var go = new GameObject("LevelCameraRoute");
-            route = go.AddComponent<LevelCameraRoute>();
-        }
-
-        var points = CollectFlowPoints(scene);
-        if (points.Count >= 2)
-        {
-            route.waypoints = points;
-            EditorUtility.SetDirty(route);
-            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
-            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[BazdeCameraSetup] {Path.GetFileName(scenePath)}: {points.Count} rota noktasi");
-        }
-        else
-        {
-            Debug.LogWarning($"[BazdeCameraSetup] {Path.GetFileName(scenePath)}: rota noktasi bulunamadi ({points.Count})");
-        }
-    }
-
-    /// <summary>
-    /// Sahne akis noktalarini toplar: dogus -> checkpointler (checkpointIndex sirasi) -> hedef.
-    /// Ayni konumdaki noktalar tekillestirilir; cok kisa segmentler atilir.
-    /// </summary>
-    static List<Vector3> CollectFlowPoints(UnityEngine.SceneManagement.Scene scene)
-    {
-        var points = new List<Vector3>();
-
-        Vector3? spawn = null;
-        var checkpoints = new List<Checkpoint>();
-        Vector3? goal = null;
-
-        foreach (var root in scene.GetRootGameObjects())
-        {
-            foreach (var rm in root.GetComponentsInChildren<RespawnManager>(true))
-                if (rm.defaultSpawnPoint != null) spawn = rm.defaultSpawnPoint.position;
-
-            checkpoints.AddRange(root.GetComponentsInChildren<Checkpoint>(true));
-
-            var g = root.GetComponentInChildren<LevelGoal>(true);
-            if (g != null) goal = g.transform.position;
-        }
-
-        if (spawn.HasValue) points.Add(spawn.Value);
-
-        checkpoints.Sort((a, b) => a.checkpointIndex.CompareTo(b.checkpointIndex));
-        foreach (var cp in checkpoints)
-        {
-            Vector3 p = cp.customSpawnPoint != null ? cp.customSpawnPoint.position : cp.transform.position;
-            if (!NearExisting(points, p)) points.Add(p);
-        }
-
-        if (goal.HasValue && !NearExisting(points, goal.Value)) points.Add(goal.Value);
-
-        // Cok kisa segmentleri temizle
-        var cleaned = new List<Vector3>();
-        foreach (var p in points)
-        {
-            if (cleaned.Count == 0 || Vector3.Distance(cleaned[cleaned.Count - 1], p) > 2.5f)
-                cleaned.Add(p);
-        }
-        if (cleaned.Count < 2 && points.Count >= 2) return points;
-        return cleaned;
-    }
-
-    static bool NearExisting(List<Vector3> list, Vector3 p)
-    {
-        foreach (var q in list)
-            if (Vector3.Distance(q, p) < 1.5f) return true;
-        return false;
     }
 }

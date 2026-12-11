@@ -126,11 +126,6 @@ public static class SettingsPanelUI
             () => (int)ControlSettings.JoystickMode,
             i => ControlSettings.JoystickMode = (JoystickControlMode)i, -717f);
 
-        AddChoiceRow("KAMERA",
-            new[] { "OTOMATİK", "MANUEL" },
-            () => (int)ControlSettings.CameraMode,
-            i => ControlSettings.CameraMode = (CameraFollowMode)i, -802f);
-
         // --- İlerlemeyi sıfırla (yalnızca Ana Menü'den, çift onaylı) ---
         if (allowResetProgress)
         {
