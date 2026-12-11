@@ -155,6 +155,9 @@ public static class SettingsPanelUI
             "CloseButton", card, "KAPAT", new Vector2(0.5f, 1f), new Vector2(340f, 64f),
             new Vector2(0f, closeY), RuntimeUIFactory.ButtonDark, () => Close(), 24);
 
+        // Kart ekrana sigmiyorsa (16:9 disi en/boy oranlari) esit oranli kucult.
+        var fit = overlay.gameObject.AddComponent<SettingsPanelFit>();
+        fit.Setup(card, cardHeight);
         return overlay.gameObject;
     }
 

@@ -8,15 +8,16 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Biome_L8_Surface
-  m_Shader: {fileID: 4800000, guid: 9100b52d0560c3245b728b63eb951f56, type: 3}
+  m_Shader: {fileID: 4800000, guid: 629d19d4c5013e440b36e998831c4fa5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _WATER_DEPTH_FX
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
+  m_CustomRenderQueue: 3000
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -29,20 +30,30 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _FoamThreshold: 0.76
-    - _FresnelPower: 3.5
-    - _NormalStrength: 2.2
+    - _CausticStrength: 0.22
+    - _DepthDeepEnd: 24
+    - _DepthFoamDistance: 10
+    - _DepthShallowStart: 1.5
+    - _FoamIntensity: 0.35
+    - _FoamThreshold: 0.93
+    - _FresnelPower: 3
+    - _NormalStrength: 2.6
     - _PatternScale: 0.045
-    - _SpecIntensity: 0.9
-    - _SpecPower: 72
-    - _WaveAmplitude: 1.5
-    - _WaveScale: 0.26
-    - _WaveSpeed: 1.7
+    - _ShoreFoamPower: 2.2
+    - _SparkleStrength: 0.8
+    - _SpecIntensity: 0.85
+    - _SpecPower: 80
+    - _SubsurfaceStrength: 0.3
+    - _WaveAmplitude: 0.6
+    - _WaveChop: 0.12
+    - _WaveScale: 0.18
+    - _WaveSpeed: 0.9
+    - _ZWriteMode: 0
     m_Colors:
-    - _DeepColor: {r: 0.01, g: 0.12, b: 0.18, a: 1}
+    - _DeepColor: {r: 0.01, g: 0.103570074, b: 0.24571943, a: 1}
     - _FoamColor: {r: 0.96, g: 0.95, b: 0.86, a: 1}
-    - _FresnelColor: {r: 0.46, g: 0.66, b: 0.6, a: 1}
-    - _ShallowColor: {r: 0.05, g: 0.4, b: 0.44, a: 1}
-    - _SpecColorSea: {r: 1, g: 0.84, b: 0.56, a: 1}
+    - _FresnelColor: {r: 0.27697593, g: 0.636384, b: 0.670848, a: 1}
+    - _ShallowColor: {r: 0.073204905, g: 0.5856399, b: 0.6442039, a: 1}
+    - _SpecColorSea: {r: 1, g: 0.8399999, b: 0.56, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
