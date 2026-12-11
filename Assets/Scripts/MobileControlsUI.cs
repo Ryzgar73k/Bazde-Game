@@ -13,6 +13,27 @@ public class MobileControlsUI : MonoBehaviour
 {
     public bool showOnDesktop = true; // Editörde test için açık bırak
 
+    private RectTransform bigJumpRect;
+    private RectTransform smallJumpRect;
+
+    void OnEnable()
+    {
+        ControlSettings.Changed += ApplyControlLayout;
+    }
+
+    void OnDisable()
+    {
+        ControlSettings.Changed -= ApplyControlLayout;
+    }
+
+    /// <summary>Zıplama modu değişince buton düzenini anında günceller.</summary>
+    void ApplyControlLayout()
+    {
+        bool single = ControlSettings.UsesSingleJumpButton;
+        if (smallJumpRect != null) smallJumpRect.gameObject.SetActive(!single);
+        if (bigJumpRect != null) bigJumpRect.gameObject.SetActive(true);
+    }
+
     private const string LeftJoystickSpritePath = "UI/Mobile/left-joystick";
     private const string SunHandleSpritePath = "UI/Mobile/sun";
     private const string BigJumpSpritePath = "UI/Mobile/high-jump";
@@ -77,6 +98,7 @@ public class MobileControlsUI : MonoBehaviour
             PlayerInputState.TouchJumpHeld = true;
         };
         bigJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+        bigJumpRect = bigJump;
 
         // 3. SAĞ KÜÇÜK ZIPLAMA BUTONU (Hilavêtin - Kısa / Alçak Zıplama, büyük butonun sol altında)
         Sprite smallJumpSprite = LoadMobileSprite(SmallJumpSpritePath);
@@ -91,6 +113,9 @@ public class MobileControlsUI : MonoBehaviour
             PlayerInputState.TouchJumpHeld = false;
         };
         smallJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+        smallJumpRect = smallJump;
+
+        ApplyControlLayout();
     }
 
     static Sprite LoadMobileSprite(string resourcePath)

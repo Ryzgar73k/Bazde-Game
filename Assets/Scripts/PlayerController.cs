@@ -33,6 +33,10 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Zıplama tuşu erken bırakıldığında yükseliş sırasında uygulanan yerçekimi çarpanı (kısa basış = alçak zıplama)")]
     [Range(1f, 6f)]
     public float lowJumpGravityMultiplier = 2.6f;
+    [Tooltip("Tek buton modunda erken bırakılan zıplamanın ulaşacağı yükseklik oranı (1 = kesme yok). " +
+             "Basılı tutulursa tam zıplama yüksekliğine çıkar.")]
+    [Range(0.1f, 1f)]
+    public float jumpCutHeightRatio = 0.45f;
     [Tooltip("Düşüş sırasında uygulanan yerçekimi çarpanı (havada süzülme yerine tok iniş)")]
     [Range(1f, 2.5f)]
     public float fallGravityMultiplier = 1.35f;
@@ -89,6 +93,7 @@ public class PlayerController : MonoBehaviour
     bool effectiveGrounded;
     bool isJumpOrFallAirborne;
     bool canCutJump;
+    float jumpCutVelocity;
     bool wasAirborneForAnim;
     float airborneAnimDuration;
     float minAirborneVy;
@@ -703,9 +708,13 @@ public class PlayerController : MonoBehaviour
         if (jumpBufferCounter > 0f && coyoteCounter > 0f)
         {
             jumpedThisFrame = true;
-            canCutJump = false; // basılı tutma süresi artık zıplama yüksekliğini etkilemez
+            // Tek buton modunda değişken zıplama (variable jump) aktif; çift butonda küçük buton kendi oranını kullanır.
+            bool variableJump = ControlSettings.UsesSingleJumpButton;
+            canCutJump = variableJump;
             float thisJumpHeight = (PlayerInputState.LastJumpFromTouch && PlayerInputState.LastJumpWasSmall) ? jumpHeight * shortJumpHeightRatio : jumpHeight;
             verticalVelocity = Mathf.Sqrt(thisJumpHeight * -2f * gravity);
+            // Erken bırakma anında dikey hızın kırpılacağı eşik (kısa zıplama yüksekliğine karşılık gelir).
+            jumpCutVelocity = Mathf.Sqrt(thisJumpHeight * Mathf.Clamp(jumpCutHeightRatio, 0.05f, 1f) * -2f * gravity);
 
             if (hasMoveInput)
             {
@@ -747,7 +756,13 @@ public class PlayerController : MonoBehaviour
         // Kısa zıplama + tok düşüş eğrisi
         float gravMult = 1f;
         if (canCutJump && verticalVelocity > 0f && (!inputEnabled || !PlayerInputState.JumpHeld))
-            gravMult = Mathf.Max(1f, lowJumpGravityMultiplier);
+        {
+            // Tek buton modu: buton erken bırakıldı -> hızı doğrudan kısa zıplama eşiğine indir.
+            // Anında kalkış korunur (gecikme yok), yalnızca yükselişin tepesi kırpılır.
+            if (verticalVelocity > jumpCutVelocity)
+                verticalVelocity = jumpCutVelocity;
+            canCutJump = false;
+        }
         else if (verticalVelocity < 0f)
             gravMult = Mathf.Max(1f, fallGravityMultiplier);
 
