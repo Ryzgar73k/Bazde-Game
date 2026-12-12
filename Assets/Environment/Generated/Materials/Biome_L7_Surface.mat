@@ -11,12 +11,13 @@ Material:
   m_Shader: {fileID: 4800000, guid: 629d19d4c5013e440b36e998831c4fa5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _WATER_DEPTH_FX
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
+  m_CustomRenderQueue: 3000
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -30,15 +31,17 @@ Material:
     m_Ints: []
     m_Floats:
     - _CausticStrength: 0.05
-    - _DepthDeepEnd: 0.5
-    - _DepthFoamDistance: 0.5
-    - _DepthShallowStart: 0
+    - _DepthDeepEnd: 24
+    - _DepthFoamDistance: 7
+    - _DepthShallowStart: 1.5
+    - _FacetBands: 3
     - _FoamIntensity: 0.15
+    - _FoamSharpness: 0.88
     - _FoamThreshold: 0.95
     - _FresnelPower: 2.2
     - _NormalStrength: 1
     - _PatternScale: 0.045
-    - _ShoreFoamPower: 0.5
+    - _ShoreFoamPower: 2
     - _SparkleStrength: 2.6
     - _SpecIntensity: 1.6
     - _SpecPower: 150
@@ -47,12 +50,12 @@ Material:
     - _WaveChop: 0.02
     - _WaveScale: 0.14
     - _WaveSpeed: 0.6
-    - _ZWriteMode: 1
+    - _ZWriteMode: 0
     m_Colors:
-    - _DeepColor: {r: 0.15299797, g: 0.23460597, b: 0.31546995, a: 1}
+    - _DeepColor: {r: 0.15858206, g: 0.2867577, b: 0.36693266, a: 1}
     - _FoamColor: {r: 0.88, g: 0.8399999, b: 1, a: 1}
-    - _FresnelColor: {r: 0.577, g: 0.56099993, b: 0.777, a: 1}
-    - _ShallowColor: {r: 0.27587995, g: 0.51027995, b: 0.61391985, a: 1}
-    - _SpecColorSea: {r: 0.88615656, g: 0.9032912, b: 0.9426034, a: 1}
+    - _FresnelColor: {r: 0.65958256, g: 0.7336725, b: 0.85958254, a: 1}
+    - _ShallowColor: {r: 0.32396996, g: 0.62257004, b: 0.6784799, a: 1}
+    - _SpecColorSea: {r: 0.8818624, g: 0.9358706, b: 0.9826375, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

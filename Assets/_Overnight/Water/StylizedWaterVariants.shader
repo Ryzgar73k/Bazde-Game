@@ -1,9 +1,12 @@
 // Su varyasyonlari - tek shader, materyal basina davranis ayarlari.
-// Var01 Sakin / Var04 Firtina / Var05 Kristal: _WATER_DEPTH_FX KAPALI -> depth texture istemez.
-// Var02 Kiyi Kopugu / Var03 Derin Lagun: _WATER_DEPTH_FX ACIK -> _CameraDepthTexture kullanir.
+// Flat-shaded low-poly: her ucgen yuzeyi ddx/ddy ile kesin duz normal alir; renk ve isik
+// bantlara ayrilir. Bulanik smooth normal / yumusak gradyan KULLANILMAZ.
 //
-// Maliyet notu: depth kullanan iki varyant, renderer'da "Depth Texture" acik olmasini gerektirir
-// (mobilde tam ekran depth kopyasi). Diger uc varyantta depth kodu derlenmez (shader_feature_local).
+// Var01 Sakin / Var04 Firtina / Var05 Kristal: _WATER_DEPTH_FX kapali olabilir (sahne kamerasina bagli).
+// Var02 Kiyi Kopugu / Var03 Derin Lagun: _WATER_DEPTH_FX acik -> _CameraDepthTexture kullanir.
+//
+// Not: Depth kullanan materyaller seffaf kuyrugunda cizilir (depth texture o zaman hazir).
+// Kamera bazli requiresDepthTexture, RP asset'teki global m_RequireDepthTexture yerine kullanilir.
 Shader "Bazde/StylizedWaterVariants"
 {
     Properties
@@ -20,7 +23,7 @@ Shader "Bazde/StylizedWaterVariants"
         _WaveAmplitude ("Wave Amplitude", Range(0, 3.0)) = 1.15
         _WaveSpeed ("Wave Speed", Range(0, 4)) = 1.45
         _WaveScale ("Wave Frequency Scale", Range(0.02, 0.6)) = 0.24
-        _NormalStrength ("Wave Slope Contrast", Range(0.5, 4.0)) = 2.2
+        _NormalStrength ("Facet Slope Contrast", Range(0.5, 4.0)) = 2.2
         _PatternScale ("Pattern World Scale", Range(0.005, 0.2)) = 0.045
         _FoamThreshold ("Foam Threshold", Range(0.2, 0.98)) = 0.80
 
@@ -30,6 +33,10 @@ Shader "Bazde/StylizedWaterVariants"
         _CausticStrength ("Caustic Strength", Range(0, 0.5)) = 0.16
         _SparkleStrength ("Sparkle Strength", Range(0, 3)) = 1.0
         _SubsurfaceStrength ("Subsurface Glow", Range(0, 1)) = 0.0
+
+        // --- Low-poly faset kalitesi ---
+        _FacetBands ("Color/Light Bands", Range(2, 6)) = 3
+        _FoamSharpness ("Foam Edge Sharpness", Range(0, 1)) = 0.86
 
         // --- Depth (yalnizca _WATER_DEPTH_FX acikken okunur) ---
         _DepthFoamDistance ("Shore Foam Distance (m)", Range(0.5, 40)) = 12
@@ -73,7 +80,6 @@ Shader "Bazde/StylizedWaterVariants"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
             };
 
@@ -81,10 +87,9 @@ Shader "Bazde/StylizedWaterVariants"
             {
                 float4 positionCS : SV_POSITION;
                 float3 worldPos : TEXCOORD0;
-                float3 normalWS : TEXCOORD1;
-                float crest : TEXCOORD2;
-                float fogFactor : TEXCOORD3;
-                float viewDepth : TEXCOORD4;
+                float crest : TEXCOORD1;
+                float fogFactor : TEXCOORD2;
+                float viewDepth : TEXCOORD3;
             };
 
             TEXTURE2D(_WaveTex);
@@ -111,6 +116,8 @@ Shader "Bazde/StylizedWaterVariants"
                 float _CausticStrength;
                 float _SparkleStrength;
                 float _SubsurfaceStrength;
+                float _FacetBands;
+                float _FoamSharpness;
                 float _DepthFoamDistance;
                 float _ShoreFoamPower;
                 float _DepthShallowStart;
@@ -118,6 +125,8 @@ Shader "Bazde/StylizedWaterVariants"
                 float _ZWriteMode;
             CBUFFER_END
 
+            // Low-poly faset icin dalga boylari mesh hucresiyle uyumlu tutulur (>= ~20 m).
+            // Kisa dalgalar vertex'te orneklenemeyip moire/piksellesme yapar; bu yuzden yok.
             void EvalWave(
                 float2 xz,
                 float2 dir,
@@ -132,7 +141,6 @@ Shader "Bazde/StylizedWaterVariants"
                 float phase = dot(xz, dir) * freq + t * speed;
                 float s = sin(phase);
                 float c = cos(phase);
-                // _WaveChop: 0 -> yuvarlak sinus, 1 -> dik tepeli trokoidal profil
                 float chop = lerp(0.10, 0.55, saturate(_WaveChop));
                 h += (s + chop * (s * s - 0.5)) * amp;
                 float d = c * (1.0 + 2.0 * chop * s) * amp * freq;
@@ -151,16 +159,18 @@ Shader "Bazde/StylizedWaterVariants"
                 float dhdx = 0.0;
                 float dhdz = 0.0;
 
-                EvalWave(xz, float2(0.86, 0.51), 1.00 * _WaveScale, 0.40 * _WaveAmplitude, 1.00, t, h, dhdx, dhdz);
-                EvalWave(xz, float2(-0.42, 0.91), 1.37 * _WaveScale, 0.26 * _WaveAmplitude, 1.24, t, h, dhdx, dhdz);
-                EvalWave(xz, float2(0.28, -0.96), 2.00 * _WaveScale, 0.16 * _WaveAmplitude, 1.56, t, h, dhdx, dhdz);
-                EvalWave(xz, float2(-0.92, -0.39), 2.75 * _WaveScale, 0.11 * _WaveAmplitude, 1.88, t, h, dhdx, dhdz);
-                EvalWave(xz, float2(0.62, -0.78), 3.70 * _WaveScale, 0.07 * _WaveAmplitude, 2.20, t, h, dhdx, dhdz);
+                float s = _WaveScale;
+                // Ucgen hucresi ~8-9 m; bu nedenle dalga boylari hucresel faset uretecek
+                // sekilde secilir. Flat normal sayesinde kisa dalgalar alias yerine
+                // net low-poly kirilma verir.
+                EvalWave(xz, float2(0.86, 0.51), 2.20 * s, 0.46 * _WaveAmplitude, 1.00, t, h, dhdx, dhdz);
+                EvalWave(xz, float2(-0.42, 0.91), 1.85 * s, 0.30 * _WaveAmplitude, 1.24, t, h, dhdx, dhdz);
+                EvalWave(xz, float2(0.28, -0.96), 1.50 * s, 0.18 * _WaveAmplitude, 1.56, t, h, dhdx, dhdz);
+                EvalWave(xz, float2(-0.92, -0.39), 1.15 * s, 0.11 * _WaveAmplitude, 1.88, t, h, dhdx, dhdz);
 
                 worldPos.y += h;
 
                 OUT.worldPos = worldPos;
-                OUT.normalWS = normalize(float3(-dhdx * _NormalStrength, 1.0, -dhdz * _NormalStrength));
                 OUT.crest = saturate((h / max(0.05, _WaveAmplitude)) * 0.5 + 0.5);
                 OUT.positionCS = TransformWorldToHClip(worldPos);
                 OUT.viewDepth = -TransformWorldToView(worldPos).z;
@@ -170,64 +180,98 @@ Shader "Bazde/StylizedWaterVariants"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                // Gercek flat-shading: ekran uzayindaki turevlerden ucgen yuzey normali.
+                float3 dpx = ddx(IN.worldPos);
+                float3 dpy = ddy(IN.worldPos);
+                float3 N = normalize(cross(dpx, dpy));
+
                 float3 V = SafeNormalize(GetWorldSpaceViewDir(IN.worldPos));
-
-                float t = _Time.y * _WaveSpeed;
-                float2 uvA = IN.worldPos.xz * _PatternScale + float2(0.032, 0.021) * t;
-                float2 uvB = IN.worldPos.xz * (_PatternScale * 1.47) + float2(-0.025, 0.034) * t;
-
-                half texA = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvA).r;
-                half texB = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvB).r;
-
-                // StylizedWaterPattern [0.85..1.0] araligini [0..1] araligina ac
-                float pA = saturate(((float)texA - 0.85) / 0.15);
-                float pB = saturate(((float)texB - 0.85) / 0.15);
-                float causticLine = pow(saturate(pA * pB * 1.8), 2.2);
-
-                float sparkle = (pA - pB) * 0.16 * _SparkleStrength;
-                float3 N = normalize(IN.normalWS + float3(sparkle, 0.0, -sparkle));
+                // Kameraya donuk yuzey normali (winding'e gore isaret duzeltmesi).
+                if (dot(N, V) < 0.0) N = -N;
 
                 Light mainLight = GetMainLight();
                 float3 L = normalize(mainLight.direction);
+
+                float bands = max(2.0, floor(_FacetBands));
+
+                // Bantli difuz: her ucgen faseti net isik kademesi alir.
                 float ndotl = saturate(dot(N, L));
+                float qLight = floor(ndotl * bands + 0.001) / bands;
+                qLight = lerp(0.42, 1.18, qLight);
+
+                // Renk tabani biyom paletidir; faset egimi (N.x/N.z yonu) hafif ton kaydirir.
+                // (Genis dalga boyu + bantli tepeden renk = buyuk lekeler; bu yuzden kullanilmaz.)
+                float slope = saturate(1.0 - N.y);
+                float faceTint = saturate(0.5 + 0.5 * dot(N.xz, normalize(float2(0.6, 0.8))));
+                half baseMix = (half)(0.24 + slope * 1.5 + (faceTint - 0.5) * 0.12);
+                half3 baseWater = lerp(_DeepColor.rgb, _ShallowColor.rgb, baseMix) * (half)qLight;
+
+                // Keskin fresnel bandi (yumusak sis yok).
+                float fres = pow(1.0h - saturate((half)dot(N, V)), (half)_FresnelPower);
+                fres = smoothstep(0.34, 0.52, fres);
+                half3 color = lerp(baseWater, _FresnelColor.rgb, (half)(fres * 0.55));
+
+                // Toon specular: faset uzerinde tek, keskin parlak nokta.
+                float t = _Time.y * _WaveSpeed;
+                float2 uvA = IN.worldPos.xz * _PatternScale + float2(0.032, 0.021) * t;
+                float2 uvB = IN.worldPos.xz * (_PatternScale * 1.47) + float2(-0.025, 0.034) * t;
+                half texA = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvA).r;
+                half texB = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvB).r;
+                float pA = saturate(((float)texA - 0.85) / 0.15);
+                float pB = saturate(((float)texB - 0.85) / 0.15);
 
                 float3 H = SafeNormalize(L + V);
-                float spec = pow(saturate(dot(N, H)), _SpecPower) * _SpecIntensity;
-
-                float shoulder = smoothstep(0.18, 0.88, IN.crest);
-                half3 baseWater = lerp(_DeepColor.rgb, _ShallowColor.rgb, (half)shoulder);
-                baseWater *= lerp(0.54h, 1.28h, (half)ndotl);
-
-                half fresnel = pow(1.0h - saturate((half)dot(N, V)), (half)_FresnelPower) * 0.22h;
-                half3 color = lerp(baseWater, _FresnelColor.rgb, fresnel);
-
-                color += _ShallowColor.rgb * (half)(causticLine * _CausticStrength);
+                float spec = pow(saturate(dot(N, H)), _SpecPower);
+                spec = smoothstep(0.55, 0.72, spec) * _SpecIntensity;
                 color += (half3)mainLight.color * _SpecColorSea.rgb * (half)spec;
 
-                // Kopuk: dalga tepeleri (her varyantta) + kiyiya yakin derinlik (Var02)
-                float foamMask = smoothstep(_FoamThreshold, 0.98, IN.crest + (pA - 0.5) * 0.18) * _FoamIntensity;
+                // Keskin caustic cizgileri: yuksek frekansli ornekleme ile ince cizgi,
+                // boylece uzakta buyuk bulanik lekeler yerine ince desen okunur.
+                float2 uvC = IN.worldPos.xz * (_PatternScale * 5.5f) + float2(0.055, -0.041) * t;
+                half texC = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvC).r;
+                float pC = saturate(((float)texC - 0.85) / 0.15);
+                float causticLine = step(0.72, pC * pA) * _CausticStrength;
+                color += _ShallowColor.rgb * (half)causticLine;
 
+                // Dalga tepesi kopugu: dar smoothstep -> keskin kenar. Yalnizca gercek
+                // tepelerde, kucuk parcalar halinde (acik denizde dev beyaz leke yok).
+                float crestNoise = (pA - 0.5) * 0.10;
+                float crestFoam = smoothstep(_FoamThreshold + 0.006, _FoamThreshold + 0.028, IN.crest + crestNoise);
+                // Tepenin genisligi yerine noktasal kirilma: yuksek frekansli modulasyon.
+                crestFoam *= smoothstep(0.45, 0.72, pC);
+
+                float shoreFoam = 0.0;
             #ifdef _WATER_DEPTH_FX
-                // Ekran uzayindan sahne derinligi -> suyun altindaki gercek derinlik (metre)
+                // Ekran uzayindan sahne derinligi -> suyun altindaki gercek derinlik (metre).
                 float2 screenUV = GetNormalizedScreenSpaceUV(IN.positionCS);
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneEye = LinearEyeDepth(rawDepth, _ZBufferParams);
                 float waterDepth = max(0.0, sceneEye - IN.viewDepth);
 
-                // Var02: kiyi/sahil kopugu - su sig oldugu yerlerde kopuk bandi
-                float shore = 1.0 - saturate(waterDepth / max(0.5, _DepthFoamDistance));
-                shore = pow(shore, max(0.5, _ShoreFoamPower));
-                float shoreNoise = saturate(pA * 0.6 + pB * 0.4);
-                foamMask += saturate(shore * (0.45 + 0.85 * shoreNoise) * _FoamIntensity);
+                // Kiyi / kaya / sutun dibi: dar, hareketli, keskin kopuk seridi.
+                float shoreT = saturate(1.0 - waterDepth / max(0.5, _DepthFoamDistance));
+                shoreT = pow(shoreT, max(0.5, _ShoreFoamPower));
+                float wobble = (pB - 0.5) * 0.14;
+                float band = smoothstep(0.66, 0.76, shoreT + wobble);
+                // Su hattina yapisik ince beyaz cizgi (yumusak sis degil, bant).
+                float waterline = 1.0 - smoothstep(0.35, 0.85, waterDepth);
+                shoreFoam = saturate(band * 1.35 + waterline) * _FoamIntensity;
 
-                // Var03: derinlige gore renk gecisi + sig suda alttan parlayan isik
+                // Var03: derinlige gore renk gecisi + sig suda alttan parlayan isik.
+                // Uzak/sig gecisinde ekran derinligi kaba oldugu icin yalnizca cok yakin
+                // mesafede tint uygulanir; boylece uzak duzlemde leke/piksellesme olmaz.
                 float depthT = saturate((waterDepth - _DepthShallowStart) /
                                         max(0.01, _DepthDeepEnd - _DepthShallowStart));
-                color = lerp(color, color * lerp(1.06h, 0.82h, (half)depthT), 0.55h);
-                color += _ShallowColor.rgb * (half)(shore * _SubsurfaceStrength);
+                depthT = smoothstep(0.0, 0.30, depthT);
+                color = lerp(color, color * 0.90h, (half)(depthT * 0.60h));
+                color += _ShallowColor.rgb * (half)(shoreT * shoreT * _SubsurfaceStrength);
             #endif
 
-                color = lerp(color, _FoamColor.rgb, saturate(foamMask));
+                float foamValue = saturate(crestFoam + shoreFoam);
+                // Kopuk kenarini keskinlestir: _FoamSharpness yuksek -> step'e yakin.
+                float softness = lerp(0.30, 0.02, saturate(_FoamSharpness));
+                float foamMask = smoothstep(0.5 - softness, 0.5 + softness, foamValue);
+                color = lerp(color, _FoamColor.rgb, (half)foamMask);
 
                 color = MixFog(color, IN.fogFactor);
                 return half4(color, 1.0h);

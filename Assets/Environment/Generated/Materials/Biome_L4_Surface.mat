@@ -24,12 +24,13 @@ Material:
   m_Shader: {fileID: 4800000, guid: 629d19d4c5013e440b36e998831c4fa5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _WATER_DEPTH_FX
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
+  m_CustomRenderQueue: 3000
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
@@ -110,15 +111,17 @@ Material:
     - _ClearCoatSmoothness: 0
     - _Cull: 2
     - _Cutoff: 0.5
-    - _DepthDeepEnd: 0.5
-    - _DepthFoamDistance: 0.5
-    - _DepthShallowStart: 0
+    - _DepthDeepEnd: 24
+    - _DepthFoamDistance: 12
+    - _DepthShallowStart: 1.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
+    - _FacetBands: 3
     - _FoamIntensity: 1.55
+    - _FoamSharpness: 0.88
     - _FoamThreshold: 0.64
     - _FresnelPower: 2.8
     - _GlossMapScale: 0
@@ -133,7 +136,7 @@ Material:
     - _ReceiveShadows: 1
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
-    - _ShoreFoamPower: 0.5
+    - _ShoreFoamPower: 1.6
     - _Smoothness: 0.1
     - _SmoothnessTextureChannel: 0
     - _SparkleStrength: 1.5
@@ -151,15 +154,15 @@ Material:
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
-    - _ZWriteMode: 1
+    - _ZWriteMode: 0
     m_Colors:
     - _BaseColor: {r: 0.93, g: 0.96, b: 1, a: 1}
     - _Color: {r: 0.93, g: 0.96, b: 1, a: 1}
-    - _DeepColor: {r: 0.005552258, g: 0.029612005, b: 0.081433035, a: 1}
+    - _DeepColor: {r: 0.0033779934, g: 0.018015942, b: 0.0495438, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _FoamColor: {r: 0.998464, g: 0.99948794, b: 1, a: 1}
-    - _FresnelColor: {r: 0.40905824, g: 0.5782395, b: 0.74176043, a: 1}
-    - _ShallowColor: {r: 0.049999937, g: 0.27999988, b: 0.5, a: 1}
+    - _FoamColor: {r: 0.9997542, g: 0.99991804, b: 1, a: 1}
+    - _FresnelColor: {r: 0.4481695, g: 0.58982795, b: 0.73017186, a: 1}
+    - _ShallowColor: {r: 0.049999885, g: 0.27999982, b: 0.5, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SpecColorSea: {r: 0.94, g: 0.96999997, b: 1, a: 1}
   m_BuildTextureStacks: []

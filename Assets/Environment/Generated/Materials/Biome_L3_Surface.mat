@@ -14,11 +14,12 @@ Material:
   m_ValidKeywords:
   - _ALPHAPREMULTIPLY_ON
   - _SURFACE_TYPE_TRANSPARENT
+  - _WATER_DEPTH_FX
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
+  m_CustomRenderQueue: 3000
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
@@ -101,15 +102,17 @@ Material:
     - _ClearCoatSmoothness: 0
     - _Cull: 2
     - _Cutoff: 0.5
-    - _DepthDeepEnd: 0.5
-    - _DepthFoamDistance: 0.5
-    - _DepthShallowStart: 0
+    - _DepthDeepEnd: 24
+    - _DepthFoamDistance: 12
+    - _DepthShallowStart: 1.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DstBlend: 10
     - _DstBlendAlpha: 10
     - _EnvironmentReflections: 1
+    - _FacetBands: 3
     - _FoamIntensity: 1.55
+    - _FoamSharpness: 0.88
     - _FoamThreshold: 0.64
     - _FresnelPower: 2.8
     - _GlossMapScale: 0
@@ -124,7 +127,7 @@ Material:
     - _ReceiveShadows: 1
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
-    - _ShoreFoamPower: 0.5
+    - _ShoreFoamPower: 1.6
     - _Smoothness: 0.15
     - _SmoothnessTextureChannel: 0
     - _SparkleStrength: 1.5
@@ -142,17 +145,17 @@ Material:
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 0
-    - _ZWriteMode: 1
+    - _ZWriteMode: 0
     m_Colors:
     - _BaseColor: {r: 0.95, g: 0.68, b: 0.42, a: 0.68}
     - _Color: {r: 0.95, g: 0.68, b: 0.41999996, a: 0.68}
-    - _DeepColor: {r: 0.0074030105, g: 0.022209007, b: 0.06662703, a: 1}
+    - _DeepColor: {r: 0.0045039915, g: 0.0135119585, b: 0.040535852, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _FoamColor: {r: 1, g: 0.99487996, b: 0.988736, a: 1}
-    - _FresnelColor: {r: 0.70660186, g: 0.5364789, b: 0.44943693, a: 1}
-    - _ShallowColor: {r: 0.0699999, g: 0.19999987, b: 0.37999985, a: 1}
+    - _FoamColor: {r: 1, g: 0.9991808, b: 0.99819773, a: 1}
+    - _FresnelColor: {r: 0.6631449, g: 0.55965596, b: 0.5189681, a: 1}
+    - _ShallowColor: {r: 0.06999986, g: 0.19999981, b: 0.3799998, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
-    - _SpecColorSea: {r: 1, g: 0.68, b: 0.31999984, a: 1}
+    - _SpecColorSea: {r: 1, g: 0.68, b: 0.31999978, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &6697282186963884203

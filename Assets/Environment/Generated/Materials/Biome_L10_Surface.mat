@@ -34,7 +34,9 @@ Material:
     - _DepthDeepEnd: 24
     - _DepthFoamDistance: 14
     - _DepthShallowStart: 1.5
+    - _FacetBands: 3
     - _FoamIntensity: 1.15
+    - _FoamSharpness: 0.88
     - _FoamThreshold: 0.84
     - _FresnelPower: 3.5
     - _NormalStrength: 2.4
@@ -50,10 +52,10 @@ Material:
     - _WaveSpeed: 1.25
     - _ZWriteMode: 0
     m_Colors:
-    - _DeepColor: {r: 0.02, g: 0.0699999, b: 0.13999987, a: 1}
-    - _FoamColor: {r: 0.94437504, g: 0.975, b: 0.995, a: 1}
-    - _FresnelColor: {r: 0.3599999, g: 0.45999974, b: 0.5399999, a: 1}
-    - _ShallowColor: {r: 0.08162923, g: 0.32651722, b: 0.43535638, a: 1}
+    - _DeepColor: {r: 0.02, g: 0.06999986, b: 0.1399998, a: 1}
+    - _FoamColor: {r: 0.94859374, g: 0.97875, b: 0.99875, a: 1}
+    - _FresnelColor: {r: 0.35999984, g: 0.45999968, b: 0.5399999, a: 1}
+    - _ShallowColor: {r: 0.09521227, g: 0.38084963, b: 0.5077997, a: 1}
     - _SpecColorSea: {r: 0.96, g: 0.88, b: 0.74, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

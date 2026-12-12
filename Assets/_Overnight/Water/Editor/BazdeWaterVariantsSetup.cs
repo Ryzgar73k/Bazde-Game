@@ -44,9 +44,11 @@ public static class BazdeWaterVariantsSetup
                 return new VariantPreset
                 {
                     amplitude = 0.80f, speed = 1.05f, waveScale = 0.20f, normalStrength = 1.60f,
-                    foamThreshold = 0.88f, foamIntensity = 0.55f, caustic = 0.10f, sparkle = 1.20f,
+                    foamThreshold = 0.88f, foamIntensity = 1.00f, caustic = 0.10f, sparkle = 1.20f,
                     chop = 0.05f, specPower = 96f, specIntensity = 1.05f, fresnelPower = 3.2f,
-                    subsurface = 0f, useDepth = false
+                    subsurface = 0f, useDepth = true, shoreFoam = true,
+                    depthFoamDistance = 8f, shoreFoamPower = 1.9f,
+                    depthTintStart = 1.5f, depthTintEnd = 24f
                 };
             case WaterVariant.ShoreFoam:
                 return new VariantPreset
@@ -64,7 +66,7 @@ public static class BazdeWaterVariantsSetup
                     amplitude = 0.60f, speed = 0.90f, waveScale = 0.18f, normalStrength = 2.60f,
                     foamThreshold = 0.93f, foamIntensity = 0.35f, caustic = 0.22f, sparkle = 0.80f,
                     chop = 0.12f, specPower = 80f, specIntensity = 0.85f, fresnelPower = 3.0f,
-                    subsurface = 0.30f, useDepth = true,
+                    subsurface = 0.30f, useDepth = true, shoreFoam = true,
                     depthFoamDistance = 10f, shoreFoamPower = 2.2f,
                     depthTintStart = 1.5f, depthTintEnd = 24f
                 };
@@ -74,7 +76,9 @@ public static class BazdeWaterVariantsSetup
                     amplitude = 1.55f, speed = 1.50f, waveScale = 0.30f, normalStrength = 3.20f,
                     foamThreshold = 0.64f, foamIntensity = 1.55f, caustic = 0.20f, sparkle = 1.50f,
                     chop = 0.90f, specPower = 38f, specIntensity = 1.30f, fresnelPower = 2.8f,
-                    subsurface = 0f, useDepth = false
+                    subsurface = 0f, useDepth = true, shoreFoam = true,
+                    depthFoamDistance = 12f, shoreFoamPower = 1.6f,
+                    depthTintStart = 1.5f, depthTintEnd = 24f
                 };
             default: // Crystal
                 return new VariantPreset
@@ -82,7 +86,9 @@ public static class BazdeWaterVariantsSetup
                     amplitude = 0.42f, speed = 0.60f, waveScale = 0.14f, normalStrength = 1.00f,
                     foamThreshold = 0.95f, foamIntensity = 0.15f, caustic = 0.05f, sparkle = 2.60f,
                     chop = 0.02f, specPower = 150f, specIntensity = 1.60f, fresnelPower = 2.2f,
-                    subsurface = 0f, useDepth = false
+                    subsurface = 0f, useDepth = true, shoreFoam = true,
+                    depthFoamDistance = 7f, shoreFoamPower = 2.0f,
+                    depthTintStart = 1.5f, depthTintEnd = 24f
                 };
         }
     }
@@ -107,16 +113,38 @@ public static class BazdeWaterVariantsSetup
     [MenuItem("Tools/Parkur/Su - Varyasyon Kurulumu")]
     public static void Install()
     {
+        if (ApplyMaterialsCore() == false) return;
+        EnsureDepthTexture();
+        for (int level = 1; level <= 12; level++)
+            ConfigureSceneDepthCore(level);
+        ConfigureMainMenuDepthCore();
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[BazdeWaterVariants] Su varyasyonlari ve kamera depth kurulumu tamam.");
+    }
+
+    /// <summary>Materyal presetlerini uygular (sahne acmaz, hizli).</summary>
+    public static string ApplyMaterials()
+    {
+        if (ApplyMaterialsCore() == false) return "shader hatasi";
+        EnsureDepthTexture();
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        return "materyaller + global depth guncellendi";
+    }
+
+    static bool ApplyMaterialsCore()
+    {
         var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
         if (shader == null)
         {
             Debug.LogError("[BazdeWaterVariants] Shader bulunamadi: " + ShaderPath);
-            return;
+            return false;
         }
         if (ShaderUtil.ShaderHasError(shader))
         {
             Debug.LogError("[BazdeWaterVariants] Shader derlenemedi, kurulum iptal.");
-            return;
+            return false;
         }
 
         var summary = new System.Text.StringBuilder();
@@ -151,11 +179,9 @@ public static class BazdeWaterVariantsSetup
             summary.AppendLine($"  Level{level}: {kv.Value}  (depth={(GetPreset(kv.Value).useDepth ? "ACIK" : "kapali")})");
         }
 
-        EnsureDepthTexture();
-
         AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-        Debug.Log("[BazdeWaterVariants] Su varyasyonlari kuruldu:\n" + summary);
+        Debug.Log("[BazdeWaterVariants] Su materyalleri:\n" + summary);
+        return true;
     }
 
     static void ApplyVariant(Material mat, Shader shader, WaterVariant v)
@@ -181,6 +207,10 @@ public static class BazdeWaterVariantsSetup
         mat.SetFloat("_ShoreFoamPower", Mathf.Max(0.5f, p.shoreFoamPower));
         mat.SetFloat("_DepthShallowStart", p.depthTintStart);
         mat.SetFloat("_DepthDeepEnd", Mathf.Max(p.depthTintStart + 0.5f, p.depthTintEnd));
+
+        // Flat-shaded low-poly kalite dili: bantli renk/isik + keskin kopuk kenari.
+        mat.SetFloat("_FacetBands", 3f);
+        mat.SetFloat("_FoamSharpness", 0.88f);
 
         // Depth kodu yalnizca ilgili varyantlarda derlenir.
         if (p.useDepth) mat.EnableKeyword("_WATER_DEPTH_FX");
@@ -233,14 +263,18 @@ public static class BazdeWaterVariantsSetup
         }
     }
 
-    /// <summary>Depth kullanan varyantlar icin PC + Mobile renderer'da depth texture'i acar.</summary>
+    /// <summary>
+    /// Global tam ekran depth kopyasini KAPATIR; depth'i yalnizca su kullanan sahnelerin
+    /// ana kamerasinda (UniversalAdditionalCameraData.requiresDepthTexture) acar.
+    /// Boylece menu / su olmayan kameralar bosuna depth kopyasi odemez.
+    /// </summary>
     static void EnsureDepthTexture()
     {
-        EnableDepth(PcRpAssetPath);
-        EnableDepth(MobileRpAssetPath);
+        DisableGlobalDepth(PcRpAssetPath);
+        DisableGlobalDepth(MobileRpAssetPath);
     }
 
-    static void EnableDepth(string path)
+    static void DisableGlobalDepth(string path)
     {
         var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
         if (asset == null)
@@ -251,13 +285,75 @@ public static class BazdeWaterVariantsSetup
 
         var so = new SerializedObject(asset);
         var prop = so.FindProperty("m_RequireDepthTexture");
-        if (prop != null && !prop.boolValue)
+        if (prop != null && prop.boolValue)
         {
-            prop.boolValue = true;
+            prop.boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
-            Debug.Log($"[BazdeWaterVariants] Depth texture acildi: {path}");
+            Debug.Log($"[BazdeWaterVariants] Global depth texture KAPATILDI: {path}");
         }
+    }
+
+    /// <summary>
+    /// Su iceren tek bir bolum sahnesini acar, ana kameralarda depth texture ister ve kaydeder.
+    /// script_eval 60 sn sinirini asmamak icin bolum basina ayri cagrilir.
+    /// </summary>
+    public static string ConfigureSceneDepth(int level)
+    {
+        return ConfigureSceneDepthCore(level);
+    }
+
+    static string ConfigureSceneDepthCore(int level)
+    {
+        string scenePath = $"Assets/Scenes/Level{level}.unity";
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+            scenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+
+        bool any = false;
+        foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
+        {
+            if (cam == null) continue;
+            if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) continue;
+
+            var data = cam.GetUniversalAdditionalCameraData();
+            if (data == null) continue;
+            data.requiresDepthTexture = true;
+            EditorUtility.SetDirty(cam);
+            EditorUtility.SetDirty(data);
+            any = true;
+        }
+
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+        UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+        string msg = $"Level{level}: kamera depth={(any ? "ACIK" : "kamera yok")}";
+        Debug.Log("[BazdeWaterVariants] " + msg);
+        return msg;
+    }
+
+    /// <summary>MainMenu'de su yok -> kamera depth kapali kalir.</summary>
+    public static string ConfigureMainMenuDepth()
+    {
+        return ConfigureMainMenuDepthCore();
+    }
+
+    static string ConfigureMainMenuDepthCore()
+    {
+        string menuPath = "Assets/Scenes/MainMenu.unity";
+        if (!System.IO.File.Exists(menuPath)) return "MainMenu yok";
+        var menu = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+            menuPath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+        foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
+        {
+            if (cam == null) continue;
+            var data = cam.GetUniversalAdditionalCameraData();
+            if (data == null) continue;
+            data.requiresDepthTexture = false;
+            EditorUtility.SetDirty(cam);
+            EditorUtility.SetDirty(data);
+        }
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(menu);
+        UnityEditor.SceneManagement.EditorSceneManager.SaveScene(menu);
+        return "MainMenu: kamera depth=kapali";
     }
 
     [MenuItem("Tools/Parkur/Su - Varyasyonlari Dogrula")]
