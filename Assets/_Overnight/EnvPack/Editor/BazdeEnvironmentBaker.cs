@@ -33,6 +33,13 @@ public static class BazdeEnvironmentBaker
 
     // Deniz kayası yerleşimi
     const int SeaRockTargetCount = 34;
+    // Su üstünde görünen yükseklik (m): kuleler net siluet verir, kayalar kapak olmaz.
+    const float SeaStackExposedMin = 2.5f;
+    const float SeaStackExposedMax = 6.0f;
+    const float SeaRockExposedMin = 1.0f;
+    const float SeaRockExposedMax = 2.5f;
+    // Tabanın su altında kalma derinliği (hava da durmasın, kapak da olmasın)
+    const float SeaRockMinSubmerge = 1.5f;
     // Yamaç foliyaj grubu sayısı
     const int HillGroupTargetCount = 110;
     // Yamaç foliyajı parkura bu yarıçap halkasında yoğunlaşır (m)
@@ -313,10 +320,7 @@ public static class BazdeEnvironmentBaker
 
             // Kümeler halinde: %60 ihtimalle yakında 1-2 kardeş kaya
             var prefab = stacks[rng.Next(stacks.Count)];
-            float scale = Mathf.Lerp(0.75f, 1.6f, (float)rng.NextDouble());
-            float baseY = water.surfaceY - Mathf.Lerp(1.2f, 2.4f, (float)rng.NextDouble());
-
-            AddSeaRock(p, baseY, prefab, scale, rng, output);
+            AddSeaRock(p, prefab, rng, water.surfaceY, output);
             placed++;
 
             int siblings = rng.Next(100) < 60 ? rng.Next(1, 3) : 0;
@@ -326,17 +330,42 @@ public static class BazdeEnvironmentBaker
                 float sd = Mathf.Lerp(4.5f, 11f, (float)rng.NextDouble());
                 Vector3 sp = p + new Vector3(Mathf.Cos(sa) * sd, 0f, Mathf.Sin(sa) * sd);
                 if (IsBlocked(sp, platforms, SeaRockMargin)) continue;
-                AddSeaRock(sp, baseY + Mathf.Lerp(-0.6f, 0.6f, (float)rng.NextDouble()),
-                    stacks[rng.Next(stacks.Count)], Mathf.Lerp(0.45f, 1.05f, (float)rng.NextDouble()),
-                    rng, output);
+                if (sp.x < b.min.x + 10f || sp.x > b.max.x - 10f) continue;
+                if (sp.z < b.min.z + 10f || sp.z > b.max.z - 10f) continue;
+                AddSeaRock(sp, stacks[rng.Next(stacks.Count)], rng, water.surfaceY, output, 0.75f);
             }
         }
         return placed;
     }
 
-    static void AddSeaRock(Vector3 p, float baseY, GameObject prefab, float scale,
-                           System.Random rng, List<Placement> output)
+    /// <summary>
+    /// Kayanın tabanını suyun altında tutarken su üstünde okunur bir siluet
+    /// bırakır: taban Y = surfaceY + gorunen - (meshYuksekligi * olcek).
+    /// </summary>
+    static void AddSeaRock(Vector3 p, GameObject prefab, System.Random rng,
+                           float surfaceY, List<Placement> output, float scaleBias = 1f)
     {
+        float height = PrefabHeight(prefab);
+        if (height <= 0.01f) return;
+
+        // Kule mi kaya mı: FBX yüksekliğine göre ayır (kule ≈ 8.3 m, kaya ≈ 3.3 m).
+        bool isStack = height > 5f;
+        float scale = isStack
+            ? Mathf.Lerp(0.80f, 1.35f, (float)rng.NextDouble())
+            : Mathf.Lerp(1.00f, 2.00f, (float)rng.NextDouble());
+        scale *= scaleBias;
+
+        float worldHeight = height * scale;
+        float exposedMin = isStack ? SeaStackExposedMin : SeaRockExposedMin;
+        float exposedMax = isStack ? SeaStackExposedMax : SeaRockExposedMax;
+
+        // Taban en az SeaRockMinSubmerge su altında kalsın.
+        exposedMax = Mathf.Min(exposedMax, worldHeight - SeaRockMinSubmerge);
+        if (exposedMax < exposedMin) exposedMin = exposedMax * 0.6f;
+
+        float exposed = Mathf.Lerp(exposedMin, exposedMax, (float)rng.NextDouble());
+        float baseY = surfaceY + exposed - worldHeight;
+
         output.Add(new Placement
         {
             prefab = prefab,
@@ -347,6 +376,33 @@ public static class BazdeEnvironmentBaker
                 Mathf.Lerp(-6f, 6f, (float)rng.NextDouble())),
             scale = scale
         });
+    }
+
+    static readonly Dictionary<GameObject, float> PrefabHeightCache = new Dictionary<GameObject, float>();
+
+    /// <summary>
+    /// Prefab'ın kendi (metre) ölçeğindeki dünya yüksekliği. Prefab kökü FBX
+    /// 100× ölçeğini zaten taşıdığı için ek çarpan gerekmez.
+    /// </summary>
+    static float PrefabHeight(GameObject prefab)
+    {
+        if (prefab == null) return 0f;
+        if (PrefabHeightCache.TryGetValue(prefab, out float cached)) return cached;
+
+        var inst = (GameObject)Object.Instantiate(prefab);
+        inst.hideFlags = HideFlags.HideAndDontSave;
+        var bounds = new Bounds();
+        bool first = true;
+        foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+        {
+            if (first) { bounds = r.bounds; first = false; }
+            else bounds.Encapsulate(r.bounds);
+        }
+        float h = first ? 0f : bounds.size.y;
+        Object.DestroyImmediate(inst);
+
+        PrefabHeightCache[prefab] = h;
+        return h;
     }
 
     /// <summary>

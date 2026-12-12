@@ -217,8 +217,14 @@ Shader "Bazde/StylizedWaterVariants"
                 float2 uvB = IN.worldPos.xz * (_PatternScale * 1.47) + float2(-0.025, 0.034) * t;
                 half texA = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvA).r;
                 half texB = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvB).r;
-                float pA = saturate(((float)texA - 0.85) / 0.15);
-                float pB = saturate(((float)texB - 0.85) / 0.15);
+                // Yumusak esik: sert saturate() kenarlari uzak fasetlerde 1 piksellik
+                // beyaz noktalara (speckle) donusur; smoothstep bunu engeller.
+                float pA = smoothstep(0.80, 0.95, (float)texA);
+                float pB = smoothstep(0.80, 0.95, (float)texB);
+
+                // Uzaklikla sonen detay maskesi: pattern hucresi ekranda 1 pikselin
+                // altina dustugunde moire/speckle yerine duz faset kalir.
+                float detailFade = 1.0 - smoothstep(60.0, 130.0, IN.viewDepth);
 
                 float3 H = SafeNormalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _SpecPower);
@@ -227,18 +233,20 @@ Shader "Bazde/StylizedWaterVariants"
 
                 // Keskin caustic cizgileri: yuksek frekansli ornekleme ile ince cizgi,
                 // boylece uzakta buyuk bulanik lekeler yerine ince desen okunur.
+                // Not: 5.5x ornekleme uzakta aliasing yapar; detailFade ile soner.
                 float2 uvC = IN.worldPos.xz * (_PatternScale * 5.5f) + float2(0.055, -0.041) * t;
                 half texC = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvC).r;
-                float pC = saturate(((float)texC - 0.85) / 0.15);
-                float causticLine = step(0.72, pC * pA) * _CausticStrength;
+                float pC = smoothstep(0.80, 0.95, (float)texC);
+                float causticLine = step(0.72, pC * pA) * _CausticStrength * detailFade;
                 color += _ShallowColor.rgb * (half)causticLine;
 
                 // Dalga tepesi kopugu: dar smoothstep -> keskin kenar. Yalnizca gercek
                 // tepelerde, kucuk parcalar halinde (acik denizde dev beyaz leke yok).
                 float crestNoise = (pA - 0.5) * 0.10;
                 float crestFoam = smoothstep(_FoamThreshold + 0.006, _FoamThreshold + 0.028, IN.crest + crestNoise);
-                // Tepenin genisligi yerine noktasal kirilma: yuksek frekansli modulasyon.
-                crestFoam *= smoothstep(0.45, 0.72, pC);
+                // Tepenin genisligi yerine noktasal kirilma: yuksek frekansli modulasyon
+                // yerine alçak frekansli pA kullanilir (pC uzakta speckle uretiyordu).
+                crestFoam *= smoothstep(0.30, 0.60, pA) * detailFade;
 
                 float shoreFoam = 0.0;
             #ifdef _WATER_DEPTH_FX

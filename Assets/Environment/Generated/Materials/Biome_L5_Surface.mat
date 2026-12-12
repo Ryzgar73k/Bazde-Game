@@ -32,16 +32,16 @@ Material:
     m_Floats:
     - _CausticStrength: 0.22
     - _DepthDeepEnd: 24
-    - _DepthFoamDistance: 10
+    - _DepthFoamDistance: 13
     - _DepthShallowStart: 1.5
     - _FacetBands: 3
-    - _FoamIntensity: 0.35
-    - _FoamSharpness: 0.88
-    - _FoamThreshold: 0.93
+    - _FoamIntensity: 0.95
+    - _FoamSharpness: 0.92
+    - _FoamThreshold: 0.88
     - _FresnelPower: 3
     - _NormalStrength: 2.6
     - _PatternScale: 0.045
-    - _ShoreFoamPower: 2.2
+    - _ShoreFoamPower: 1.5
     - _SparkleStrength: 0.8
     - _SpecIntensity: 0.85
     - _SpecPower: 80
