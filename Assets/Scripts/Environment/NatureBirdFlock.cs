@@ -3,12 +3,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Bölüm üzerinde surekli suzulen kus surusu. Kanatlar gercekten cirpar: govde ve iki kanat
-/// ayri mesh olarak uretilir, kanatlar omuz noktasindan doner. Boylece uzaktan "donmus ucak"
-/// gibi degil, canli kus gibi gorunur.
+/// Bölüm üzerinde sürekli süzülen martı sürüsü.
 ///
-/// Kus mesh'i C# ile prosedurel uretilir (bu gorevde kus icin serbest); kaya/foliyaj meshleri
-/// ise mevcut paket varliklaridir. Malzemeler Resources'tan yuklenir (Mat_BirdDark/Mat_BirdLight).
+/// Mesh artık Blender MCP ile üretilen <c>Env_StylizedBird</c> prefab'ından gelir
+/// (flat-shaded, 108 üçgen, omuz pivotlu WingPivot_L/R). Sürü prefab'ı bir kez
+/// örnekler, kanat pivotlarını Z ekseninde döndürerek çırpma/süzülme üretir.
+/// Animator yoktur.
 /// </summary>
 [DefaultExecutionOrder(55)]
 public class NatureBirdFlock : MonoBehaviour
@@ -29,13 +29,19 @@ public class NatureBirdFlock : MonoBehaviour
         public int direction;
     }
 
-    [Header("Suru")]
+    [Header("Prefab")]
+    [Tooltip("Blender MCP ile üretilen kuş prefab'ı (Env_StylizedBird).")]
+    public string prefabPath = "_Overnight/EnvPack/Prefabs/Env_StylizedBird";
+
+    [Header("Sürü")]
     public int birdCount = 6;
-    [Tooltip("Ucus halkasinin yaricapi (metre).")]
+    [Tooltip("Uçuş halkasının yarıçapı (metre).")]
     public Vector2 radiusRange = new Vector2(26f, 52f);
-    [Tooltip("Parkur ust yuzeyine gore ucus yuksekligi.")]
+    [Tooltip("Parkur üst yüzeyine göre uçuş yüksekliği.")]
     public Vector2 heightRange = new Vector2(11f, 20f);
     public float orbitSpeed = 0.20f;
+    [Tooltip("Kuş modelinin dünya ölçeği (kanat açıklığı ≈1.16 m x ölçek).")]
+    public Vector2 scaleRange = new Vector2(0.6f, 1.0f);
 
     [Header("Kanat")]
     public float flapAngle = 46f;
@@ -43,8 +49,7 @@ public class NatureBirdFlock : MonoBehaviour
 
     readonly List<Bird> birds = new List<Bird>();
     Transform container;
-    Material matDark;
-    Material matLight;
+    GameObject birdPrefab;
 
     static NatureBirdFlock instance;
 
@@ -54,10 +59,6 @@ public class NatureBirdFlock : MonoBehaviour
         EnsureExists();
     }
 
-    /// <summary>
-    /// Tek ornek. Editor'de "Reload Domain" kapaliyken statik alan eski oturumdan
-    /// kalabildigi icin once sahnede canli ornek aranir (cift suru olusmasin).
-    /// </summary>
     public static NatureBirdFlock EnsureExists()
     {
         if (instance != null) return instance;
@@ -70,7 +71,7 @@ public class NatureBirdFlock : MonoBehaviour
         }
 
         var go = new GameObject("NatureBirdFlock");
-        return go.AddComponent<NatureBirdFlock>(); // Awake gerisini yapar
+        return go.AddComponent<NatureBirdFlock>();
     }
 
     void Awake()
@@ -84,25 +85,21 @@ public class NatureBirdFlock : MonoBehaviour
         instance = this;
         DontDestroyOnLoad(gameObject);
 
-        LoadMaterials();
+        LoadPrefab();
         SceneManager.sceneLoaded += OnSceneLoaded;
         Rebuild(SceneManager.GetActiveScene());
     }
 
-    void LoadMaterials()
+    void LoadPrefab()
     {
-        matDark = Resources.Load<Material>("Mat_BirdDark");
-        matLight = Resources.Load<Material>("Mat_BirdLight");
-
-        if (matDark == null || matLight == null)
+        // Resources altında değil; doğrudan asset yolundan değil,
+        // editör öncesi kopyalanmış Resources referansından yüklenir.
+        birdPrefab = Resources.Load<GameObject>("Env_StylizedBird");
+        if (birdPrefab == null)
         {
-            // Resources yoksa (or. eski build) sahne malzemesinden turet.
-            var fallback = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            if (fallback != null)
-            {
-                if (matDark == null) matDark = new Material(fallback) { color = new Color(0.19f, 0.15f, 0.12f) };
-                if (matLight == null) matLight = new Material(fallback) { color = new Color(0.72f, 0.66f, 0.55f) };
-            }
+            // Build içinde Resources'a kopyalanmamışsa sessizce geç.
+            Debug.LogWarning("[NatureBirdFlock] Env_StylizedBird Resources'ta yok; " +
+                             "Project Settings > Parkur > Kus Resources'a Kopyala calistirilmali.");
         }
     }
 
@@ -114,7 +111,7 @@ public class NatureBirdFlock : MonoBehaviour
     public void Rebuild(Scene scene)
     {
         Clear();
-        if (matDark == null) return;
+        if (birdPrefab == null) return;
 
         if (!TryCourseCenter(scene, out Vector3 center, out float topY))
         {
@@ -126,10 +123,6 @@ public class NatureBirdFlock : MonoBehaviour
 
         container = new GameObject("Birds").transform;
         container.SetParent(transform, false);
-
-        Mesh body = BuildBodyMesh();
-        Mesh wingL = BuildWingMesh(-1f);
-        Mesh wingR = BuildWingMesh(1f);
 
         var rng = new System.Random(4242 + scene.name.GetHashCode());
         for (int i = 0; i < birdCount; i++)
@@ -147,40 +140,40 @@ public class NatureBirdFlock : MonoBehaviour
                 direction = ((i & 1) == 0) ? 1 : -1
             };
 
-            var root = new GameObject("Bird_" + (i + 1)).transform;
-            root.SetParent(container, false);
-            root.localScale = Vector3.one * Mathf.Lerp(1.25f, 1.9f, (float)rng.NextDouble());
+            var inst = Instantiate(birdPrefab, container);
+            inst.name = "Bird_" + (i + 1);
+            var root = inst.transform;
+            root.localScale = Vector3.one * Mathf.Lerp(scaleRange.x, scaleRange.y, (float)rng.NextDouble());
 
-            AddPart(root, "Body", body, matDark);
-            bird.wingL = AddPart(root, "Wing_L", wingL, matLight);
-            bird.wingR = AddPart(root, "Wing_R", wingR, matLight);
-            // Kanatlar omuz noktasindan donsun: kendi yercekimi merkezi omuzda.
-            bird.wingL.localPosition = new Vector3(-0.10f, 0.02f, 0f);
-            bird.wingR.localPosition = new Vector3(0.10f, 0.02f, 0f);
+            foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+
+            bird.wingL = FindDeep(root, "WingPivot_L");
+            bird.wingR = FindDeep(root, "WingPivot_R");
             bird.root = root;
 
             birds.Add(bird);
         }
-
-        Debug.Log("[NatureBirdFlock] " + scene.name + ": kus=" + birds.Count +
-                  " merkez=" + center.ToString("F1") + " ustY=" + topY.ToString("F1"));
     }
 
-    static Transform AddPart(Transform parent, string name, Mesh mesh, Material mat)
+    static Transform FindDeep(Transform t, string name)
     {
-        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-        go.transform.SetParent(parent, false);
-        go.GetComponent<MeshFilter>().sharedMesh = mesh;
-        var mr = go.GetComponent<MeshRenderer>();
-        mr.sharedMaterial = mat;
-        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        mr.receiveShadows = false;
-        return go.transform;
+        if (t.name == name) return t;
+        for (int i = 0; i < t.childCount; i++)
+        {
+            var r = FindDeep(t.GetChild(i), name);
+            if (r != null) return r;
+        }
+        return null;
     }
 
     void Update()
     {
         float t = Time.time;
+        // Kuş modeli +Z ileri bakar (Blender +Y ileri -> Unity +Z).
         for (int i = 0; i < birds.Count; i++)
         {
             Bird b = birds[i];
@@ -190,32 +183,29 @@ public class NatureBirdFlock : MonoBehaviour
             float cos = Mathf.Cos(ang);
             float sin = Mathf.Sin(ang);
 
-            // Hafif dalgalanma: tam daire yerine yumusak yukseklik salinimi.
             float y = b.height + Mathf.Sin(t * 0.55f + b.phase) * 1.8f;
             Vector3 pos = b.center + new Vector3(cos * b.radius, 0f, sin * b.radius);
             pos.y = y;
             b.root.position = pos;
 
-            // Ucus yonu: daireye teget, yon isaretine gore.
             Vector3 tangent = new Vector3(-sin, 0f, cos) * b.direction;
-            Quaternion look = Quaternion.LookRotation(tangent.normalized, Vector3.up);
+            // Modelin gagası -Z'ye bakar; ileri yön için ters çevir.
+            Quaternion look = Quaternion.LookRotation(-tangent.normalized, Vector3.up);
             float bank = -b.direction * 16f + Mathf.Sin(t * 0.7f + b.phase) * 4f;
             b.root.rotation = look * Quaternion.Euler(-4f, 0f, bank);
 
-            // Kanat cirpma: hizli cirpma ile suzulme arasinda degisen genlik.
-            // Suzulurken kanatlar duz kalir; taban V acisi (dihedral) ile dogal durur.
-            float glide = 0.5f + 0.5f * Mathf.Sin(t * 0.38f + b.flapPhase); // 0..1
+            float glide = 0.5f + 0.5f * Mathf.Sin(t * 0.38f + b.flapPhase);
             float amp = Mathf.Lerp(1f - b.glideBias, 1f, glide);
-            float flap = 8f + Mathf.Sin(t * b.flapRate + b.flapPhase) * flapAngle * amp;
+            float flap = 6f + Mathf.Sin(t * b.flapRate + b.flapPhase) * flapAngle * amp;
 
-            // Sol kanat -X yonunde uzandigi icin ayni yukseklik icin ters isaret gerekir:
-            // boylece iki kanat ucu ayni anda yukari/asagi hareket eder.
-            b.wingL.localRotation = Quaternion.Euler(0f, 0f, -flap);
-            b.wingR.localRotation = Quaternion.Euler(0f, 0f, flap);
+            // Kanatlar ±X yönünde uzanır. Pivot'un yerel Y ekseni gövde
+            // eksenine denk gelir; ters işaretli dönüş kanat uçlarını simetrik
+            // olarak yukarı/aşağı kaldırır.
+            if (b.wingL != null) b.wingL.localRotation = Quaternion.Euler(0f, -flap, 0f);
+            if (b.wingR != null) b.wingR.localRotation = Quaternion.Euler(0f, flap, 0f);
         }
     }
 
-    /// <summary>Editor testleri/olcumleri icin ozet. Sahnedeki gercek cocuklardan sayar.</summary>
     public string Describe()
     {
         int live = 0;
@@ -227,29 +217,34 @@ public class NatureBirdFlock : MonoBehaviour
         if (container != null && container.childCount > 0)
         {
             var t0 = container.GetChild(0);
-            var wl = t0.Find("Wing_L");
-            var wr = t0.Find("Wing_R");
-            sb.AppendFormat(" | ilk: konum={0} kanatL.z={1:F1} kanatR.z={2:F1}",
+            var wl = FindDeep(t0, "WingPivot_L");
+            var wr = FindDeep(t0, "WingPivot_R");
+            sb.AppendFormat(" | ilk: konum={0} kanatL={1:F1} kanatR={2:F1}",
                 t0.position.ToString("F1"),
-                wl != null ? wl.localEulerAngles.z : -1f,
-                wr != null ? wr.localEulerAngles.z : -1f);
+                wl != null ? SignedEulerY(wl.localRotation) : -1f,
+                wr != null ? SignedEulerY(wr.localRotation) : -1f);
         }
         return sb.ToString();
     }
 
-    /// <summary>Belirli kusun kanat acilari (animasyon testi).</summary>
+    /// <summary>Y ekseni dönüşünü -180..180 aralığına indirir (kanat açısı).</summary>
+    static float SignedEulerY(Quaternion q)
+    {
+        float a = q.eulerAngles.y;
+        return a > 180f ? a - 360f : a;
+    }
+
     public string WingAngles(int index)
     {
         if (container == null || index < 0 || index >= container.childCount) return "yok";
         var t = container.GetChild(index);
-        var wl = t.Find("Wing_L");
-        var wr = t.Find("Wing_R");
+        var wl = FindDeep(t, "WingPivot_L");
+        var wr = FindDeep(t, "WingPivot_R");
         if (wl == null || wr == null) return "yok";
         return string.Format("L={0:F1} R={1:F1} konum={2}",
-            wl.localEulerAngles.z, wr.localEulerAngles.z, t.position.ToString("F1"));
+            SignedEulerY(wl.localRotation), SignedEulerY(wr.localRotation), t.position.ToString("F1"));
     }
 
-    /// <summary>Parkur kokunun sinirlarindan merkez ve ust yukseklik cikarir.</summary>
     static bool TryCourseCenter(Scene scene, out Vector3 center, out float topY)
     {
         center = Vector3.zero;
@@ -289,103 +284,5 @@ public class NatureBirdFlock : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (instance == this) instance = null;
-    }
-
-    // ---------------------------------------------------------------------
-    // Prosedurel kus meshleri (yalnizca kus icin serbest)
-    // ---------------------------------------------------------------------
-
-    /// <summary>Govde: +Z yonunde uzanan ince, alti hafif dolgun bir sekil.</summary>
-    static Mesh BuildBodyMesh()
-    {
-        var verts = new List<Vector3>
-        {
-            new Vector3(0f, 0.00f, 0.62f),    // 0 gaga ucu
-            new Vector3(0f, 0.13f, 0.20f),    // 1 sirt tepesi
-            new Vector3(0f, -0.13f, 0.20f),   // 2 karin
-            new Vector3(-0.13f, 0.09f, 0.20f),// 3 sol omuz ust
-            new Vector3(0.13f, 0.09f, 0.20f), // 4 sag omuz ust
-            new Vector3(-0.13f, -0.09f, 0.20f),// 5 sol omuz alt
-            new Vector3(0.13f, -0.09f, 0.20f), // 6 sag omuz alt
-            new Vector3(-0.09f, 0.06f, -0.22f),// 7 sol arka ust
-            new Vector3(0.09f, 0.06f, -0.22f), // 8 sag arka ust
-            new Vector3(-0.09f, -0.06f, -0.22f),// 9 sol arka alt
-            new Vector3(0.09f, -0.06f, -0.22f), // 10 sag arka alt
-            new Vector3(0f, 0.06f, -0.48f),   // 11 kuyruk ust
-            new Vector3(0f, -0.04f, -0.48f),  // 12 kuyruk alt
-        };
-
-        var tris = new List<int>
-        {
-            // Gaga -> omuz halkasi
-            0, 3, 1, 0, 1, 4,
-            0, 2, 5, 0, 6, 2,
-            0, 1, 3, 0, 4, 1,
-            0, 5, 2, 0, 2, 6,
-            // Omuz -> arka halka
-            3, 4, 8, 3, 8, 7,
-            5, 9, 10, 5, 10, 6,
-            3, 7, 9, 3, 9, 5,
-            4, 6, 10, 4, 10, 8,
-            // Arka -> kuyruk
-            7, 8, 11,
-            9, 12, 10,
-            7, 11, 12, 7, 12, 9,
-            8, 10, 12, 8, 12, 11,
-            // Ters yuzler (govde kapali)
-            1, 3, 0, 4, 1, 0,
-            5, 2, 0, 2, 6, 0,
-            8, 4, 3, 7, 8, 3,
-            10, 9, 5, 6, 10, 5,
-            9, 7, 3, 5, 9, 3,
-            10, 6, 4, 8, 10, 4,
-            11, 8, 7, 10, 12, 9,
-            12, 11, 7, 9, 12, 7,
-            12, 10, 8, 11, 12, 8
-        };
-
-        return BuildMesh("BirdBody", verts, tris);
-    }
-
-    /// <summary>
-    /// Bir kanat: omuzdan disa dogru acilan, arka kenari genis bir kanat yuzeyi.
-    /// Iki katman (ust/alt) yok; tek yuzey ve iki yuzlu (backface culling kapali) materyal.
-    /// </summary>
-    static Mesh BuildWingMesh(float side)
-    {
-        // side = -1 sol, +1 sag. Yerel eksen: +X disa, +Z ileri.
-        var verts = new List<Vector3>
-        {
-            new Vector3(0.00f, 0f, 0.20f),                    // 0 omuz on
-            new Vector3(0.00f, 0f, -0.24f),                   // 1 omuz arka
-            new Vector3(side * 0.40f, 0.05f, 0.16f),          // 2 dirsek on
-            new Vector3(side * 0.40f, 0.03f, -0.42f),         // 3 dirsek arka (genis)
-            new Vector3(side * 0.88f, 0.09f, 0.02f),          // 4 kanat ucu on
-            new Vector3(side * 0.88f, 0.07f, -0.36f),         // 5 kanat ucu arka
-            new Vector3(side * 0.62f, 0.06f, -0.62f),         // 6 arka telek ucu
-        };
-
-        var tris = new List<int>
-        {
-            0, 2, 1, 1, 2, 3,
-            2, 4, 3, 3, 4, 5,
-            3, 5, 6,
-            // ters yuz
-            0, 1, 2, 1, 3, 2,
-            2, 3, 4, 3, 5, 4,
-            3, 6, 5
-        };
-
-        return BuildMesh(side < 0 ? "BirdWingL" : "BirdWingR", verts, tris);
-    }
-
-    static Mesh BuildMesh(string name, List<Vector3> verts, List<int> tris)
-    {
-        var mesh = new Mesh { name = name };
-        mesh.SetVertices(verts);
-        mesh.SetTriangles(tris, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
     }
 }
