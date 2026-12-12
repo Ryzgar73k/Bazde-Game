@@ -62,3 +62,6 @@ crashlytics-build.properties
 # OS generated
 .DS_Store
 Thumbs.db
+
+# Gecici onizleme klasoru (elle toplanir, takip edilmez)
+_OvernightPreview/
