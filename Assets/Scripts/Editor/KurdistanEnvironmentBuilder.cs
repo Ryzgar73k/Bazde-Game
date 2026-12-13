@@ -176,8 +176,9 @@ public static class KurdistanEnvironmentBuilder
         motion.verticalBobAmplitude = profile.SurfaceBobAmp;
         motion.verticalBobSpeed = profile.SurfaceBobSpeed;
 
-        // 7. BOXOPHOBIC Low-Poly ağaçlar ve kayalar (kaleler kaldırıldı)
-        PopulateNatureAndDistantLandmarks(envRoot, courseCenterXZ, innerValleyRadius, fallThresholdY, profile, biome, shared);
+        // Yeni Zagros prefabı koruları içerir. Eski dekor sadece yedek geometri için kullanılır.
+        if (biome.ZagrosMountainsPrefab == null)
+            PopulateNatureAndDistantLandmarks(envRoot, courseCenterXZ, innerValleyRadius, fallThresholdY, profile, biome, shared);
 
         // 8. Büyük sabit adalara görsel kaya/taş kökleri (Prefab, collider yok)
         CreateIslandRockRoots(scene, envRoot, fallThresholdY, shared);

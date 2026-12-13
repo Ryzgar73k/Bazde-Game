@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// Basit üçüncü şahıs takip kamerası. Ekranın sağ tarafını sürükleyerek (veya fare sağ tık) döner.
+/// Parkur rotasını veya oyuncunun elle belirlediği bakış yönünü takip eder.
 /// </summary>
 [DefaultExecutionOrder(50)]
 public class ThirdPersonCamera : MonoBehaviour
@@ -25,6 +25,15 @@ public class ThirdPersonCamera : MonoBehaviour
     public float lookSmoothing = 26f;
     [Tooltip("Zıplama ve ani hareketlerde anında kilitlenme (titreme önlemek için kapalı tutulur)")]
     public bool lockInstant = false;
+
+    [Header("Otomatik parkur takibi")]
+    [Min(0f)] public float manualLookDelay = 1.6f;
+    [Min(1f)] public float maxTurnSpeed = 180f;
+    [Min(0f)] public float routeDistance = 3.6f;
+    CourseCameraRoute route;
+    float manualLookRemaining;
+    float turnVelocity;
+    float assistedDistance;
 
     [HideInInspector] public int configVersion = 0;
     public const int LatestConfigVersion = 3;
@@ -102,11 +111,13 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void Start()
     {
+        route = new CourseCameraRoute(gameObject.scene.name, Object.FindObjectsByType<PressureButton>());
         if (target != null) smoothedTarget = target.position;
         yaw = initialYaw;
         targetYaw = yaw;
         targetPitch = pitch;
         currentDistance = distance;
+        ResetRoute();
 
         // PC editöründe fareyi ekranda kilitle (istediğin gibi serbestçe dönmek için)
         if (!Application.isMobilePlatform)
@@ -237,12 +248,56 @@ public class ThirdPersonCamera : MonoBehaviour
         pitch = targetPitch = initialPitch;
         if (target != null) smoothedTarget = target.position;
         currentDistance = distance;
+        ResetRoute();
 
         Vector3 pivot = smoothedTarget + Vector3.up * height;
         Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 castDir = -(rot * Vector3.forward);
-        currentDistance = ResolveCameraCollision(pivot, castDir, distance);
+        currentDistance = ResolveCameraCollision(pivot, castDir, assistedDistance);
         transform.SetPositionAndRotation(pivot + castDir * currentDistance, rot);
+    }
+
+    void ResetRoute()
+    {
+        turnVelocity = manualLookRemaining = 0f;
+        assistedDistance = distance;
+        route?.Reset();
+        if (route == null || !target || !ControlSettings.AutoCamera) return;
+        if (route.TryHeading(target.position, out float heading))
+        {
+            yaw = targetYaw = heading;
+            assistedDistance = Mathf.Max(distance, routeDistance);
+        }
+    }
+
+    void UpdateLook(float dt, bool falling)
+    {
+        var look = PlayerInputState.ConsumeLook();
+        bool guided = ControlSettings.AutoCamera && route != null;
+        bool manual = PlayerInputState.TouchLookHeld || look.sqrMagnitude > .0001f;
+        if (manual)
+            manualLookRemaining = manualLookDelay;
+        else
+            manualLookRemaining = Mathf.Max(0, manualLookRemaining - dt);
+
+        if (guided && !manual && !falling && !PlayerInputState.InputBlocked && manualLookRemaining <= 0f
+            && route.TryHeading(target.position, out float heading))
+        {
+            targetYaw = Mathf.SmoothDampAngle(targetYaw, heading, ref turnVelocity,
+                .22f, maxTurnSpeed, dt);
+            targetPitch = Mathf.MoveTowards(targetPitch, initialPitch, 34f * dt);
+        }
+        else
+        {
+            turnVelocity = 0f;
+            targetYaw += look.x;
+            targetPitch = Mathf.Clamp(targetPitch - look.y, minPitch, maxPitch);
+        }
+        float desired = guided ? Mathf.Max(distance, routeDistance) : distance;
+        assistedDistance = Mathf.Lerp(assistedDistance, desired, 1f - Mathf.Exp(-5f * dt));
+        float lookFactor = lookSmoothing > 0.01f ? (1f - Mathf.Exp(-lookSmoothing * dt)) : 1f;
+        yaw = Mathf.LerpAngle(yaw, targetYaw, lookFactor);
+        pitch = Mathf.Lerp(pitch, targetPitch, lookFactor);
     }
 
     void Update()
@@ -390,14 +445,6 @@ public class ThirdPersonCamera : MonoBehaviour
         if (target == null) return;
 
         float dt = Time.deltaTime;
-        Vector2 look = PlayerInputState.ConsumeLook();
-        targetYaw += look.x;
-        targetPitch = Mathf.Clamp(targetPitch - look.y, minPitch, maxPitch);
-
-        float lookFactor = lookSmoothing > 0.01f ? (1f - Mathf.Exp(-lookSmoothing * dt)) : 1f;
-        yaw = Mathf.LerpAngle(yaw, targetYaw, lookFactor);
-        pitch = Mathf.Lerp(pitch, targetPitch, lookFactor);
-
         Vector3 rawTarget = target.position;
         bool isFallWatching = false;
         float minWatchY = float.NegativeInfinity;
@@ -408,6 +455,8 @@ public class ThirdPersonCamera : MonoBehaviour
                 isFallWatching = true;
         }
 
+        if (dt <= 0f) { PlayerInputState.ConsumeLook(); return; }
+        UpdateLook(dt, isFallWatching);
         if (lockInstant || (!isFallWatching && (rawTarget - smoothedTarget).sqrMagnitude > 16f))
         {
             smoothedTarget = rawTarget;
@@ -443,7 +492,7 @@ public class ThirdPersonCamera : MonoBehaviour
         Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 castDir = -(rot * Vector3.forward);
 
-        float targetDist = ResolveCameraCollision(pivot, castDir, distance);
+        float targetDist = ResolveCameraCollision(pivot, castDir, assistedDistance);
         float blendSpeed = targetDist < currentDistance ? collisionSnapSpeed : collisionRecoverSpeed;
         float distFactor = 1f - Mathf.Exp(-blendSpeed * dt);
         currentDistance = Mathf.Lerp(currentDistance, targetDist, distFactor);

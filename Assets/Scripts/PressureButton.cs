@@ -17,6 +17,8 @@ public class PressureButton : MonoBehaviour
     public bool IsPressed { get; private set; }
 
     private Vector3 capRestPos;
+    private Color lightRestColor;
+    private float lightRestIntensity;
 
     void Awake()
     {
@@ -28,16 +30,69 @@ public class PressureButton : MonoBehaviour
 
         if (buttonCap != null)
             capRestPos = buttonCap.localPosition;
+
+        if (indicatorLight != null)
+        {
+            lightRestColor = indicatorLight.color;
+            lightRestIntensity = indicatorLight.intensity;
+        }
     }
 
     void OnTriggerEnter(Collider other)
     {
-        if (IsPressed) return;
+        if (!IsPlayer(other)) return;
+        TryPress();
+    }
 
+    /// <summary>
+    /// Oyuncu plakadan ayrılınca buton görsel olarak eski hâline döner ve
+    /// yeniden basılabilir hale gelir. Köprünün süresinin dolmasını beklemez;
+    /// böylece oyuncu tekrar basmak için plakaya geri çıkabilir.
+    /// </summary>
+    void OnTriggerExit(Collider other)
+    {
+        if (!IsPlayer(other)) return;
+        Release();
+    }
+
+    bool IsPlayer(Collider other)
+    {
         var player = other.GetComponentInParent<PlayerController>();
-        if (player == null && !other.CompareTag("Player")) return;
+        return player != null || other.CompareTag("Player");
+    }
 
+    /// <summary>
+    /// Köprü hâlâ açık/iniyorken tekrar basmayı engeller; boştayken bastırır.
+    /// Kalıcı açık kalan kapılar (süreli inişi olmayanlar) bu kontrolü atlar.
+    /// </summary>
+    void TryPress()
+    {
+        if (IsPressed) return;
+        if (!IsReady) return;
         Activate();
+    }
+
+    /// <summary>
+    /// Süreli hedeflerin hepsi kapalı ve hareketsizken buton yeniden basılabilir.
+    /// <para>
+    /// Kalıcı hedefler (holdDuration = 0, örn. tek yönlü açılan kapılar) hiç
+    /// kapanmadığı için burada atlanır. Atlanmazlarsa buton sonsuza kadar
+    /// "basılı" kalır ve köprü bir daha açılamaz.
+    /// </para>
+    /// </summary>
+    bool IsReady
+    {
+        get
+        {
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var target = targets[i];
+                if (target == null) continue;
+                if (target.holdDuration <= 0f) continue;
+                if (target.IsActivated || target.IsLowering) return false;
+            }
+            return true;
+        }
     }
 
     public void Activate()
@@ -63,5 +118,32 @@ public class PressureButton : MonoBehaviour
 
         if (LevelHUD.Instance != null && !string.IsNullOrEmpty(toastMessage))
             LevelHUD.Instance.ShowToast(toastMessage);
+    }
+
+    /// <summary>Butonu görsel olarak eski hâline döndürür ve yeniden basılabilir yapar.</summary>
+    void Release()
+    {
+        if (!IsPressed) return;
+        IsPressed = false;
+
+        if (buttonCap != null)
+            buttonCap.localPosition = capRestPos;
+
+        if (indicatorLight != null)
+        {
+            indicatorLight.color = lightRestColor;
+            indicatorLight.intensity = lightRestIntensity;
+        }
+    }
+
+    /// <summary>
+    /// Emniyet agi: oyuncu plakada kalip hic ayrilmasa bile, kopruler geri indikten
+    /// sonra buton kendini birakir. Plakadan cikip tekrar basmak yeterli olur.
+    /// </summary>
+    void Update()
+    {
+        if (!IsPressed) return;
+        if (!IsReady) return;
+        Release();
     }
 }

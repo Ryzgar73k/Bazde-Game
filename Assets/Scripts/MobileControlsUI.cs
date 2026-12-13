@@ -13,6 +13,40 @@ public class MobileControlsUI : MonoBehaviour
 {
     public bool showOnDesktop = true; // Editörde test için açık bırak
 
+    private RectTransform bigJumpRect;
+    private RectTransform smallJumpRect;
+    private VirtualJoystick joystick;
+    private RectTransform dynamicTouchArea;
+    private Image joystickBgImage;
+
+    void OnEnable()
+    {
+        // Ayarlar değiştiği anda (Pause sırasında timeScale = 0 olsa bile) düzeni uygula.
+        ControlSettings.OnSettingsChanged += ApplyControlSettings;
+        // Duraklatma sırasında kaçırılan değişiklikleri devam ederken aynı karede uygula.
+        ApplyControlSettings();
+    }
+
+    void OnDisable()
+    {
+        ControlSettings.OnSettingsChanged -= ApplyControlSettings;
+    }
+
+    /// <summary>Zıplama/joystick modu değişince düzeni aynı karede günceller.</summary>
+    void ApplyControlSettings()
+    {
+        bool single = ControlSettings.UsesSingleJumpButton;
+        if (smallJumpRect != null) smallJumpRect.gameObject.SetActive(!single);
+        if (bigJumpRect != null) bigJumpRect.gameObject.SetActive(true);
+
+        bool dynamicJoy = ControlSettings.UsesDynamicJoystick;
+        if (joystick != null) joystick.dynamicJoystick = dynamicJoy;
+        if (dynamicTouchArea != null) dynamicTouchArea.gameObject.SetActive(dynamicJoy);
+        if (joystickBgImage != null) joystickBgImage.raycastTarget = !dynamicJoy;
+        if (joystick != null && !dynamicJoy && joystick.background != null)
+            joystick.background.anchoredPosition = joystick.homeAnchoredPosition;
+    }
+
     private const string LeftJoystickSpritePath = "UI/Mobile/left-joystick";
     private const string SunHandleSpritePath = "UI/Mobile/sun";
     private const string BigJumpSpritePath = "UI/Mobile/high-jump";
@@ -38,8 +72,8 @@ public class MobileControlsUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasGO.transform.SetParent(transform, false);
 
-        // Kamera döndürme alanı (ekranın sağ %60'ı, çoklu dokunuş destekli)
-        var lookArea = CreateRect("LookArea", canvasGO.transform, new Vector2(0.4f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+        // Kamera döndürme alanı (ekranın sağ yarısı, çoklu dokunuş destekli)
+        var lookArea = CreateRect("LookArea", canvasGO.transform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
         AddImage(lookArea.gameObject, new Color(0, 0, 0, 0));
         lookArea.gameObject.AddComponent<LookPad>();
 
@@ -58,11 +92,32 @@ public class MobileControlsUI : MonoBehaviour
         handleImg.preserveAspect = true;
         handleImg.raycastTarget = false;
 
+        // Dinamik modda dokunma alanı: ekranın SOL YARISI (0,0)-(0.5,1).
+        // Sabit modda joystick kendi görselinin üzerinden dokunma alır.
+        // Not: stretch anchor'da offset'ler zaten sıfır; localPosition atamak alanı kaydırır.
+        var dynamicTouchArea = CreateRect("DynamicJoystickArea", canvasGO.transform,
+            new Vector2(0f, 0f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+        var dynAreaImg = AddImage(dynamicTouchArea.gameObject, new Color(0, 0, 0, 0));
+        dynAreaImg.raycastTarget = true;
+
         var joy = joyBg.gameObject.AddComponent<VirtualJoystick>();
         joy.handle = handle;
         joy.radius = 122f;
         joy.idleSpinSpeed = 16f;
         joy.activeSpinSpeed = 165f;
+        joy.background = joyBg;
+        joy.dynamicTouchArea = dynamicTouchArea;
+        joy.homeAnchoredPosition = new Vector2(315f, 325f);
+        joy.dynamicJoystick = ControlSettings.UsesDynamicJoystick;
+
+        var dynArea = dynamicTouchArea.gameObject.AddComponent<DynamicJoystickArea>();
+        dynArea.joystick = joy;
+
+        dynamicTouchArea.gameObject.SetActive(joy.dynamicJoystick);
+        joyBgImg.raycastTarget = !joy.dynamicJoystick;
+        joystick = joy;
+        this.dynamicTouchArea = dynamicTouchArea;
+        joystickBgImage = joyBgImg;
 
         // 2. SAĞ BÜYÜK ZIPLAMA BUTONU (Hilavêtin - Tam / Yüksek Zıplama, daha içe doğru)
         Sprite bigJumpSprite = LoadMobileSprite(BigJumpSpritePath);
@@ -77,6 +132,7 @@ public class MobileControlsUI : MonoBehaviour
             PlayerInputState.TouchJumpHeld = true;
         };
         bigJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+        bigJumpRect = bigJump;
 
         // 3. SAĞ KÜÇÜK ZIPLAMA BUTONU (Hilavêtin - Kısa / Alçak Zıplama, büyük butonun sol altında)
         Sprite smallJumpSprite = LoadMobileSprite(SmallJumpSpritePath);
@@ -91,6 +147,9 @@ public class MobileControlsUI : MonoBehaviour
             PlayerInputState.TouchJumpHeld = false;
         };
         smallJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
+        smallJumpRect = smallJump;
+
+        ApplyControlSettings();
     }
 
     static Sprite LoadMobileSprite(string resourcePath)
@@ -208,11 +267,26 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
     public float idleSpinSpeed = 16f;
     public float activeSpinSpeed = 165f;
 
+    [Header("Dinamik Mod")]
+    public RectTransform background;             // Dokunuşla taşınacak arka plan (joystick gövdesi)
+    public RectTransform dynamicTouchArea;       // Sol yarıdaki görünmez dokunma alanı
+    public Vector2 homeAnchoredPosition;         // Bırakınca dönülecek dinlenme konumu
+    public bool dynamicJoystick;
+
     RectTransform rt;
     int activePointerId = int.MinValue;
     Vector2 currentInput;
+    Vector2 dynamicCenterOffset;
 
-    void Awake() { rt = (RectTransform)transform; }
+    /// <summary>Bu joystick şu anda bir parmak tarafından sahiplenilmiş mi?</summary>
+    public bool IsHeld => activePointerId != int.MinValue;
+
+    void Awake()
+    {
+        rt = (RectTransform)transform;
+        if (homeAnchoredPosition == Vector2.zero)
+            homeAnchoredPosition = rt.anchoredPosition;
+    }
 
     void Update()
     {
@@ -229,10 +303,13 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
         currentInput = Vector2.zero;
         if (handle != null) handle.anchoredPosition = Vector2.zero;
         PlayerInputState.TouchMove = Vector2.zero;
+        if (dynamicJoystick && background != null) background.anchoredPosition = homeAnchoredPosition;
     }
 
     public void OnPointerDown(PointerEventData e)
     {
+        // Dinamik modda dokunma alanı yönetir; gövde kendi başına dokunma almaz.
+        if (dynamicJoystick) return;
         if (activePointerId != int.MinValue) return;
         activePointerId = e.pointerId;
         OnDrag(e);
@@ -240,6 +317,7 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
 
     public void OnDrag(PointerEventData e)
     {
+        if (dynamicJoystick) return;
         if (e.pointerId != activePointerId) return;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out Vector2 local);
         Vector2 v = Vector2.ClampMagnitude(local, radius);
@@ -250,11 +328,109 @@ public class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler,
 
     public void OnPointerUp(PointerEventData e)
     {
+        if (dynamicJoystick) return;
         if (e.pointerId != activePointerId) return;
         activePointerId = int.MinValue;
         currentInput = Vector2.zero;
         handle.anchoredPosition = Vector2.zero;
         PlayerInputState.TouchMove = Vector2.zero;
+    }
+
+    // ---------- Dinamik mod API (DynamicJoystickArea tarafından çağrılır) ----------
+
+    /// <summary>Dinamik dokunuş başlatır: joystick gövdesini dokunulan noktaya taşır.</summary>
+    public bool DynamicBegin(Vector2 screenPoint, Camera cam, int pointerId)
+    {
+        if (activePointerId != int.MinValue) return false;
+        activePointerId = pointerId;
+        MoveBackgroundTo(screenPoint, cam);
+        DynamicUpdate(screenPoint, cam);
+        return true;
+    }
+
+    /// <summary>Dokunuş sürüklendiğinde yönü günceller.</summary>
+    public void DynamicUpdate(Vector2 screenPoint, Camera cam)
+    {
+        if (background == null || handle == null) return;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(background, screenPoint, cam, out Vector2 local);
+        Vector2 v = Vector2.ClampMagnitude(local - dynamicCenterOffset, radius);
+        handle.anchoredPosition = v;
+        currentInput = v / radius;
+        PlayerInputState.TouchMove = currentInput;
+    }
+
+    /// <summary>Dokunuş bittiğinde gövdeyi dinlenme konumuna döndürür.</summary>
+    public void DynamicEnd(int pointerId)
+    {
+        if (pointerId != activePointerId) return;
+        activePointerId = int.MinValue;
+        currentInput = Vector2.zero;
+        if (handle != null) handle.anchoredPosition = Vector2.zero;
+        PlayerInputState.TouchMove = Vector2.zero;
+        if (background != null) background.anchoredPosition = homeAnchoredPosition;
+    }
+
+    void MoveBackgroundTo(Vector2 screenPoint, Camera cam)
+    {
+        if (background == null) return;
+        RectTransform parentRt = background.parent as RectTransform;
+        if (parentRt == null) return;
+
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, screenPoint, cam, out Vector2 pLocal))
+        {
+            // background anchori (0,0) sol-alt kose -> anchoredPosition = yerel nokta - kose
+            Vector2 anchorPos = pLocal - parentRt.rect.min;
+            Vector2 half = background.sizeDelta * 0.5f;
+            Rect pr = parentRt.rect;
+            anchorPos.x = Mathf.Clamp(anchorPos.x, half.x, pr.width - half.x);
+            anchorPos.y = Mathf.Clamp(anchorPos.y, half.y, pr.height - half.y);
+            background.anchoredPosition = anchorPos;
+        }
+
+        // Kenara sınırlandığı için merkez kaydıysa, kaymayı sakla: ilk dokunuş yine tam sıfır olsun.
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(background, screenPoint, cam, out Vector2 inBg);
+        dynamicCenterOffset = inBg;
+    }
+}
+
+/// <summary>
+/// Dinamik joystick dokunma alanı: sol taraftaki görünmez alanı kaplar,
+/// ilk dokunuşu sahiplenir ve ilgili <see cref="VirtualJoystick"/>'i yönetir.
+/// Sabit modda tüm olayları yok sayar (joystick kendi gövdesinden çalışır).
+/// </summary>
+public class DynamicJoystickArea : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+{
+    public VirtualJoystick joystick;
+    int activePointerId = int.MinValue;
+
+    void OnDisable()
+    {
+        if (joystick != null && activePointerId != int.MinValue)
+            joystick.DynamicEnd(activePointerId);
+        activePointerId = int.MinValue;
+    }
+
+    public void OnPointerDown(PointerEventData e)
+    {
+        if (joystick == null || !joystick.dynamicJoystick) return;
+        if (activePointerId != int.MinValue) return;
+        if (joystick.DynamicBegin(e.position, e.pressEventCamera, e.pointerId))
+            activePointerId = e.pointerId;
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (joystick == null || !joystick.dynamicJoystick) return;
+        if (e.pointerId != activePointerId) return;
+        joystick.DynamicUpdate(e.position, e.pressEventCamera);
+    }
+
+    public void OnPointerUp(PointerEventData e)
+    {
+        if (joystick == null) return;
+        if (e.pointerId != activePointerId) return;
+        joystick.DynamicEnd(activePointerId);
+        activePointerId = int.MinValue;
     }
 }
 
@@ -263,22 +439,31 @@ public class LookPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointe
 {
     int activePointerId = int.MinValue;
 
-    void OnDisable() { activePointerId = int.MinValue; }
+    void OnDisable()
+    {
+        activePointerId = int.MinValue;
+        PlayerInputState.TouchLookHeld = false;
+    }
 
     public void OnPointerDown(PointerEventData e)
     {
-        if (activePointerId == int.MinValue) activePointerId = e.pointerId;
+        // Yalnızca boştayken tek parmak sahiplenir; diğer parmaklar kamera alanını kullanabilir.
+        if (activePointerId != int.MinValue) return;
+        activePointerId = e.pointerId;
+        PlayerInputState.TouchLookHeld = true;
     }
 
     public void OnDrag(PointerEventData e)
     {
-        if (activePointerId == int.MinValue) activePointerId = e.pointerId;
+        // Sıkı takip: yalnızca bu alanı sahiplenen parmağın sürüklemesi kameraya gider.
         if (e.pointerId == activePointerId) PlayerInputState.TouchLookDelta += e.delta;
     }
 
     public void OnPointerUp(PointerEventData e)
     {
-        if (e.pointerId == activePointerId) activePointerId = int.MinValue;
+        if (e.pointerId != activePointerId) return;
+        activePointerId = int.MinValue;
+        PlayerInputState.TouchLookHeld = false;
     }
 }
 

@@ -16,7 +16,7 @@ public static class SettingsPanelUI
             "SettingsOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.74f), false, true);
 
-        float cardHeight = allowResetProgress ? 820f : 725f;
+        float cardHeight = allowResetProgress ? 1060f : 965f;
         RectTransform card = RuntimeUIFactory.CreateRect(
             "SettingsCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(1040f, cardHeight), Vector2.zero);
@@ -89,12 +89,54 @@ public static class SettingsPanelUI
         AddSliderRow("KAMERA HASSASİYETİ", 0.4f, 2f, SaveManager.Settings.cameraSensitivity, -537f,
             v => v.ToString("0.00") + "x", v => SaveManager.SetCameraSensitivity(v, false));
 
+        // --- Seçenek satırı: etiket solda, değer butonu sağda; tıklayınca sıradaki seçeneğe geçer ---
+        void AddChoiceRow(string label, string[] optionLabels, Func<int> getIndex, Action<int> setIndex, float y)
+        {
+            RuntimeUIFactory.CreateLabel(
+                label + "Label", card, label, 22, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+                new Vector2(0.5f, 1f), new Vector2(300f, 40f), new Vector2(-320f, y));
+
+            int index = Mathf.Clamp(getIndex(), 0, optionLabels.Length - 1);
+            Button choiceButton = RuntimeUIFactory.CreateButton(
+                label + "Button", card, optionLabels[index], new Vector2(0.5f, 1f), new Vector2(400f, 66f),
+                new Vector2(140f, y), RuntimeUIFactory.ButtonDark, null, 23);
+
+            void Refresh()
+            {
+                index = Mathf.Clamp(getIndex(), 0, optionLabels.Length - 1);
+                RuntimeUIFactory.SetButtonLabel(choiceButton, optionLabels[index]);
+            }
+
+            choiceButton.onClick.AddListener(() =>
+            {
+                int next = (getIndex() + 1) % optionLabels.Length;
+                setIndex(next);
+                Refresh();
+            });
+            Refresh();
+        }
+
+        AddChoiceRow("KAMERA TAKİBİ",
+            new[] { "OTOMATİK", "MANUEL" },
+            () => ControlSettings.AutoCamera ? 0 : 1,
+            i => ControlSettings.AutoCamera = i == 0, -627f);
+
+        AddChoiceRow("ZIPLAMA MODU",
+            new[] { "TEK BUTON", "İKİ BUTON" },
+            () => (int)ControlSettings.JumpMode,
+            i => ControlSettings.JumpMode = (JumpControlMode)i, -712f);
+
+        AddChoiceRow("JOYSTICK MODU",
+            new[] { "SABİT", "DİNAMİK" },
+            () => (int)ControlSettings.JoystickMode,
+            i => ControlSettings.JoystickMode = (JoystickControlMode)i, -797f);
+
         // --- İlerlemeyi sıfırla (yalnızca Ana Menü'den, çift onaylı) ---
         if (allowResetProgress)
         {
             Button resetButton = RuntimeUIFactory.CreateButton(
                 "ResetProgressButton", card, "İLERLEMEYİ SIFIRLA", new Vector2(0.5f, 1f), new Vector2(460f, 64f),
-                new Vector2(0f, -650f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
+                new Vector2(0f, -888f), new Color(0.55f, 0.14f, 0.16f, 1f), null, 23);
 
             resetButton.onClick.AddListener(() => ShowResetConfirmation(overlay));
         }
@@ -108,11 +150,14 @@ public static class SettingsPanelUI
             onClose?.Invoke();
         }
 
-        float closeY = allowResetProgress ? -742f : -648f;
+        float closeY = allowResetProgress ? -972f : -880f;
         RuntimeUIFactory.CreateButton(
             "CloseButton", card, "KAPAT", new Vector2(0.5f, 1f), new Vector2(340f, 64f),
             new Vector2(0f, closeY), RuntimeUIFactory.ButtonDark, () => Close(), 24);
 
+        // Kart ekrana sigmiyorsa (16:9 disi en/boy oranlari) esit oranli kucult.
+        var fit = overlay.gameObject.AddComponent<SettingsPanelFit>();
+        fit.Setup(card, cardHeight);
         return overlay.gameObject;
     }
 

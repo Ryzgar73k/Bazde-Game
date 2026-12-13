@@ -1920,6 +1920,7 @@ public static class KurdistanEnvironmentAssets
             pMr.receiveShadows = true;
         }
 
+        ZagrosLandscapeImporter.Apply(root, levelNumber);
         return SaveOrUpdatePrefab(root, $"{BiomePrefabsDir}/ZagrosMountains_L{levelNumber}.prefab");
     }
 

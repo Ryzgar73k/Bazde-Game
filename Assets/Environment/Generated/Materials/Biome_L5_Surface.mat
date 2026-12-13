@@ -8,15 +8,16 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Biome_L5_Surface
-  m_Shader: {fileID: 4800000, guid: 9100b52d0560c3245b728b63eb951f56, type: 3}
+  m_Shader: {fileID: 4800000, guid: 629d19d4c5013e440b36e998831c4fa5, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _WATER_DEPTH_FX
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
+  m_CustomRenderQueue: 3000
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -29,20 +30,32 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _FoamThreshold: 0.77
-    - _FresnelPower: 3.5
-    - _NormalStrength: 2.2
+    - _CausticStrength: 0.22
+    - _DepthDeepEnd: 24
+    - _DepthFoamDistance: 13
+    - _DepthShallowStart: 1.5
+    - _FacetBands: 3
+    - _FoamIntensity: 0.95
+    - _FoamSharpness: 0.92
+    - _FoamThreshold: 0.88
+    - _FresnelPower: 3
+    - _NormalStrength: 2.6
     - _PatternScale: 0.045
-    - _SpecIntensity: 0.9
-    - _SpecPower: 72
-    - _WaveAmplitude: 1.4
-    - _WaveScale: 0.25
-    - _WaveSpeed: 1.6
+    - _ShoreFoamPower: 1.5
+    - _SparkleStrength: 0.8
+    - _SpecIntensity: 0.85
+    - _SpecPower: 80
+    - _SubsurfaceStrength: 0.3
+    - _WaveAmplitude: 0.6
+    - _WaveChop: 0.12
+    - _WaveScale: 0.18
+    - _WaveSpeed: 0.9
+    - _ZWriteMode: 0
     m_Colors:
-    - _DeepColor: {r: 0.012, g: 0.11, b: 0.24, a: 1}
-    - _FoamColor: {r: 0.98, g: 0.96, b: 0.88, a: 1}
-    - _FresnelColor: {r: 0.34, g: 0.62, b: 0.74, a: 1}
-    - _ShallowColor: {r: 0.04, g: 0.38, b: 0.48, a: 1}
+    - _DeepColor: {r: 0.010150838, g: 0.100754134, b: 0.25849155, a: 1}
+    - _FoamColor: {r: 0.97999996, g: 0.96, b: 0.88, a: 1}
+    - _FresnelColor: {r: 0.19980727, g: 0.62, b: 0.72524285, a: 1}
+    - _ShallowColor: {r: 0.070862256, g: 0.6731929, b: 0.8503492, a: 1}
     - _SpecColorSea: {r: 1, g: 0.86, b: 0.58, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
