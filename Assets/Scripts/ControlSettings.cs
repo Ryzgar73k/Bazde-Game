@@ -26,6 +26,23 @@ public enum JoystickControlMode
 public static class ControlSettings
 {
     private const string KeyJumpMode = "Bazde_JumpMode";
+    private const string KeyAutoCamera = "Bazde_AutoCamera";
+    private static bool autoCamera;
+
+    public static bool AutoCamera
+    {
+        get { EnsureLoaded(); return autoCamera; }
+        set
+        {
+            EnsureLoaded();
+            if (autoCamera == value) return;
+            autoCamera = value;
+            PlayerPrefs.SetInt(KeyAutoCamera, value ? 1 : 0);
+            PlayerPrefs.Save();
+            OnSettingsChanged?.Invoke();
+        }
+    }
+
     private const string KeyJoystickMode = "Bazde_JoystickMode";
 
     private static bool loaded;
@@ -80,6 +97,7 @@ public static class ControlSettings
     {
         if (loaded) return;
         loaded = true;
+        autoCamera = PlayerPrefs.GetInt(KeyAutoCamera, 1) != 0;
 
         int j = PlayerPrefs.GetInt(KeyJumpMode, (int)JumpControlMode.DualButtons);
         jumpMode = j == (int)JumpControlMode.SingleButton ? JumpControlMode.SingleButton : JumpControlMode.DualButtons;

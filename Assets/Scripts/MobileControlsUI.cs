@@ -439,12 +439,18 @@ public class LookPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointe
 {
     int activePointerId = int.MinValue;
 
-    void OnDisable() { activePointerId = int.MinValue; }
+    void OnDisable()
+    {
+        activePointerId = int.MinValue;
+        PlayerInputState.TouchLookHeld = false;
+    }
 
     public void OnPointerDown(PointerEventData e)
     {
         // Yalnızca boştayken tek parmak sahiplenir; diğer parmaklar kamera alanını kullanabilir.
-        if (activePointerId == int.MinValue) activePointerId = e.pointerId;
+        if (activePointerId != int.MinValue) return;
+        activePointerId = e.pointerId;
+        PlayerInputState.TouchLookHeld = true;
     }
 
     public void OnDrag(PointerEventData e)
@@ -455,7 +461,9 @@ public class LookPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointe
 
     public void OnPointerUp(PointerEventData e)
     {
-        if (e.pointerId == activePointerId) activePointerId = int.MinValue;
+        if (e.pointerId != activePointerId) return;
+        activePointerId = int.MinValue;
+        PlayerInputState.TouchLookHeld = false;
     }
 }
 

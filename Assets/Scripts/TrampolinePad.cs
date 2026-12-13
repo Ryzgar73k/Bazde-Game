@@ -1,9 +1,8 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Üzerine basan oyuncuyu belirli aralıklarla (varsayılan 2 saniyede bir) havaya fırlatan trambolin bileşeni.
-/// (Örn: Merkez_Trambolin_Yuzeyi nesnesine eklenir)
+/// Yay sıkışıp açılırken çarpışma yüzeyi ve fırlatma yüksekliği sabit kalır.
 /// </summary>
 public class TrampolinePad : MonoBehaviour
 {
@@ -33,7 +32,14 @@ public class TrampolinePad : MonoBehaviour
     private PlayerController cachedPlayer;
     private CharacterController cachedPlayerCC;
     private bool playerTouchReported;
-    private Vector3 originalScale;
+    private const float Compression = 0.41f;
+    private const float PressTime = 0.085f;
+    private MeshFilter padFilter;
+    private Mesh sourceMesh, springMesh;
+    private Vector3[] vertices;
+    private float[] restY, travel;
+    private Transform riderModel;
+    private Vector3 riderRest;
     private Coroutine squashRoutine;
 
     public void ApplyConfigMigration()
@@ -56,7 +62,6 @@ public class TrampolinePad : MonoBehaviour
         var all = GetComponents<TrampolinePad>();
         if (all.Length > 1 && all[0] != this) { enabled = false; return; }
         ApplyConfigMigration();
-        originalScale = transform.localScale;
         padCollider = GetComponent<Collider>();
         padRenderer = GetComponent<Renderer>();
         timer = bounceImmediatelyOnStep ? bounceInterval : 0f;
@@ -69,8 +74,54 @@ public class TrampolinePad : MonoBehaviour
             StopCoroutine(squashRoutine);
             squashRoutine = null;
         }
-        if (originalScale.sqrMagnitude > 0.0001f)
-            transform.localScale = originalScale;
+        SetTravel(0f);
+        riderModel = null;
+        playerTouchReported = false;
+    }
+
+    void OnDestroy()
+    {
+        if (springMesh == null) return;
+        if (padFilter != null && padFilter.sharedMesh == springMesh)
+            padFilter.sharedMesh = sourceMesh;
+        Destroy(springMesh);
+    }
+
+    bool PrepareSpring()
+    {
+        if (springMesh != null) return true;
+        padFilter = GetComponent<MeshFilter>();
+        if (padFilter == null) return false;
+        sourceMesh = padFilter.sharedMesh;
+        if (sourceMesh == null || !sourceMesh.isReadable) return false;
+
+        // Platformun altına kıvrılan uç sabit kalır. Tabla yerel Y=0.75'te başlar.
+        springMesh = padFilter.mesh;
+        springMesh.MarkDynamic();
+        vertices = springMesh.vertices;
+        restY = new float[vertices.Length];
+        travel = new float[vertices.Length];
+        Bounds bounds = sourceMesh.bounds;
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            restY[i] = vertices[i].y;
+            travel[i] = Mathf.Clamp01(restY[i] / 0.75f);
+        }
+        bounds.Expand(new Vector3(0f, 0.32f, 0f));
+        springMesh.bounds = bounds;
+        return true;
+    }
+
+    void SetTravel(float offset)
+    {
+        if (springMesh == null) return;
+        for (int i = 0; i < vertices.Length; i++)
+            vertices[i].y = restY[i] + travel[i] * offset;
+        springMesh.SetVertices(vertices, 0, vertices.Length,
+            UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
+        if (riderModel != null)
+            riderModel.localPosition = riderRest + riderModel.parent.InverseTransformVector(
+                transform.TransformVector(Vector3.up * offset));
     }
 
     public void NotifyPlayerStepped(PlayerController player)
@@ -84,6 +135,7 @@ public class TrampolinePad : MonoBehaviour
 
     void Update()
     {
+        if (squashRoutine != null || Time.deltaTime <= 0f) return;
         if (cachedPlayer == null)
         {
             cachedPlayer = Object.FindAnyObjectByType<PlayerController>();
@@ -94,7 +146,8 @@ public class TrampolinePad : MonoBehaviour
         if (cachedPlayer == null || cachedPlayerCC == null)
             return;
 
-        bool onPad = playerTouchReported || IsPlayerOnTrampoline();
+        bool onPad = cachedPlayer.canControl && cachedPlayer.VerticalVelocity <= 0f
+            && (playerTouchReported || IsPlayerOnTrampoline());
         playerTouchReported = false;
 
         if (onPad)
@@ -102,10 +155,11 @@ public class TrampolinePad : MonoBehaviour
             timer += Time.deltaTime;
             if (timer >= bounceInterval)
             {
-                ProceduralGameAudio.Play(bounceSound, ProceduralGameAudio.TrampolineJumpAudio, 0.95f, 0.04f);
-                cachedPlayer.Bounce(bounceHeight);
-                TriggerSquashStretch();
                 timer = 0f;
+                if (PrepareSpring())
+                    squashRoutine = StartCoroutine(SquashStretchRoutine(cachedPlayer));
+                else
+                    Launch(cachedPlayer);
             }
         }
         else
@@ -115,31 +169,45 @@ public class TrampolinePad : MonoBehaviour
         }
     }
 
-    void TriggerSquashStretch()
+    void Launch(PlayerController player)
     {
-        if (!gameObject.activeInHierarchy) return;
-        if (squashRoutine != null) StopCoroutine(squashRoutine);
-        squashRoutine = StartCoroutine(SquashStretchRoutine());
+        ProceduralGameAudio.Play(bounceSound, ProceduralGameAudio.TrampolineJumpAudio, 0.95f, 0.04f);
+        player.Bounce(bounceHeight);
     }
 
-    IEnumerator SquashStretchRoutine()
+    IEnumerator SquashStretchRoutine(PlayerController player)
     {
-        Vector3 squashed = new Vector3(originalScale.x * 1.08f, originalScale.y * 0.78f, originalScale.z * 1.08f);
+        if (player.animator != null && player.animator.transform.parent == player.transform)
+        {
+            riderModel = player.animator.transform;
+            riderRest = riderModel.localPosition;
+        }
         float t = 0f;
-        while (t < 0.08f)
+        while (t < PressTime)
         {
             t += Time.deltaTime;
-            transform.localScale = Vector3.Lerp(originalScale, squashed, Mathf.Clamp01(t / 0.08f));
+            SetTravel(-Compression * Mathf.Sin(Mathf.Clamp01(t / PressTime) * Mathf.PI * .5f));
             yield return null;
         }
-        t = 0f;
-        while (t < 0.16f)
+        if (player != null && player.canControl && player.VerticalVelocity <= 0f
+            && !player.IsMantling && player == cachedPlayer && IsPlayerOnTrampoline())
+            Launch(player);
+
+        // Hızlı açılma, ardından iki küçük sönümlü salınım.
+        for (t = 0f; t < .32f;)
         {
             t += Time.deltaTime;
-            transform.localScale = Vector3.Lerp(squashed, originalScale, Mathf.Clamp01(t / 0.16f));
+            float offset = -Compression * Mathf.Exp(-15f*t) * Mathf.Cos(32f*t);
+            if (riderModel != null && (offset >= 0f || t >= .05f))
+            {
+                riderModel.localPosition = riderRest;
+                riderModel = null;
+            }
+            SetTravel(offset);
             yield return null;
         }
-        transform.localScale = originalScale;
+        SetTravel(0f);
+        playerTouchReported = false;
         squashRoutine = null;
     }
 
@@ -194,4 +262,3 @@ public class TrampolinePad : MonoBehaviour
         return playerFeet.y >= (b.max.y - 0.25f) && playerFeet.y <= (b.max.y + verticalPad);
     }
 }
-

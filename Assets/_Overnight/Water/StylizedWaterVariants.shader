@@ -196,20 +196,21 @@ Shader "Bazde/StylizedWaterVariants"
 
                 // Bantli difuz: her ucgen faseti net isik kademesi alir.
                 float ndotl = saturate(dot(N, L));
-                float qLight = floor(ndotl * bands + 0.001) / bands;
-                qLight = lerp(0.42, 1.18, qLight);
+                float band = ndotl * bands;
+                float qLight = (floor(band) + smoothstep(.40, .60, frac(band))) / bands;
+                qLight = lerp(0.67, 1.12, qLight);
 
                 // Renk tabani biyom paletidir; faset egimi (N.x/N.z yonu) hafif ton kaydirir.
                 // (Genis dalga boyu + bantli tepeden renk = buyuk lekeler; bu yuzden kullanilmaz.)
                 float slope = saturate(1.0 - N.y);
                 float faceTint = saturate(0.5 + 0.5 * dot(N.xz, normalize(float2(0.6, 0.8))));
-                half baseMix = (half)(0.24 + slope * 1.5 + (faceTint - 0.5) * 0.12);
+                half baseMix = (half)(0.43 + slope * 1.2 + (faceTint - 0.5) * 0.32);
                 half3 baseWater = lerp(_DeepColor.rgb, _ShallowColor.rgb, baseMix) * (half)qLight;
 
                 // Keskin fresnel bandi (yumusak sis yok).
                 float fres = pow(1.0h - saturate((half)dot(N, V)), (half)_FresnelPower);
-                fres = smoothstep(0.34, 0.52, fres);
-                half3 color = lerp(baseWater, _FresnelColor.rgb, (half)(fres * 0.55));
+                fres = smoothstep(0.22, 0.72, fres);
+                half3 color = lerp(baseWater, _FresnelColor.rgb, (half)(fres * 0.34));
 
                 // Toon specular: faset uzerinde tek, keskin parlak nokta.
                 float t = _Time.y * _WaveSpeed;
@@ -231,13 +232,8 @@ Shader "Bazde/StylizedWaterVariants"
                 spec = smoothstep(0.55, 0.72, spec) * _SpecIntensity;
                 color += (half3)mainLight.color * _SpecColorSea.rgb * (half)spec;
 
-                // Keskin caustic cizgileri: yuksek frekansli ornekleme ile ince cizgi,
-                // boylece uzakta buyuk bulanik lekeler yerine ince desen okunur.
-                // Not: 5.5x ornekleme uzakta aliasing yapar; detailFade ile soner.
-                float2 uvC = IN.worldPos.xz * (_PatternScale * 5.5f) + float2(0.055, -0.041) * t;
-                half texC = SAMPLE_TEXTURE2D(_WaveTex, sampler_WaveTex, uvC).r;
-                float pC = smoothstep(0.80, 0.95, (float)texC);
-                float causticLine = step(0.72, pC * pA) * _CausticStrength * detailFade;
+                // Keep highlights on broad wave crests, without a fine repeating grid.
+                float causticLine = smoothstep(.62, .94, IN.crest) * _CausticStrength * detailFade;
                 color += _ShallowColor.rgb * (half)causticLine;
 
                 // Dalga tepesi kopugu: dar smoothstep -> keskin kenar. Yalnizca gercek
@@ -260,10 +256,10 @@ Shader "Bazde/StylizedWaterVariants"
                 float shoreT = saturate(1.0 - waterDepth / max(0.5, _DepthFoamDistance));
                 shoreT = pow(shoreT, max(0.5, _ShoreFoamPower));
                 float wobble = (pB - 0.5) * 0.14;
-                float band = smoothstep(0.66, 0.76, shoreT + wobble);
+                float shoreBand = smoothstep(0.66, 0.76, shoreT + wobble);
                 // Su hattina yapisik ince beyaz cizgi (yumusak sis degil, bant).
                 float waterline = 1.0 - smoothstep(0.35, 0.85, waterDepth);
-                shoreFoam = saturate(band * 1.35 + waterline) * _FoamIntensity;
+                shoreFoam = saturate(shoreBand * 1.35 + waterline) * _FoamIntensity;
 
                 // Var03: derinlige gore renk gecisi + sig suda alttan parlayan isik.
                 // Uzak/sig gecisinde ekran derinligi kaba oldugu icin yalnizca cok yakin

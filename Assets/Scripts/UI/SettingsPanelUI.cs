@@ -116,15 +116,20 @@ public static class SettingsPanelUI
             Refresh();
         }
 
+        AddChoiceRow("KAMERA TAKİBİ",
+            new[] { "OTOMATİK", "MANUEL" },
+            () => ControlSettings.AutoCamera ? 0 : 1,
+            i => ControlSettings.AutoCamera = i == 0, -627f);
+
         AddChoiceRow("ZIPLAMA MODU",
             new[] { "TEK BUTON", "İKİ BUTON" },
             () => (int)ControlSettings.JumpMode,
-            i => ControlSettings.JumpMode = (JumpControlMode)i, -632f);
+            i => ControlSettings.JumpMode = (JumpControlMode)i, -712f);
 
         AddChoiceRow("JOYSTICK MODU",
             new[] { "SABİT", "DİNAMİK" },
             () => (int)ControlSettings.JoystickMode,
-            i => ControlSettings.JoystickMode = (JoystickControlMode)i, -717f);
+            i => ControlSettings.JoystickMode = (JoystickControlMode)i, -797f);
 
         // --- İlerlemeyi sıfırla (yalnızca Ana Menü'den, çift onaylı) ---
         if (allowResetProgress)

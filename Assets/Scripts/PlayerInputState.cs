@@ -10,6 +10,7 @@ public static class PlayerInputState
     // Mobil UI tarafından yazılır
     public static Vector2 TouchMove;
     public static Vector2 TouchLookDelta; // bu karedeki piksel değişimi
+    public static bool TouchLookHeld;
     public static bool TouchRun;          // koşma butonu basılı mı (toggle değil, basılı tutma)
     public static bool TouchJumpPressed;  // bu karede zıplama basıldı
     public static bool TouchJumpHeld;     // zıplama butonu basılı tutuluyor mu
@@ -128,6 +129,7 @@ public static class PlayerInputState
     public static void ResetTouchInput()
     {
         TouchMove = Vector2.zero;
+        TouchLookHeld = false;
         TouchLookDelta = Vector2.zero;
         TouchRun = false;
         TouchJumpPressed = false;
