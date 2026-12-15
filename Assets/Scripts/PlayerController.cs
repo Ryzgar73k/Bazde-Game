@@ -857,6 +857,8 @@ public class PlayerController : MonoBehaviour
 
         bool allowStepDownSnap = grounded && !jumpedThisFrame && verticalVelocity <= 0.1f;
 
+        if (cc == null || !cc.enabled) return;
+
         cc.Move(move);
 
         if (allowStepDownSnap && !cc.isGrounded && verticalVelocity <= 0.1f)
