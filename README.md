@@ -1,6 +1,6 @@
 # Bazde-Game
 
-Unity 6 (`6000.6.9f1`, URP) ile geliştirilen 3D mobil & PC parkur oyunu projesi (**Güncel Sürüm: `v0.7.2`**).
+Unity 6 (`6000.6.9f1`, URP) ile geliştirilen 3D mobil & PC parkur oyunu projesi (**Güncel Sürüm: `v0.7.3`**).
 
 ---
 
@@ -35,21 +35,21 @@ git clone https://github.com/Ryzgar73k/Bazde-Game.git
 
 ---
 
-## Sahne ve Sistem Mimarisi (`v0.7.2`)
+## Sahne ve Sistem Mimarisi (`v0.7.3`)
 
 - **Tam Sahne Akışı (`Assets/Scenes/`):**
-  - **`MainMenu.unity`:** Zagros kaya platosu üzerinde 3D `BazdeHero` vitrini, sis-bağımsız 21 ışınlı güneş (`SkySunUnlitNoFog`), karakteri takip eden oyuncu isim etiketi, uçan kuşlar ve çift dokunuşlu çıkış sekansı (1. basışta zemin + karakter senkron titremesi & `Panic`, 2. basışta `SweepFall` ile düşüş).
-  - **`Tutorial.unity`:** Dümdüz `+Z` parkur akışı, kutusuz büyük yüksek kontrastlı 6 aşamalı öğretici, butonlarla uyumlu **tam dairesel SDF spotlight** (`TutorialCircleSpotlight.shader`), görüşü kapatmayan zemine yapışık 11 noktalı altın hedef halkası (`TutorialGroundRing`) ve gerçek girdi doğrulamalı aşama geçişleri.
-  - **`Level1`–`Level12`:** Zagros dağları ve dalgalı stilize URP deniz biyomları, Ay kraterleri düşük yerçekimi bölümü ve Newroz finali (`NewrozBoostGate`, 21 ışınlı güneş, `NewrozFireworksFinale`).
+  - **`MainMenu.unity`:** Zagros kaya platosu üzerinde 3D `BazdeHero` vitrini, karaktere tıklayınca/dokununca tekrar el sallama (`Wave`), sis-bağımsız 21 ışınlı güneş (`SkySunUnlitNoFog`), karakteri takip eden oyuncu isim etiketi, uçan kuşlar ve çift dokunuşlu çıkış sekansı (1. basışta zemin + karakter senkron titremesi & `Panic`, 2. basışta `SweepFall` ile düşüş).
+  - **`Tutorial.unity`:** Dümdüz `+Z` parkur akışı, stilize köpüklü URP su, kutusuz büyük yüksek kontrastlı 6 aşamalı öğretici, butonlarla uyumlu **tam dairesel SDF spotlight** (`TutorialCircleSpotlight.shader`), görüşü kapatmayan zemine yapışık 11 noktalı altın hedef halkası (`TutorialGroundRing`) ve gerçek girdi doğrulamalı aşama geçişleri.
+  - **`Level1`–`Level12`:** Tamamı stilize köpüklü URP su (`Bazde/StylizedWaterVariants`) ile Zagros dağları biyomları, Ay kraterleri düşük yerçekimi bölümü (`Level9`, 11 sn köprü süresi) ve Newroz finali (`NewrozBoostGate` URP parçacıkları, 21 ışınlı güneş, `NewrozFireworksFinale`).
   - **`Sandbox.unity`:** Tüm engel türlerini ve respawn/ragdoll mekaniklerini hızlı test etmek için bağımsız test sahnesi.
 - **Fizik, Etkileşim & Oyun Hissi ("Juice"):**
-  - **Karakter & Ragdoll (`PlayerController`, `FootIK`):** 52 kemikli low-poly `BazdeHero`, `coyoteTime`, `jumpBuffer`, otomatik kenar tutunma (`Auto Ledge Mantle`), düşme/engel temasında ragdoll + garanti respawn failsafe, dönen silindir çarpma *pulse* efekti.
-  - **Konveyör Bant (`ConveyorBelt` + `ConveyorMeshPalette`):** İleri (yeşil), geri (kırmızı), yana (sarı) yönüne göre doğal KayKit gövde rengi, koyu kayan bant + beyaz oklar ve kenardan temiz düşüş için kırpılmış solid collider.
-  - **Standart Boost Çemberleri (`NewrozBoostGate`):** Tüm dik ve eğimli (`hoop_*`, `hoop_angled_*`) çemberlere çalışma anında otomatik bağlanan 16 segmentli gövde collider + yalnızca iç delik tetikleyicisi.
+  - **Karakter & Ragdoll (`PlayerController`, `FootIK`):** 52 kemikli low-poly `BazdeHero`, `coyoteTime`, `jumpBuffer`, senkronize kenar tırmanma (`Auto Ledge Mantle` → `Locomotion` anlık geçiş), düşme/engel temasında ragdoll + garanti respawn failsafe, dönen silindir çarpma *pulse* efekti.
+  - **Konveyör Bant (`ConveyorBelt` + `ConveyorMeshPalette`):** `CourseCameraRoute` üzerinden parkur yönüne göre ileri itenler kesin **yeşil**, geri itenler kesin **kırmızı** gövde; koyu kayan bant + beyaz oklar ve kenardan temiz düşüş için kırpılmış solid collider.
+  - **Standart Boost Çemberleri (`NewrozBoostGate`):** Tüm dik ve eğimli (`hoop_*`, `hoop_angled_*`) çemberlere çalışma anında otomatik bağlanan 16 segmentli gövde collider, yalnızca iç delik tetikleyicisi ve URP kıvılcım patlaması.
   - **Zemin Engelleri & Halat Ağı:** `PressureButton`, `RotatingHazard` (testere), `TimedSpikeTrap` solid collider & `FootIK` desteği; `RopeNetPlatform` elastik görsel esneme; `ActivatedBridge` & `BlinkingPlatform` düşmeden/kaybolmadan önce uyarı titremesi; kararlı `Checkpoint` / `RespawnManager`.
 - **Skor, Kayıt ve Liderlik Tablosu:**
   - `SaveManager` (JSON yerel kayıt: kilitli bölümler, en iyi süreler, toplanan güneşler, overall skor) ve `OverallScoreCalculator` (süre + toplanan güneş dengeli puanlama formülü).
-- **Android Build (`v0.7.2`):** `com.bazde.parkur`, `bundleVersion: 0.7.2`, `AndroidBundleVersionCode: 6`, `IL2CPP` + `ARM64`, `CompressWithLz4HC`, `ManagedStrippingLevel.Medium`, GitHub Releases (`v0.7.2` APK).
+- **Android Build (`v0.7.3`):** `com.bazde.parkur`, `bundleVersion: 0.7.3`, `AndroidBundleVersionCode: 7`, `IL2CPP` + `ARM64`, `CompressWithLz4HC`, `ManagedStrippingLevel.Medium`, GitHub Releases (`v0.7.3` APK).
 
 ---
 
@@ -57,10 +57,10 @@ git clone https://github.com/Ryzgar73k/Bazde-Game.git
 
 | Dosya | Kapsam | Durum / Sorumlu |
 |---|---|---|
-| [`LEVEL_AUDIT_REPORT.md`](LEVEL_AUDIT_REPORT.md) | 13 sahnenin salt-okunur mantık ve yerleşim denetimi | **Yalnızca `Level5` (`Gunes_11`, bitişin 3.6m arkasında)** manuel düzeltme bekliyor; diğer 12 sahne temiz |
-| [`PLAYFAB_WORKER_GUIDE.md`](PLAYFAB_WORKER_GUIDE.md) & [`Tools/CloudflareWorker/worker_overall_score.js`](Tools/CloudflareWorker/worker_overall_score.js) | PlayFab Overall Score & oyuncu adı liderlik tablosu Cloudflare Worker entegrasyonu | **Diğer ekip üyesi** tarafından kurulup devreye alınacak |
-| [`AUDIO_ASSET_GUIDE.md`](AUDIO_ASSET_GUIDE.md) | Tüm SFX ve müzik dosyaları için detaylı süre, format ve çeşitlendirme listesi (`GameAudioManager` altyapısı hazır) | **Sonradan yapılacak** |
-| [`EVOLUTION_VIDEO_GUIDE.md`](EVOLUTION_VIDEO_GUIDE.md) | 9 GitHub kilometre taşından sabit açılı 1080p gelişim videosu & FFmpeg montaj akışı | **Aktif** (`EvolutionCaptureTool.cs` + `Tools/EvolutionVideo/run_evolution_capture.ps1`) |
+| [`AUDIO_ASSET_GUIDE.md`](AUDIO_ASSET_GUIDE.md) | Tüm SFX ve müzik dosyaları için detaylı süre, format ve çeşitlendirme listesi (`GameAudioManager` altyapısı hazır) | **Sıradaki Görev** — Ses varlıklarının hazırlanıp eklenmesi |
+| [`PLAYFAB_WORKER_GUIDE.md`](PLAYFAB_WORKER_GUIDE.md) & [`Tools/CloudflareWorker/worker_overall_score.js`](Tools/CloudflareWorker/worker_overall_score.js) | PlayFab Overall Score & oyuncu adı liderlik tablosu Cloudflare Worker entegrasyonu | **Sıradaki Görev (Diğer ekip üyesi)** — Kurulum ve doğrulama |
+| [`LEVEL_AUDIT_REPORT.md`](LEVEL_AUDIT_REPORT.md) | 13 sahnenin mantık ve yerleşim denetim raporu | **Tamamlandı** (`Level5` `Gunes_11` düzeltildi; 13/13 sahne temiz) |
+| [`EVOLUTION_VIDEO_GUIDE.md`](EVOLUTION_VIDEO_GUIDE.md) | 9 GitHub kilometre taşından sabit açılı 1080p gelişim videosu & tüm bölümler tanıtım klibi | **Tamamlandı** (`EvolutionCaptureTool.cs` + `Tools/EvolutionVideo/`) |
 
 ---
 
@@ -69,16 +69,13 @@ git clone https://github.com/Ryzgar73k/Bazde-Game.git
 ### Tamamlanan Fazlar
 - [x] **Faz 1 (`v0.1.0`):** KayKit `Level1`–`Level4`, temel hareket/zıplama, Foot/Hand IK ve ilk Android APK (PR `#2`)
 - [x] **Faz 2 (`v0.2.0`):** `BazdeHero` 52 kemikli karakter, `Level5`–`Level10`, 21 ışınlı güneş, 3 katmanlı su sıçraması ve `ThirdPersonCamera v3` (PR `#6`)
-- [x] **Faz 3 (`v0.7.0`–`v0.7.2`):**
-  - [x] **Ana Menü, Pause, Ayarlar & Seviye Seçimi:** 12 bölüm + Tutorial + Sandbox, Zagros 3D ana menü, `Panic` + `SweepFall` çıkış sekansı, JSON kayıt (`SaveManager`)
-  - [x] **Kürdistan Güneşi & Overall Score Formülü:** Tüm bölümlerde tek tür 21 ışınlı güneş + süre/güneş dengeli overall skor hesaplama ve uçuşlu HUD toplama animasyonu
+- [x] **Faz 3 (`v0.7.0`–`v0.7.3`):**
+  - [x] **Ana Menü, Pause, Ayarlar & Seviye Seçimi:** 12 bölüm + Tutorial + Sandbox, Zagros 3D ana menü, karaktere tıklayınca el sallama, `Panic` + `SweepFall` çıkış sekansı, JSON kayıt (`SaveManager`)
+  - [x] **Kürdistan Güneşi & Overall Score Formülü:** Tüm bölümlerde tek tür 21 ışınlı güneş, `Level5` `Gunes_11` yerleşim düzeltmesi, süre/güneş dengeli overall skor hesaplama ve uçuşlu HUD toplama animasyonu
   - [x] **Tutorial & UI Yenilemesi:** Dümdüz `+Z` Tutorial, büyük kutusuz başlıklar, dairesel SDF spotlight, 11 noktalı zemin hedef halkası
-  - [x] **Fizik, Collider, Ragdoll & Juice:** Konveyör bant renk/kenar düzeltmesi, standart boost halkaları, düğme/testere/diken/halat ağı etkileşimleri, süreli köprü titreme + kaybolma, ragdoll respawn garantisi ve checkpoint kararlılığı (PR `#10`, `#11`, `#12`)
-  - [x] **Stilize URP Su & Zagros Çevresi:** Low-poly kayalar, bitki örtüsü, kuşlar, sis-bağımsız güneş ve köpüklü stilize su
+  - [x] **Fizik, Collider, Ragdoll, Mantle & Juice:** Konveyör bant yeşil/kırmızı yön renkleri + kenar düşüşü, standart boost halkaları + URP parçacıkları, düğme/testere/diken/halat ağı etkileşimleri, `Level9` Ay köprü süresi (11 sn), senkronize kenar tırmanma, ragdoll respawn garantisi ve checkpoint kararlılığı
+  - [x] **Stilize URP Su & Gelişim Videoları:** Tüm 14 sulu sahnede (`MainMenu`, `Tutorial`, `Level1`–`Level12`) köpüklü stilize su, 9 kilometre taşı gelişim videosu ve tüm bölümler tanıtım klibi
 
-### Sıradaki & Ekip Görevleri
-- [ ] **Gelişim Videosu (`EVOLUTION_VIDEO_GUIDE.md`):** 9 kilometre taşı yakalama ve FFmpeg montajı *(devam ediyor)*
-- [ ] **Level 5 `Gunes_11` Konumu (`LEVEL_AUDIT_REPORT.md`):** `Level5.unity` içinde `Gunes_11`'in `LevelGoal` önüne alınması *(manuel sahne düzenlemesi)*
+### Sıradaki Görevler
+- [ ] **Ses Efektleri ve Müzik Varlıkları (`AUDIO_ASSET_GUIDE.md`):** Hazır `GameAudioManager` altyapısına SFX ve müzik dosyalarının eklenmesi
 - [ ] **PlayFab Overall Score Worker (`PLAYFAB_WORKER_GUIDE.md`):** Cloudflare Worker dağıtımı ve liderlik tablosu doğrulaması *(diğer ekip üyesi)*
-- [ ] **Ses Efektleri ve Müzik Varlıkları (`AUDIO_ASSET_GUIDE.md`):** Hazır `GameAudioManager` altyapısına SFX ve müzik dosyalarının eklenmesi *(sonradan yapılacak)*
-- [ ] **Teknik Bakım & Optimizasyon:** Büyük scriptlerin modülerleştirilmesi, efekt havuzlama (*Object Pooling*) ve kullanılmayan örnek klasör temizliği
