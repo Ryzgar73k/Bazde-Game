@@ -36,6 +36,9 @@ public class MainMenuUI : MonoBehaviour
     private GameObject levelPanel;
     private GameObject settingsPanel;
     private GameObject leaderboardPanel;
+    private Text quitLabel;
+    private bool quitConfirmArmed;
+    private Coroutine quitConfirmCoroutine;
     private Text leaderboardSubtitle;
     private Text leaderboardLevelLabel;
     private Text leaderboardStatus;
@@ -102,6 +105,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void OpenPlayerNameModal(bool allowCancel)
     {
+        CancelQuitConfirm();
         if (nameModalPanel != null) Destroy(nameModalPanel);
         nameModalPanel = PlayerNameModalUI.Show(
             canvas.transform,
@@ -156,15 +160,15 @@ public class MainMenuUI : MonoBehaviour
         scrim.texture = CreateRightScrimTexture();
         scrim.raycastTarget = false;
 
-        // ---------- SOL ÜST: Daha Büyük Stilize BAZDE Logosu ----------
+        // ---------- SOL ÜST: Büyük ve Güçlü Stilize BAZDE Logosu ----------
         Sprite logoSprite = RuntimeUIFactory.LoadUiSprite("ui_logo_bazde");
         if (logoSprite != null)
         {
             RectTransform logoRect = RuntimeUIFactory.CreateRect(
                 "TitleLogo", canvas.transform,
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(640f, 232f),
-                new Vector2(RuntimeUIFactory.SafeMarginX + 312f, -(RuntimeUIFactory.SafeMarginY + 104f)));
+                new Vector2(880f, 318f),
+                new Vector2(RuntimeUIFactory.SafeMarginX + 430f, -(RuntimeUIFactory.SafeMarginY + 138f)));
             var logoImg = logoRect.gameObject.AddComponent<Image>();
             logoImg.sprite = logoSprite;
             logoImg.preserveAspect = true;
@@ -220,10 +224,11 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -189f), UIButtonStyle.Secondary,
             OpenSettings, 32);
 
-        RuntimeUIFactory.CreateButton(
+        Button quitBtn = RuntimeUIFactory.CreateButton(
             "QuitButton", canvas.transform, "Çıkış", new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -189f), UIButtonStyle.Danger,
             QuitGame, 32);
+        quitLabel = quitBtn != null ? quitBtn.GetComponentInChildren<Text>() : null;
 
         // ---------- SAĞ ALT: İlerleme Özeti (Menü bloğunun hemen altında, eşit ritimde, boşluksuz) ----------
         RectTransform summaryPill = RuntimeUIFactory.CreateRect(
@@ -345,17 +350,64 @@ public class MainMenuUI : MonoBehaviour
 
     private void OnContinueClicked()
     {
+        CancelQuitConfirm();
         LoadLevel(SaveManager.GetContinueLevel());
     }
 
     private void OpenSettings()
     {
+        CancelQuitConfirm();
         if (settingsPanel != null) return;
         settingsPanel = SettingsPanelUI.Show(canvas.transform, () => settingsPanel = null);
     }
 
+    private void CancelQuitConfirm()
+    {
+        if (!quitConfirmArmed) return;
+        quitConfirmArmed = false;
+        if (quitConfirmCoroutine != null)
+        {
+            StopCoroutine(quitConfirmCoroutine);
+            quitConfirmCoroutine = null;
+        }
+        if (quitLabel != null) quitLabel.text = "Çıkış";
+        MenuHeroShowcaseAnimator.SetSad(false);
+    }
+
+    private System.Collections.IEnumerator ResetQuitConfirmAfterDelay(float seconds)
+    {
+        float elapsed = 0f;
+        while (elapsed < seconds)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        quitConfirmCoroutine = null;
+        CancelQuitConfirm();
+    }
+
     private void QuitGame()
     {
+        // Mobil ve masaüstü uyumlu çift dokunuşlu çıkış onayı:
+        // 1. dokunuşta karakter Sad animasyonuna geçer ve buton "Emin misin?" olur.
+        if (!quitConfirmArmed)
+        {
+            quitConfirmArmed = true;
+            if (quitLabel != null) quitLabel.text = "Emin misin?";
+            MenuHeroShowcaseAnimator.SetSad(true);
+            GameAudioManager.PlaySfx(SoundId.UiBack);
+            if (quitConfirmCoroutine != null) StopCoroutine(quitConfirmCoroutine);
+            quitConfirmCoroutine = StartCoroutine(ResetQuitConfirmAfterDelay(3.5f));
+            return;
+        }
+
+        quitConfirmArmed = false;
+        if (quitConfirmCoroutine != null)
+        {
+            StopCoroutine(quitConfirmCoroutine);
+            quitConfirmCoroutine = null;
+        }
+
         System.Action exitNow = () =>
         {
 #if UNITY_EDITOR
@@ -365,7 +417,7 @@ public class MainMenuUI : MonoBehaviour
 #endif
         };
 
-        // Önce adayı titretip düşüren komik çıkış sekansını oynat; yoksa direkt çık.
+        // 2. dokunuşta adayı titretip düşüren çıkış sekansını oynat; yoksa direkt çık.
         if (!MenuQuitTrapSequence.TryStart(exitNow))
             exitNow();
     }
@@ -805,6 +857,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void OpenLeaderboard()
     {
+        CancelQuitConfirm();
         if (leaderboardPanel == null) return;
         leaderboardPanel.SetActive(true);
         ShowLeaderboardGrid();
@@ -1072,6 +1125,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void OpenLevelSelect()
     {
+        CancelQuitConfirm();
         if (levelPanel == null) return;
         RefreshLevelCards();
         levelPanel.SetActive(true);
@@ -1085,6 +1139,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void LoadTutorial()
     {
+        CancelQuitConfirm();
         Time.timeScale = 1f;
         PlayerInputState.InputBlocked = false;
         PlayerInputState.ResetTouchInput();

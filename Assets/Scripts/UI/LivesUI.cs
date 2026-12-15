@@ -121,14 +121,13 @@ public class LivesUI : MonoBehaviour
 
         int max = Mathf.Max(1, rm.maxLives);
         hearts = new Image[max];
-        const float size = 58f, gap = 12f;
-        float trayW = max * size + (max - 1) * gap + 36f;
+        const float size = 48f, gap = 10f;
+        float trayW = max * size + (max - 1) * gap;
 
         RectTransform tray = RuntimeUIFactory.CreateRect(
             "HeartsTray", heartsCanvas.transform,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(trayW, 78f), new Vector2(44f + trayW * 0.5f, -214f));
-        RuntimeUIFactory.CreateHudPanel(tray, 0.88f);
+            new Vector2(trayW, 56f), new Vector2(48f + trayW * 0.5f, -56f));
 
         for (int i = 0; i < max; i++)
         {
@@ -136,11 +135,16 @@ public class LivesUI : MonoBehaviour
                 "Heart" + i, tray,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(size, size),
-                new Vector2(16f + size * 0.5f + i * (size + gap), 0f));
+                new Vector2(size * 0.5f + i * (size + gap), 0f));
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = fullHeartSprite;
             img.preserveAspect = true;
             img.raycastTarget = false;
+
+            var shadow = rt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            shadow.effectDistance = new Vector2(0f, -2.5f);
+
             hearts[i] = img;
         }
     }

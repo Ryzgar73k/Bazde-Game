@@ -14,15 +14,15 @@ public class DeathFeedbackController : MonoBehaviour
     public static DeathFeedbackController Instance { get; private set; }
 
     [Header("Zamanlama (Gerçek Zaman - Saniye)")]
-    public float fallFadeDelay = 0.22f;
-    public float trapTumbleDuration = 0.28f;
-    public float trapHitStopDuration = 0.09f;
+    public float fallFadeDelay = 0.08f;
+    public float trapTumbleDuration = 0.22f;
+    public float trapHitStopDuration = 0.08f;
     public float trapHitStopScale = 0.06f;
     public float knockbackHitStopDuration = 0.04f;
     public float knockbackHitStopScale = 0.12f;
-    public float fadeOutDuration = 0.24f;
-    public float blackHoldDuration = 0.06f;
-    public float fadeInDuration = 0.22f;
+    public float fadeOutDuration = 0.12f;
+    public float blackHoldDuration = 0.02f;
+    public float fadeInDuration = 0.14f;
 
     [Header("Doğuş Koruması ve Pop")]
     public float spawnGraceDuration = 0.60f;
@@ -242,7 +242,7 @@ public class DeathFeedbackController : MonoBehaviour
         {
             if (ragdoll != null && !ragdoll.IsRagdollActive)
                 ragdoll.ActivateRagdoll(Vector3.down * 7f, Vector3.down * 2f);
-            yield return WaitRealtime(Mathf.Max(fallFadeDelay, 0.42f));
+            yield return WaitRealtime(Mathf.Max(fallFadeDelay, 0.12f));
         }
         else
         {
@@ -257,7 +257,7 @@ public class DeathFeedbackController : MonoBehaviour
             if (!ragdolled)
                 target.PlayDeathTumble(awayDir, trapTumbleDuration);
 
-            yield return WaitRealtime(Mathf.Max(trapTumbleDuration, 0.65f));
+            yield return WaitRealtime(Mathf.Max(trapTumbleDuration, 0.36f));
             SpawnImpactSmokePuff(target.transform.position + Vector3.up * 0.45f);
         }
 

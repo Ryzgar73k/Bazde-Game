@@ -208,12 +208,19 @@ public class PauseMenuUI : MonoBehaviour
 
         canvas = RuntimeUIFactory.CreateCanvas("PauseCanvas", transform, 400);
 
-        // Sağ üstte, köşeden 44px içeride büyük dokunmatik pause butonu.
+        // Sağ üstte, kutusuz HUD ile uyumlu ince dairesel pause butonu.
         RectTransform pauseRect = RuntimeUIFactory.CreateRect(
             "PauseButton", canvas.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(114f, 88f), new Vector2(-101f, -76f));
-        Image pauseImage = RuntimeUIFactory.CreateHudPanel(pauseRect, 0.92f);
+            new Vector2(74f, 74f), new Vector2(-72f, -52f));
+
+        Image pauseImage = pauseRect.gameObject.AddComponent<Image>();
+        pauseImage.sprite = RuntimeUIFactory.CircleSprite();
+        pauseImage.color = new Color(0.10f, 0.14f, 0.22f, 0.68f);
         pauseImage.raycastTarget = true;
+
+        Shadow pauseShadow = pauseRect.gameObject.AddComponent<Shadow>();
+        pauseShadow.effectColor = new Color(0f, 0f, 0f, 0.45f);
+        pauseShadow.effectDistance = new Vector2(0f, -3f);
 
         var pauseButton = pauseRect.gameObject.AddComponent<Button>();
         pauseButton.targetGraphic = pauseImage;
@@ -230,7 +237,7 @@ public class PauseMenuUI : MonoBehaviour
         RectTransform pauseLabelRect = RuntimeUIFactory.CreateRect(
             "Label", pauseRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateText(
-            pauseLabelRect, "II", 34, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter);
+            pauseLabelRect, "II", 28, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter);
 
         pauseButtonGO = pauseRect.gameObject;
 

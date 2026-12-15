@@ -50,7 +50,7 @@ public static class MainMenuAnimatorBuilder
 
         // 2) Klipleri topla ve anahtar kelimelerle eşleştir.
         List<ClipEntry> clips = CollectClips(MenuFolder);
-        ResolveClips(clips, out ClipEntry? idle, out ClipEntry? wave, out ClipEntry? celebrate, out ClipEntry? lookAround);
+        ResolveClips(clips, out ClipEntry? idle, out ClipEntry? wave, out ClipEntry? celebrate, out ClipEntry? lookAround, out ClipEntry? sad);
         if (idle == null)
             idle = LoadIdleFallback();
 
@@ -60,11 +60,12 @@ public static class MainMenuAnimatorBuilder
         if (wave.HasValue) loopRequests.Add(new LoopRequest { Entry = wave.Value, Loop = false });
         if (celebrate.HasValue) loopRequests.Add(new LoopRequest { Entry = celebrate.Value, Loop = false });
         if (lookAround.HasValue) loopRequests.Add(new LoopRequest { Entry = lookAround.Value, Loop = false });
+        if (sad.HasValue) loopRequests.Add(new LoopRequest { Entry = sad.Value, Loop = true });
         ApplyLoopSettings(loopRequests);
 
         // 4) Reimport sonrası taze referanslarla yeniden çöz.
         clips = CollectClips(MenuFolder);
-        ResolveClips(clips, out idle, out wave, out celebrate, out lookAround);
+        ResolveClips(clips, out idle, out wave, out celebrate, out lookAround, out sad);
         if (idle == null)
             idle = LoadIdleFallback();
 
@@ -86,15 +87,16 @@ public static class MainMenuAnimatorBuilder
                            MenuFolder + " içine bir 'idle' klibi koy veya " + IdleFallbackFbx + " dosyasını ekle.");
         }
 
-        AddOptionalState(controller, stateMachine, idleState, "Wave", wave, "Wave");
-        AddOptionalState(controller, stateMachine, idleState, "Celebrate", celebrate, "Celebrate");
-        AddOptionalState(controller, stateMachine, idleState, "LookAround", lookAround, "LookAround");
+        AnimatorState waveState = AddOptionalState(controller, stateMachine, idleState, "Wave", wave, "Wave");
+        AnimatorState celebrateState = AddOptionalState(controller, stateMachine, idleState, "Celebrate", celebrate, "Celebrate");
+        AnimatorState lookState = AddOptionalState(controller, stateMachine, idleState, "LookAround", lookAround, "LookAround");
+        AddSadState(controller, stateMachine, idleState, sad, waveState, celebrateState, lookState);
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        LogResult(idle, wave, celebrate, lookAround);
+        LogResult(idle, wave, celebrate, lookAround, sad);
         return controller;
     }
 
@@ -199,34 +201,46 @@ public static class MainMenuAnimatorBuilder
         out ClipEntry? idle,
         out ClipEntry? wave,
         out ClipEntry? celebrate,
-        out ClipEntry? lookAround)
+        out ClipEntry? lookAround,
+        out ClipEntry? sad)
     {
-        idle = FindFirst(clips, "idle");
-        wave = FindFirst(clips, "wave", "greet", "salute");
-        celebrate = FindFirst(clips, "celebrate", "victory", "cheer", "happy", "dance");
-        lookAround = FindFirst(clips, "look", "stretch", "bored", "warm");
+        sad = FindFirst(clips, null, "sad", "defeat", "cry");
+        idle = FindFirst(clips, new[] { "sad", "defeat", "cry" }, "idle");
+        wave = FindFirst(clips, null, "wave", "greet", "salute");
+        celebrate = FindFirst(clips, null, "celebrate", "victory", "cheer", "happy", "dance");
+        lookAround = FindFirst(clips, null, "look", "stretch", "bored", "warm");
     }
 
-    private static ClipEntry? FindFirst(List<ClipEntry> clips, params string[] keywords)
+    private static ClipEntry? FindFirst(List<ClipEntry> clips, string[] excludeKeywords, params string[] keywords)
     {
         if (clips == null || keywords == null || keywords.Length == 0) return null;
 
         foreach (ClipEntry entry in clips)
         {
-            foreach (string keyword in keywords)
-            {
-                if (string.IsNullOrEmpty(keyword)) continue;
+            if (excludeKeywords != null && MatchesAny(entry, excludeKeywords))
+                continue;
 
-                if (!string.IsNullOrEmpty(entry.ClipName) &&
-                    entry.ClipName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
-                    return entry;
-
-                if (!string.IsNullOrEmpty(entry.FileName) &&
-                    entry.FileName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
-                    return entry;
-            }
+            if (MatchesAny(entry, keywords))
+                return entry;
         }
         return null;
+    }
+
+    private static bool MatchesAny(ClipEntry entry, string[] keywords)
+    {
+        foreach (string keyword in keywords)
+        {
+            if (string.IsNullOrEmpty(keyword)) continue;
+
+            if (!string.IsNullOrEmpty(entry.ClipName) &&
+                entry.ClipName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+
+            if (!string.IsNullOrEmpty(entry.FileName) &&
+                entry.FileName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+        return false;
     }
 
     private static ClipEntry? LoadIdleFallback()
@@ -373,7 +387,7 @@ public static class MainMenuAnimatorBuilder
             sm.RemoveState(s.state);
     }
 
-    private static void AddOptionalState(
+    private static AnimatorState AddOptionalState(
         AnimatorController controller,
         AnimatorStateMachine sm,
         AnimatorState idleState,
@@ -381,7 +395,7 @@ public static class MainMenuAnimatorBuilder
         ClipEntry? entry,
         string triggerName)
     {
-        if (!entry.HasValue || entry.Value.Clip == null) return;
+        if (!entry.HasValue || entry.Value.Clip == null) return null;
 
         controller.AddParameter(triggerName, AnimatorControllerParameterType.Trigger);
         AnimatorState state = sm.AddState(stateName);
@@ -399,15 +413,57 @@ public static class MainMenuAnimatorBuilder
             toIdle.exitTime = StateToIdleExitTime;
             toIdle.duration = StateToIdleDuration;
         }
+
+        return state;
     }
 
-    private static void LogResult(ClipEntry? idle, ClipEntry? wave, ClipEntry? celebrate, ClipEntry? lookAround)
+    private static void AddSadState(
+        AnimatorController controller,
+        AnimatorStateMachine sm,
+        AnimatorState idleState,
+        ClipEntry? entry,
+        params AnimatorState[] interruptibleStates)
+    {
+        if (!entry.HasValue || entry.Value.Clip == null) return;
+
+        controller.AddParameter("IsSad", AnimatorControllerParameterType.Bool);
+        AnimatorState sadState = sm.AddState("Sad");
+        sadState.motion = entry.Value.Clip;
+
+        if (idleState != null)
+        {
+            AnimatorStateTransition idleToSad = idleState.AddTransition(sadState);
+            idleToSad.hasExitTime = false;
+            idleToSad.duration = 0.22f;
+            idleToSad.AddCondition(AnimatorConditionMode.If, 0f, "IsSad");
+
+            AnimatorStateTransition sadToIdle = sadState.AddTransition(idleState);
+            sadToIdle.hasExitTime = false;
+            sadToIdle.duration = 0.25f;
+            sadToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsSad");
+        }
+
+        if (interruptibleStates != null)
+        {
+            foreach (AnimatorState other in interruptibleStates)
+            {
+                if (other == null) continue;
+                AnimatorStateTransition toSad = other.AddTransition(sadState);
+                toSad.hasExitTime = false;
+                toSad.duration = 0.18f;
+                toSad.AddCondition(AnimatorConditionMode.If, 0f, "IsSad");
+            }
+        }
+    }
+
+    private static void LogResult(ClipEntry? idle, ClipEntry? wave, ClipEntry? celebrate, ClipEntry? lookAround, ClipEntry? sad)
     {
         string Format(string label, ClipEntry? e) => e.HasValue ? label + "=" + e.Value.FileName : label + "=(eksik)";
         Debug.Log("[MainMenuAnimatorBuilder] Controller hazir: " +
             Format("Idle", idle) + ", " +
             Format("Wave", wave) + ", " +
             Format("Celebrate", celebrate) + ", " +
-            Format("LookAround", lookAround));
+            Format("LookAround", lookAround) + ", " +
+            Format("Sad", sad));
     }
 }

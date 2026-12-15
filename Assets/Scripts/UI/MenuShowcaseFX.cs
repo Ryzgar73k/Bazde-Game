@@ -121,6 +121,8 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     private bool hasWave;
     private bool hasCelebrate;
     private bool hasLookAround;
+    private bool hasIsSad;
+    private bool isSad;
 
     private Quaternion baseLocalRotation;
     private float currentYaw;
@@ -154,6 +156,11 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         for (int i = 0; i < parameters.Length; i++)
         {
             AnimatorControllerParameter p = parameters[i];
+            if (p.type == AnimatorControllerParameterType.Bool && p.name == "IsSad")
+            {
+                hasIsSad = true;
+                continue;
+            }
             if (p.type != AnimatorControllerParameterType.Trigger)
                 continue;
 
@@ -186,7 +193,8 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         if (Time.unscaledTime >= nextIdleTime)
         {
             nextIdleTime = Time.unscaledTime + Random.Range(idleMinInterval, idleMaxInterval);
-            PlayRandomIdle();
+            if (!isSad)
+                PlayRandomIdle();
         }
 
         UpdateYaw(dt);
@@ -240,6 +248,21 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
             return;
 
         activeInstance.animator.SetTrigger("Celebrate");
+    }
+
+    /// <summary>
+    /// Çıkış butonunun üzerine gelindiğinde veya çıkış tetiklendiğinde kahramanı üzgün moda geçirir.
+    /// </summary>
+    public static void SetSad(bool sad)
+    {
+        if (activeInstance == null || activeInstance.animator == null)
+            return;
+
+        activeInstance.isSad = sad;
+        if (!activeInstance.hasIsSad)
+            return;
+
+        activeInstance.animator.SetBool("IsSad", sad);
     }
 
     private void OnDestroy()
@@ -412,18 +435,19 @@ public class MenuQuitTrapSequence : MonoBehaviour
     private System.Collections.IEnumerator RunRoutine(Transform hero, Transform islandGroup, System.Action onFinished)
     {
         Vector3 groupOrigin = islandGroup.position;
+        MenuHeroShowcaseAnimator.SetSad(true);
 
-        // 1. Aşama: Ada + üzerindeki TÜM itemler 0.45 sn boyunca artan şiddetle titrer!
-        const float shakeDur = 0.45f;
+        // 1. Aşama: Kısa, net uyarı titremesi (0.24 sn)
+        const float shakeDur = 0.24f;
         float t = 0f;
         while (t < shakeDur)
         {
             t += Time.unscaledDeltaTime;
             float p = Mathf.Clamp01(t / shakeDur);
-            float mag = Mathf.Lerp(0.04f, 0.22f, p * p);
+            float mag = Mathf.Lerp(0.05f, 0.20f, p * p);
             Vector3 jitter = new Vector3(
                 Random.Range(-mag, mag),
-                Random.Range(-mag * 0.45f, mag * 0.45f),
+                Random.Range(-mag * 0.4f, mag * 0.4f),
                 Random.Range(-mag, mag));
 
             if (islandGroup != null)
@@ -451,11 +475,11 @@ public class MenuQuitTrapSequence : MonoBehaviour
                     {
                         transform = child,
                         velocity = isMainIsland
-                            ? new Vector3(0f, -3.5f, 0f)
-                            : new Vector3(Random.Range(-2.4f, 2.4f), Random.Range(0.8f, 3.2f), Random.Range(-2.0f, 2.0f)),
+                            ? new Vector3(0f, -4.2f, 0f)
+                            : new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(-2.5f, -0.5f), Random.Range(-1.5f, 1.5f)),
                         angularVelocity = isMainIsland
-                            ? new Vector3(Random.Range(-18f, 18f), 0f, Random.Range(-18f, 18f))
-                            : new Vector3(Random.Range(-160f, 160f), Random.Range(-140f, 140f), Random.Range(-160f, 160f))
+                            ? new Vector3(Random.Range(-14f, 14f), 0f, Random.Range(-14f, 14f))
+                            : new Vector3(Random.Range(-95f, 95f), Random.Range(-80f, 80f), Random.Range(-95f, 95f))
                     });
                 }
             }
@@ -473,9 +497,9 @@ public class MenuQuitTrapSequence : MonoBehaviour
         var showcaseAnim = hero != null ? hero.GetComponent<MenuHeroShowcaseAnimator>() : null;
         if (showcaseAnim != null) showcaseAnim.enabled = false;
 
-        float heroVelY = 1.8f; // çizgi film havada asılı kalma anı sonrası düşüş
-        const float gravity = 28f;
-        const float fallDur = 0.95f;
+        float heroVelY = -2.4f; // havada asılı kalmadan kaya ile anında düşüş
+        const float gravity = 40f;
+        const float fallDur = 0.44f;
         t = 0f;
         while (t < fallDur)
         {
@@ -496,7 +520,7 @@ public class MenuQuitTrapSequence : MonoBehaviour
             if (hero != null)
             {
                 hero.position += new Vector3(0f, heroVelY * dt, 0f);
-                hero.Rotate(new Vector3(115f, 185f, 75f) * dt, Space.Self);
+                hero.Rotate(new Vector3(48f, 24f, -32f) * dt, Space.Self);
             }
 
             yield return null;

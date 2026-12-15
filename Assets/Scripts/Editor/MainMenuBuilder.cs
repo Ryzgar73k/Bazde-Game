@@ -48,12 +48,12 @@ public static class MainMenuBuilder
         RenderSettings.ambientSkyColor = new Color(0.58f, 0.78f, 0.98f);
         RenderSettings.ambientEquatorColor = new Color(0.86f, 0.82f, 0.74f);
         RenderSettings.ambientGroundColor = new Color(0.24f, 0.34f, 0.40f);
-        // Hafif atmosferik Zagros sisi (uzak tepelere yumuşak derinlik katar, bayraklı dağı ve güneşi canlı bırakır)
+        // Belirgin atmosferik Zagros sisi (yakın kaya ve kahraman net, uzak dağlar yumuşak sisli derinlikte)
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.75f, 0.86f, 0.96f);
-        RenderSettings.fogStartDistance = 120f;
-        RenderSettings.fogEndDistance = 880f;
+        RenderSettings.fogColor = new Color(0.68f, 0.83f, 0.96f);
+        RenderSettings.fogStartDistance = 26f;
+        RenderSettings.fogEndDistance = 275f;
 
         // Sinematik 3/4 sıcak altın güneş ışığı
         var sunGO = new GameObject("Directional Light");
@@ -74,45 +74,46 @@ public static class MainMenuBuilder
         camera.fieldOfView = 44f;
         camera.nearClipPlane = 0.2f;
         camera.farClipPlane = 1200f;
-        camera.transform.position = new Vector3(-0.05f, 2.32f, -4.20f);
-        camera.transform.LookAt(new Vector3(-1.15f, 1.88f, 0.35f));
+        camera.transform.position = new Vector3(-0.45f, 2.48f, -5.05f);
+        camera.transform.LookAt(new Vector3(-1.70f, 2.12f, 0.35f));
         var urpCamData = cameraGO.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
         urpCamData.requiresDepthOption = UnityEngine.Rendering.Universal.CameraOverrideOption.On;
         urpCamData.requiresColorOption = UnityEngine.Rendering.Universal.CameraOverrideOption.On;
         cameraGO.AddComponent<AudioListener>();
         var camShowcase = cameraGO.AddComponent<MainMenuCameraShowcase>();
-        camShowcase.focusPoint = new Vector3(-1.15f, 1.88f, 0.35f);
-        camShowcase.baseOffset = new Vector3(1.10f, 0.44f, -4.55f);
+        camShowcase.focusPoint = new Vector3(-1.70f, 2.12f, 0.35f);
+        camShowcase.baseOffset = new Vector3(1.25f, 0.36f, -5.40f);
 
         // 3D Sahne Kökü
         var stage = new GameObject("Menu3DStage").transform;
 
-        // 1. HeroIslandGroup: Ada + Kaya Kökü + Tüm Üst Prop'lar (Çıkış tuşunda HEPSİ birlikte titreyip düşer!)
+        // 1. HeroIslandGroup: Doğal Yassı Zagros Kayası + Tüm Üst Prop'lar (Çıkış tuşunda HEPSİ birlikte titreyip düşer!)
         var islandGroup = new GameObject("HeroIslandGroup").transform;
         islandGroup.SetParent(stage, false);
 
-        KayKitLevelKit.PlacePlatform("green/platform_6x6x2_green", "HeroShowcaseIsland", new Vector3(-2.1f, -1.0f, 0f), Vector3.one, islandGroup);
+        ZagrosHeroRockGenerator.CreateStylizedHeroRockMesa(islandGroup, new Vector3(-2.1f, 1.0f, 0f), "HeroShowcaseIsland");
 
-        PlaceMenuPrefab(RockRootPrefabPath, "HeroIslandRockRoot", new Vector3(-2.1f, -1.25f, 0f), Quaternion.identity, new Vector3(1.18f, 1.0f, 1.18f), islandGroup);
-        PlaceMenuPrefab(BrazierPrefabPath, "MenuNewrozBrazier", new Vector3(-4.25f, 1.0f, 1.85f), Quaternion.identity, Vector3.one * 0.86f, islandGroup);
-        PlaceMenuPrefab(TorchPrefabPath, "MenuStoneTorch", new Vector3(0.05f, 1.0f, 1.90f), Quaternion.identity, Vector3.one * 0.85f, islandGroup);
+        PlaceMenuPrefab(BrazierPrefabPath, "MenuNewrozBrazier", new Vector3(-3.85f, 1.0f, 1.45f), Quaternion.identity, Vector3.one * 0.84f, islandGroup);
+        PlaceMenuPrefab(TorchPrefabPath, "MenuStoneTorch", new Vector3(-0.35f, 1.0f, 1.50f), Quaternion.identity, Vector3.one * 0.84f, islandGroup);
 
-        // Doğal Zagros ada peyzajı (EnvPack cm ölçeğinde olduğu için gerçekçi metre ölçeği uygulanır — Çıkış'ta hepsi birlikte düşer!)
-        PlaceMenuPrefab(BushPrefabPath, "IslandBush_L", new Vector3(-4.25f, 1.0f, 0.55f), Quaternion.Euler(0f, 25f, 0f), Vector3.one * 26f, islandGroup);
-        PlaceMenuPrefab(BushPrefabPath, "IslandBush_R", new Vector3(0.05f, 1.0f, 0.70f), Quaternion.Euler(0f, -40f, 0f), Vector3.one * 22f, islandGroup);
-        PlaceMenuPrefab(CliffRockPrefabPath, "IslandRock_FL", new Vector3(-4.05f, 0.98f, -1.35f), Quaternion.Euler(0f, 18f, 0f), Vector3.one * 11f, islandGroup);
-        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_1", new Vector3(-3.35f, 1.0f, -0.85f), Quaternion.Euler(0f, 10f, 0f), Vector3.one * 38f, islandGroup);
-        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_2", new Vector3(-0.65f, 1.0f, -0.75f), Quaternion.Euler(0f, 65f, 0f), Vector3.one * 36f, islandGroup);
-        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_3", new Vector3(-3.35f, 1.0f, 1.15f), Quaternion.Euler(0f, 120f, 0f), Vector3.one * 40f, islandGroup);
-        PlaceMenuPrefab(FlowerPrefabPath, "IslandFlower_1", new Vector3(-3.10f, 1.0f, -1.15f), Quaternion.Euler(0f, 20f, 0f), Vector3.one * 44f, islandGroup);
-        PlaceMenuPrefab(FlowerPrefabPath, "IslandFlower_2", new Vector3(-0.90f, 1.0f, -1.05f), Quaternion.Euler(0f, -50f, 0f), Vector3.one * 42f, islandGroup);
-        PlaceMenuPrefab(FlowerPrefabPath, "IslandFlower_3", new Vector3(-0.45f, 1.0f, 1.15f), Quaternion.Euler(0f, 40f, 0f), Vector3.one * 40f, islandGroup);
+        // Doğal Zagros kaya üstü peyzajı (yassı çimenli kaya yüzeyinde anlamlı ve organik dizilim)
+        PlaceMenuPrefab(BushPrefabPath, "IslandBush_L", new Vector3(-4.15f, 0.98f, 0.25f), Quaternion.Euler(0f, 25f, 0f), Vector3.one * 24f, islandGroup);
+        PlaceMenuPrefab(BushPrefabPath, "IslandBush_R", new Vector3(-0.05f, 0.98f, 0.45f), Quaternion.Euler(0f, -40f, 0f), Vector3.one * 21f, islandGroup);
+        PlaceMenuPrefab(CliffRockPrefabPath, "IslandRock_FL", new Vector3(-3.75f, 0.95f, -1.25f), Quaternion.Euler(0f, 18f, 0f), Vector3.one * 10f, islandGroup);
+        PlaceMenuPrefab(CliffRockPrefabPath, "IslandRock_BR", new Vector3(-0.35f, 0.95f, -1.15f), Quaternion.Euler(0f, -55f, 0f), Vector3.one * 8.5f, islandGroup);
+        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_1", new Vector3(-3.25f, 1.0f, -0.75f), Quaternion.Euler(0f, 10f, 0f), Vector3.one * 38f, islandGroup);
+        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_2", new Vector3(-0.85f, 1.0f, -0.70f), Quaternion.Euler(0f, 65f, 0f), Vector3.one * 36f, islandGroup);
+        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_3", new Vector3(-3.15f, 1.0f, 0.95f), Quaternion.Euler(0f, 120f, 0f), Vector3.one * 40f, islandGroup);
+        PlaceMenuPrefab(GrassPrefabPath, "IslandGrass_4", new Vector3(-1.05f, 1.0f, 1.15f), Quaternion.Euler(0f, -35f, 0f), Vector3.one * 34f, islandGroup);
+        PlaceMenuPrefab(FlowerPrefabPath, "IslandFlower_1", new Vector3(-3.00f, 1.0f, -1.05f), Quaternion.Euler(0f, 20f, 0f), Vector3.one * 44f, islandGroup);
+        PlaceMenuPrefab(FlowerPrefabPath, "IslandFlower_2", new Vector3(-1.00f, 1.0f, -0.95f), Quaternion.Euler(0f, -50f, 0f), Vector3.one * 42f, islandGroup);
+        PlaceMenuPrefab(FlowerPrefabPath, "IslandFlower_3", new Vector3(-0.65f, 1.0f, 0.95f), Quaternion.Euler(0f, 40f, 0f), Vector3.one * 40f, islandGroup);
 
-        // Denizden yükselen stilize kayalıklar & arka parkur adacıkları (su kıyı köpüğüyle müthiş görünür!)
-        PlaceMenuPrefab(SeaStackPrefabPath, "MenuSeaStack_L", new Vector3(-13.5f, -3.2f, 18f), Quaternion.Euler(0f, 30f, 0f), Vector3.one * 24f, stage);
-        PlaceMenuPrefab(SeaRockPrefabPath, "MenuSeaRock_Mid", new Vector3(4.5f, -2.9f, 15f), Quaternion.Euler(0f, -25f, 0f), Vector3.one * 22f, stage);
-        KayKitLevelKit.PlacePlatform("yellow/platform_4x4x1_yellow", "SteppingIsland_BackLeft", new Vector3(-11.8f, -0.3f, 15.5f), new Vector3(1.0f, 1f, 1.0f), stage);
-        KayKitLevelKit.PlacePlatform("blue/platform_4x4x1_blue", "SteppingIsland_BackMid", new Vector3(2.8f, -0.7f, 16.5f), new Vector3(1.0f, 1f, 1.0f), stage);
+        // Denizden yükselen doğal Zagros deniz kayalıkları (renkli sabit platformlar kaldırıldı!)
+        PlaceMenuPrefab(SeaStackPrefabPath, "MenuSeaStack_L", new Vector3(-16.5f, -1.8f, 26f), Quaternion.Euler(0f, 30f, 0f), new Vector3(52f, 44f, 52f), stage);
+        PlaceMenuPrefab(SeaStackPrefabPath, "MenuSeaStack_MidR", new Vector3(7.5f, -2.0f, 26f), Quaternion.Euler(0f, -65f, 0f), new Vector3(46f, 34f, 46f), stage);
+        PlaceMenuPrefab(SeaStackPrefabPath, "MenuSeaStack_FarL", new Vector3(-26f, -1.4f, 46f), Quaternion.Euler(0f, 110f, 0f), new Vector3(64f, 54f, 64f), stage);
+        PlaceMenuPrefab(CliffRockPrefabPath, "MenuSeaRock_FarMid", new Vector3(-6.2f, -2.35f, 32f), Quaternion.Euler(0f, 45f, 0f), new Vector3(34f, 26f, 34f), stage);
 
         // 2. BazdeHero 3D Karakteri (ada üstünde y = 1.0, kameraya sıcak açıyla dönük)
         var heroPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HeroFbxPath);
@@ -120,8 +121,8 @@ public static class MainMenuBuilder
         {
             var hero = (GameObject)PrefabUtility.InstantiatePrefab(heroPrefab, stage);
             hero.name = "BazdeHero_Showcase";
-            hero.transform.position = new Vector3(-2.1f, 1.0f, -0.2f);
-            hero.transform.rotation = Quaternion.Euler(0f, 156f, 0f);
+            hero.transform.position = new Vector3(-1.82f, 1.0f, -0.2f);
+            hero.transform.rotation = Quaternion.Euler(0f, 160f, 0f);
             hero.transform.localScale = Vector3.one * 1.08f;
 
             // Menüye özel AnimatorController (Assets/Animations/Menu klipleri + Anim_Idle fallback)
@@ -153,8 +154,8 @@ public static class MainMenuBuilder
             hero.AddComponent<MenuHeroShowcaseAnimator>();
         }
 
-        // 2b. Arkadaki Bayraklı Dağın (z=282m, max.y=76m) HEMEN ARKASINDA Kocaman Dönen 21 Işınlı Zagros Güneşi!
-        BuildSkySun21Rays(stage, new Vector3(-26f, 84f, 315f), camera.transform.position);
+        // 2b. Sisli Zagros Dağlarının Hemen Arkasından Doğan Parlak Dönen 21 Işınlı Güneş!
+        BuildSkySun21Rays(stage, new Vector3(-24f, 68f, 315f), camera.transform.position);
 
         // 3. Levellerdeki Gerçek Flat-Shaded Stilize Su (StylizedWaterVariants.shader + Kıyı Köpüğü + DepthFX!)
         var wavySeaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WavySeaPrefabPath);
@@ -182,7 +183,7 @@ public static class MainMenuBuilder
                 sea.GetComponent<Renderer>().sharedMaterial = stylizedWaterMat;
         }
 
-        // 4. Zagros Dağları Prefab'ı (y = +0.85f yükseltildi ki hiçbir ağaç suyun içine girmesin!)
+        // 4. Zagros Dağları Prefab'ı (y = +0.85f yükseltildi; ana menüde dağdaki bayrak gizlenir, parlak güneş kalır)
         var zagrosPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ZagrosPrefabPath);
         if (zagrosPrefab != null)
         {
@@ -190,6 +191,15 @@ public static class MainMenuBuilder
             zagros.name = "ZagrosMountains_Backdrop";
             zagros.transform.position = new Vector3(0f, 0.85f, 38f);
             zagros.transform.rotation = Quaternion.Euler(0f, -14f, 0f);
+
+            foreach (Transform child in zagros.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name.IndexOf("MountainFlag", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    child.name.IndexOf("Draped", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    child.gameObject.SetActive(false);
+                }
+            }
         }
 
         // 4b. Gökyüzünde Süzülen Low-Poly Bulutlar & GERÇEKTEN UÇAN Zagros Kartalı + Kuşlar!
@@ -221,34 +231,36 @@ public static class MainMenuBuilder
         {
             var eagle = (GameObject)PrefabUtility.InstantiatePrefab(eaglePrefab, stage);
             eagle.name = "MenuZagrosEagle";
-            eagle.transform.position = new Vector3(-5.8f, 7.6f, 22f);
-            eagle.transform.localScale = Vector3.one * 1.45f;
+            eagle.transform.position = new Vector3(-22f, 17f, 64f);
+            eagle.transform.localScale = Vector3.one * 1.85f;
             var flight = eagle.AddComponent<MenuBirdFlight>();
-            flight.orbitCenter = new Vector3(-4.5f, 7.8f, 24f);
-            flight.radiusX = 11.5f;
-            flight.radiusZ = 7.5f;
-            flight.angularSpeed = 0.36f;
-            flight.bobAmplitude = 0.85f;
-            flight.bankAngle = 18f;
+            flight.orbitCenter = new Vector3(-12f, 17.5f, 66f);
+            flight.radiusX = 38f;
+            flight.radiusZ = 22f;
+            flight.angularSpeed = 0.18f;
+            flight.bobAmplitude = 1.4f;
+            flight.bobSpeed = 0.75f;
+            flight.bankAngle = 15f;
         }
 
         var birdPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BirdPrefabPath);
         if (birdPrefab != null)
         {
-            for (int b = 0; b < 2; b++)
+            for (int b = 0; b < 3; b++)
             {
                 var bird = (GameObject)PrefabUtility.InstantiatePrefab(birdPrefab, stage);
                 bird.name = "MenuSkyBird_" + b;
-                bird.transform.position = new Vector3(-2f + b * 4f, 6.2f + b * 1.1f, 19f + b * 4f);
-                bird.transform.localScale = Vector3.one * (0.95f + b * 0.15f);
+                bird.transform.position = new Vector3(-18f + b * 14f, 13.5f + b * 2.2f, 52f + b * 8f);
+                bird.transform.localScale = Vector3.one * (1.25f + b * 0.15f);
                 var flight = bird.AddComponent<MenuBirdFlight>();
-                flight.orbitCenter = new Vector3(-3f, 6.6f + b * 0.9f, 20f);
-                flight.radiusX = 9.0f + b * 3.0f;
-                flight.radiusZ = 6.0f + b * 2.0f;
-                flight.angularSpeed = b == 0 ? 0.52f : -0.44f;
-                flight.phase = b * 2.6f;
-                flight.bobAmplitude = 0.65f;
-                flight.bankAngle = 22f;
+                flight.orbitCenter = new Vector3(-10f + b * 5f, 14.0f + b * 2.1f, 56f + b * 7f);
+                flight.radiusX = 32f + b * 9f;
+                flight.radiusZ = 18f + b * 5f;
+                flight.angularSpeed = b % 2 == 0 ? 0.22f : -0.19f;
+                flight.phase = b * 2.1f;
+                flight.bobAmplitude = 1.0f;
+                flight.bobSpeed = 0.9f;
+                flight.bankAngle = 18f;
             }
         }
 
@@ -471,13 +483,12 @@ public static class MainMenuBuilder
         sunGO.name = "MenuSkySun21Rays";
         sunGO.transform.SetParent(parent, false);
         sunGO.transform.position = pos;
-        sunGO.transform.localScale = Vector3.one * 145f;
+        sunGO.transform.localScale = Vector3.one * 86f;
         // Quad'ın ön yüzü -Z'ye baktığı için kameraya doğru çevir
         sunGO.transform.rotation = Quaternion.LookRotation(pos - camPos, Vector3.up);
         Object.DestroyImmediate(sunGO.GetComponent<Collider>());
 
-        Material skySunMat = AssetDatabase.LoadAssetAtPath<Material>(SkySunMaterialPath)
-            ?? AssetDatabase.LoadAssetAtPath<Material>(SunGlowMaterialPath);
+        Material skySunMat = CreateOrUpdateNoFogSunMaterial();
         if (skySunMat != null)
             sunGO.GetComponent<Renderer>().sharedMaterial = skySunMat;
 
@@ -485,6 +496,36 @@ public static class MainMenuBuilder
         rot.degreesPerSecond = 4.5f;
         rot.pulseSpeed = 0.7f;
         rot.pulseAmount = 0.025f;
+    }
+
+    private static Material CreateOrUpdateNoFogSunMaterial()
+    {
+        const string matPath = "Assets/Environment/Generated/Materials/Mat_MenuSkySunNoFog.mat";
+        Shader noFogShader = Shader.Find("Bazde/SkySunUnlitNoFog");
+        Texture2D sunTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/SkySun21Rays.png");
+
+        if (noFogShader == null)
+        {
+            return AssetDatabase.LoadAssetAtPath<Material>(SkySunMaterialPath)
+                ?? AssetDatabase.LoadAssetAtPath<Material>(SunGlowMaterialPath);
+        }
+
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (mat == null)
+        {
+            mat = new Material(noFogShader);
+            AssetDatabase.CreateAsset(mat, matPath);
+        }
+        else
+        {
+            mat.shader = noFogShader;
+        }
+
+        if (sunTex != null) mat.SetTexture("_BaseMap", sunTex);
+        mat.SetColor("_BaseColor", new Color(1.22f, 1.10f, 0.86f, 1f));
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     private static void RestorePreviousSetup(SceneSetup[] previousSetup)

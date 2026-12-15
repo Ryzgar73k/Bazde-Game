@@ -6,19 +6,36 @@ using UnityEngine;
 /// Level 10 (Newroz Finali) için ışıklı Kürdistan Güneş Çemberi (Boost Gate).
 /// Oyuncu içinden geçtiğinde geçici keyifli hız artışı, kırmızı-beyaz-yeşil-altın kıvılcım patlaması,
 /// parlak ışık vurgusu ve hoş bir zil sesi tetikler.
+/// Çemberin dış kasnağı katı (solid) collider'larla çevrilidir; iç delik tamamen açıktır ve
+/// oyuncu içinden geçerken anti-stall fırlatma ile asla ortada takılı kalamaz.
 /// </summary>
 public class NewrozBoostGate : MonoBehaviour
 {
-    public float speedBonus = 1.85f;
-    public float boostDuration = 2.3f;
+    public float speedBonus = 1.1f;
+    public float boostDuration = 1.5f;
     public float cooldown = 1.4f;
     public Color gateGlowColor = new Color(1.0f, 0.82f, 0.18f);
     public Light gateLight;
     public Material sparkParticleMaterial;
 
+    [Header("Ring Frame")]
+    public float ringRadius = 1.65f;
+    public float ringTubeThickness = 0.28f;
+    public int ringColliderSegments = 12;
+
+    [Header("Pass-Through Launch")]
+    public float passThroughLaunchSpeed = 5.2f;
+    public float passThroughUpLift = 0.9f;
+    public float launchCooldown = 0.22f;
+
     private float nextTriggerTime;
+    private float nextLaunchTime;
     private float baseLightIntensity = 2.8f;
     private float flashTimer;
+
+    private Vector3 ringLocalCenter = Vector3.zero;
+    private float resolvedRingRadius = 1.65f;
+    private Transform ringColliderContainer;
 
     private static readonly Dictionary<PlayerController, BoostState> ActiveBoosts = new Dictionary<PlayerController, BoostState>();
 
@@ -27,6 +44,20 @@ public class NewrozBoostGate : MonoBehaviour
         public float originalRunSpeed;
         public float expireTime;
         public Coroutine routine;
+    }
+
+    void Awake()
+    {
+        // Sahnelere önceden serialize edilmiş yüksek itme değerlerini yumuşak destek aralığına çek.
+        passThroughLaunchSpeed = Mathf.Min(passThroughLaunchSpeed, 5.2f);
+        passThroughUpLift = Mathf.Min(passThroughUpLift, 0.9f);
+        speedBonus = Mathf.Min(speedBonus, 1.1f);
+        boostDuration = Mathf.Min(boostDuration, 1.5f);
+
+        ResolveRingFrame();
+        BuildRingFrameColliders();
+        EnsureGateTriggerCollider();
+        EnsureCenterSunCollectible();
     }
 
     void Start()
@@ -50,11 +81,175 @@ public class NewrozBoostGate : MonoBehaviour
         }
     }
 
+    // ------------------------------------------------------------------
+    //  RING FRAME (SOLID OUTER RIM, OPEN HOLE)
+    // ------------------------------------------------------------------
+
+    private void ResolveRingFrame()
+    {
+        ringLocalCenter = Vector3.zero;
+        resolvedRingRadius = Mathf.Max(0.1f, ringRadius);
+
+        MeshRenderer best = null;
+        float bestVolume = 0f;
+
+        foreach (var mr in GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (mr == null) continue;
+            if (IsSunLike(mr.transform.name)) continue;
+            if (ringColliderContainer != null && mr.transform.IsChildOf(ringColliderContainer)) continue;
+
+            Bounds b = mr.bounds;
+            float vol = b.size.x * b.size.y * b.size.z;
+            if (vol > bestVolume)
+            {
+                bestVolume = vol;
+                best = mr;
+            }
+        }
+
+        if (best == null) return;
+
+        ringLocalCenter = transform.InverseTransformPoint(best.bounds.center);
+        Vector3 localExtents = transform.InverseTransformVector(best.bounds.extents);
+        float r = Mathf.Max(Mathf.Abs(localExtents.x), Mathf.Abs(localExtents.y));
+        if (r > 0.1f)
+            resolvedRingRadius = r;
+    }
+
+    private void BuildRingFrameColliders()
+    {
+        Transform existing = transform.Find("RingSolidColliders");
+        if (existing != null && existing.childCount > 0)
+        {
+            ringColliderContainer = existing;
+            return;
+        }
+
+        if (existing == null)
+        {
+            var containerGO = new GameObject("RingSolidColliders");
+            containerGO.transform.SetParent(transform, false);
+            containerGO.transform.localPosition = Vector3.zero;
+            containerGO.transform.localRotation = Quaternion.identity;
+            containerGO.transform.localScale = Vector3.one;
+            existing = containerGO.transform;
+        }
+
+        ringColliderContainer = existing;
+
+        int segments = Mathf.Max(6, ringColliderSegments);
+        float radius = Mathf.Max(0.2f, resolvedRingRadius);
+        float circumference = 2f * Mathf.PI * radius;
+        float segmentLength = (circumference / segments) * 1.25f;
+
+        for (int i = 0; i < segments; i++)
+        {
+            float theta = (i / (float)segments) * Mathf.PI * 2f;
+            Vector3 pos = ringLocalCenter + new Vector3(Mathf.Cos(theta), Mathf.Sin(theta), 0f) * radius;
+
+            var seg = new GameObject("RingSegment_" + i);
+            seg.transform.SetParent(ringColliderContainer, false);
+            seg.transform.localPosition = pos;
+            seg.transform.localRotation = Quaternion.Euler(0f, 0f, theta * Mathf.Rad2Deg + 90f);
+            seg.transform.localScale = Vector3.one;
+
+            var box = seg.AddComponent<BoxCollider>();
+            box.isTrigger = false;
+            box.center = Vector3.zero;
+            box.size = new Vector3(segmentLength, ringTubeThickness, ringTubeThickness * 1.35f);
+        }
+
+        BuildPedestalCollider();
+    }
+
+    private void BuildPedestalCollider()
+    {
+        float radius = Mathf.Max(0.2f, resolvedRingRadius);
+        float thresholdY = ringLocalCenter.y - radius * 0.5f;
+
+        foreach (var mr in GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (mr == null) continue;
+            if (mr.transform == transform) continue;
+            if (ringColliderContainer != null && mr.transform.IsChildOf(ringColliderContainer)) continue;
+            if (IsSunLike(mr.transform.name)) continue;
+
+            Vector3 localCenter = transform.InverseTransformPoint(mr.bounds.center);
+            if (localCenter.y > thresholdY) continue;
+            if (mr.GetComponent<Collider>() != null) continue;
+
+            var box = mr.gameObject.AddComponent<BoxCollider>();
+            box.isTrigger = false;
+            Vector3 localSize = mr.transform.InverseTransformVector(mr.bounds.size);
+            box.size = new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z));
+            box.center = mr.transform.InverseTransformPoint(mr.bounds.center);
+        }
+    }
+
+    private void EnsureGateTriggerCollider()
+    {
+        foreach (var c in GetComponents<Collider>())
+        {
+            if (c != null && c.isTrigger)
+                return;
+        }
+
+        var sphere = gameObject.AddComponent<SphereCollider>();
+        sphere.isTrigger = true;
+        sphere.center = ringLocalCenter;
+        sphere.radius = Mathf.Max(0.5f, resolvedRingRadius * 0.85f);
+    }
+
+    // ------------------------------------------------------------------
+    //  CENTER SUN COLLECTIBLE
+    // ------------------------------------------------------------------
+
+    private void EnsureCenterSunCollectible()
+    {
+        foreach (var t in GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || t == transform) continue;
+            if (!IsSunLike(t.name)) continue;
+            if (t.GetComponentInParent<CollectibleItem>() != null) continue;
+
+            var col = t.GetComponent<Collider>();
+            if (col == null)
+            {
+                var sphere = t.gameObject.AddComponent<SphereCollider>();
+                sphere.isTrigger = true;
+                sphere.center = Vector3.zero;
+                sphere.radius = 0.9f;
+            }
+            else
+            {
+                col.isTrigger = true;
+            }
+
+            var item = t.gameObject.AddComponent<CollectibleItem>();
+            item.faceCamera = false;
+        }
+    }
+
+    private static bool IsSunLike(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        return n.Contains("sun") || n.Contains("gunes") || n.Contains("güneş") || n.Contains("emblem");
+    }
+
+    // ------------------------------------------------------------------
+    //  TRIGGER / PASS-THROUGH LAUNCH
+    // ------------------------------------------------------------------
+
     void OnTriggerEnter(Collider other)
     {
-        if (Time.time < nextTriggerTime) return;
         var player = other.GetComponentInParent<PlayerController>();
         if (player == null) return;
+
+        LaunchThroughRing(player);
+
+        if (Time.time < nextTriggerTime) return;
 
         nextTriggerTime = Time.time + cooldown;
         flashTimer = 0.45f;
@@ -63,6 +258,35 @@ public class NewrozBoostGate : MonoBehaviour
         SpawnTricolorBurst(transform.position);
         GameAudioManager.PlaySfx(SoundId.BoostGate, 1f);
     }
+
+    void OnTriggerStay(Collider other)
+    {
+        var player = other.GetComponentInParent<PlayerController>();
+        if (player == null) return;
+
+        LaunchThroughRing(player);
+    }
+
+    private void LaunchThroughRing(PlayerController player)
+    {
+        if (Time.time < nextLaunchTime) return;
+        nextLaunchTime = Time.time + launchCooldown;
+
+        Vector3 passDir = transform.forward;
+        if (passDir.sqrMagnitude < 0.0001f)
+            passDir = Vector3.forward;
+
+        Vector3 playerForward = player.transform.forward;
+        if (Vector3.Dot(playerForward, passDir) < 0f)
+            passDir = -passDir;
+
+        Vector3 impulse = passDir * passThroughLaunchSpeed + Vector3.up * passThroughUpLift;
+        player.ApplyKnockback(impulse, 0.09f);
+    }
+
+    // ------------------------------------------------------------------
+    //  BOOST LOGIC
+    // ------------------------------------------------------------------
 
     private void ApplyTimedBoost(PlayerController player)
     {

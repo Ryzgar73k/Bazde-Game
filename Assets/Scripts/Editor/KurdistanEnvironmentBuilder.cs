@@ -860,9 +860,6 @@ public static class KurdistanEnvironmentBuilder
                     Transform torch2 = CreateTorchAt($"{t.name}_Torch2", landmarksGroup, torchPos2, 0.82f, 2.1f, shared);
                     if (torch2 != null)
                         AddSubtleTricolorAccent(torch2, new Vector3(0f, 0.75f, 0f), 0.22f, shared);
-
-                    Vector3 flagPos = new Vector3(b.max.x - 0.85f, b.max.y, b.max.z - 0.85f);
-                    CreateKurdistanFlagAssembly(landmarksGroup, flagPos, Quaternion.identity, shared, 0.78f, $"{t.name}_KurdistanFlag");
                 }
             }
         }
