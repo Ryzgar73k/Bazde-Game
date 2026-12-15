@@ -4,6 +4,7 @@ using UnityEngine;
 /// KayKit dönen süpürücüler (swiper), dönen testereler (saw_trap) ve sarkaç çekiçler (hammer_spikes) için
 /// genel dönüş/salınım ve temas tepkisi (itme veya checkpoint respawn) bileşeni.
 /// </summary>
+[UnityEngine.Scripting.Preserve]
 [DefaultExecutionOrder(-20)]
 public class RotatingHazard : MonoBehaviour
 {
@@ -31,11 +32,60 @@ public class RotatingHazard : MonoBehaviour
     void Awake()
     {
         baseLocalRotation = transform.localRotation;
+        EnsureParentHousingSolidCollider();
+
         // Hareketli/dönen tetikleyicilerin duran CharacterController ile çarpışması için kinematik Rigidbody
         var rb = GetComponent<Rigidbody>();
         if (rb == null) rb = gameObject.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         rb.useGravity = false;
+    }
+
+    private void EnsureParentHousingSolidCollider()
+    {
+        Transform parent = transform.parent;
+        if (parent == null) return;
+
+        MeshFilter meshFilter = parent.GetComponent<MeshFilter>();
+        if (meshFilter == null || meshFilter.sharedMesh == null) return;
+
+        // Parent üzerinde zaten katı (non-trigger) bir collider varsa dokunma.
+        Collider[] parentColliders = parent.GetComponents<Collider>();
+        for (int i = 0; i < parentColliders.Length; i++)
+        {
+            if (parentColliders[i] != null && !parentColliders[i].isTrigger) return;
+        }
+
+        Transform existingHousing = parent.Find("HazardHousingSolid");
+        if (existingHousing != null)
+        {
+            Collider[] housingColliders = existingHousing.GetComponents<Collider>();
+            for (int i = 0; i < housingColliders.Length; i++)
+            {
+                if (housingColliders[i] != null && !housingColliders[i].isTrigger) return;
+            }
+        }
+
+        Bounds bounds = meshFilter.sharedMesh.bounds;
+
+        GameObject housing;
+        if (existingHousing != null)
+        {
+            housing = existingHousing.gameObject;
+        }
+        else
+        {
+            housing = new GameObject("HazardHousingSolid");
+            housing.transform.SetParent(parent, false);
+            housing.transform.localPosition = Vector3.zero;
+            housing.transform.localRotation = Quaternion.identity;
+            housing.transform.localScale = Vector3.one;
+        }
+
+        BoxCollider box = housing.AddComponent<BoxCollider>();
+        box.isTrigger = false;
+        box.center = bounds.center;
+        box.size = new Vector3(bounds.size.x * 0.94f, bounds.size.y, bounds.size.z * 0.94f);
     }
 
     void Update()
@@ -74,8 +124,9 @@ public class RotatingHazard : MonoBehaviour
         {
             if (player.IsSpawnInvulnerable) return;
             nextHitTime = Time.time + hitCooldown;
-            if (RespawnManager.Instance != null)
-                RespawnManager.Instance.RespawnPlayer(player, DeathCause.Hazard, transform.position);
+            var rm = RespawnManager.Instance != null ? RespawnManager.Instance : Object.FindAnyObjectByType<RespawnManager>();
+            if (rm != null)
+                rm.RespawnPlayer(player, DeathCause.Hazard, transform.position);
             else
                 player.Teleport(Vector3.zero);
             return;

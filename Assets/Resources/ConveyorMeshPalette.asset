@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f78c6add9204f4448c10a41ae7943b7, type: 3}
+  m_Name: ConveyorMeshPalette
+  m_EditorClassIdentifier: Assembly-CSharp::ConveyorMeshPalette
+  entries:
+  - sizeKey: 4x8x1
+    greenMesh: {fileID: 6561319160753820148, guid: 114008be125c4664b964758f6c987e3d, type: 3}
+    redMesh: {fileID: -8442879040888025903, guid: 2bd5e322d876a8542838155a3b90203e, type: 3}
+    yellowMesh: {fileID: 3138078997410286583, guid: 51811df150e0846459f94bc03d1649bb, type: 3}
+    blueMesh: {fileID: 7929393761143334240, guid: c356d52e51e304a449ebee1d35a78ec1, type: 3}
+  - sizeKey: 2x8x1
+    greenMesh: {fileID: -4184309116374357172, guid: 4d10ba6e0b6b8ef46bc0bba7cb08a0c2, type: 3}
+    redMesh: {fileID: 149731557415395712, guid: b73f052a49efc2d42afed6421273cf48, type: 3}
+    yellowMesh: {fileID: 1798181113088661970, guid: dc3feb3fd8369a3499b33a47d9fa8b95, type: 3}
+    blueMesh: {fileID: 7547664602106849495, guid: 3b163ab6828600f47aacd5b04688a1bb, type: 3}
+  - sizeKey: 4x4x1
+    greenMesh: {fileID: 5627231935694426320, guid: f07c57f8b4ef9cb46a19d5540ea12f6a, type: 3}
+    redMesh: {fileID: -3086985363605608035, guid: e34858dfb576d9d468aed30fa9e052b8, type: 3}
+    yellowMesh: {fileID: 46680704781973215, guid: b67ebd93a9ba3414eb51588817f91833, type: 3}
+    blueMesh: {fileID: 6006240771000383568, guid: f3e7ca29432a4d54bb2f5c255944b8b0, type: 3}
+  - sizeKey: 2x4x1
+    greenMesh: {fileID: 5407303336702892059, guid: fa60e523fca3a844e87b88646bfd2c75, type: 3}
+    redMesh: {fileID: -8857277722491060150, guid: 8dba59fa012e17e4d86b8746f6c481d7, type: 3}
+    yellowMesh: {fileID: 3018722356107397120, guid: b2720a6fc08d1f043a70d06106ea4c1c, type: 3}
+    blueMesh: {fileID: 8086324114592379613, guid: f52e6e9f7c2274245a9cc5950ddaab03, type: 3}

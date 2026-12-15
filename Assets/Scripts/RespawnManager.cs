@@ -66,12 +66,21 @@ public class RespawnManager : MonoBehaviour
     private bool hasPlayedFallWhoosh;
     private DeathFeedbackController feedbackController;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        Instance = null;
+    }
+
     void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
-            return;
+            if (Instance.gameObject.scene == gameObject.scene)
+            {
+                Destroy(gameObject);
+                return;
+            }
         }
         Instance = this;
         Lives = Mathf.Max(1, maxLives);

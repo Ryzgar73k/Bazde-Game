@@ -26,8 +26,8 @@ public static class TutorialLevelBuilder
             new Vector3(0f, 1.05f, -2.0f),
             Quaternion.identity,
             -12f,
-            new Vector3(-10f, -15f, 45f),
-            new Vector3(170f, 8f, 160f));
+            new Vector3(0f, -15f, 45f),
+            new Vector3(170f, 8f, 190f));
 
         // ---------------------------------------------------------- 1. Yürüme ve Kamera Alanı (z: -3..12)
         // Not: KayKit platform_6x6x2 pivot'u alttadır (+2m üst), platform_6x6x1 pivot'u alttadır (+1m üst).
@@ -88,16 +88,13 @@ public static class TutorialLevelBuilder
         KayKitLevelKit.PlacePlatform("blue/platform_6x6x1_blue", "BridgeLanding", new Vector3(0f, 1.50f, 78.0f), Vector3.one, s5);
         KayKitLevelKit.PlaceCollectible("Gunes_2", new Vector3(0f, 3.1f, 78.0f), s5);
 
-        // ---------------------------------------------------------- 6. Dönüş ve Bitiş
-        var s6 = new GameObject("Section6_DonusVeBitis").transform;
+        // ---------------------------------------------------------- 6. Düz Bitiş Adası (ani kamera dönüşü yok!)
+        var s6 = new GameObject("Section6_Bitis").transform;
         s6.SetParent(ctx.LevelRoot, false);
 
-        KayKitLevelKit.PlaceProp("yellow/signage_arrows_right_yellow", "TutorialTurnSign",
-            new Vector3(1.6f, 2.50f, 80.5f), Quaternion.Euler(0f, 180f, 0f), Vector3.one * 0.5f, s6, addCollider: true);
-
-        // FinishIsland y=0.5 (6x6x2 -> topY = 2.50)
-        KayKitLevelKit.PlacePlatform("blue/platform_6x6x2_blue", "FinishIsland", new Vector3(7.2f, 0.5f, 78.0f), new Vector3(1.1f, 1f, 1.1f), s6);
-        KayKitLevelKit.PlaceVictoryZone(new Vector3(9.8f, 2.50f, 78.0f), Quaternion.Euler(0f, 90f, 0f), "Level1", s6);
+        // BridgeLanding (z=75..81, topY=2.50) devamında dümdüz +Z ekseninde bitiş adası (z=81..87.6, topY=2.50)
+        KayKitLevelKit.PlacePlatform("blue/platform_6x6x2_blue", "FinishIsland", new Vector3(0f, 0.5f, 84.3f), new Vector3(1.1f, 1f, 1.1f), s6);
+        KayKitLevelKit.PlaceVictoryZone(new Vector3(0f, 2.50f, 86.2f), Quaternion.identity, "Level1", s6);
 
         // Aşamalı Spotlight kontrolcüsünü sahneye doğrudan ekle
         var flowGO = new GameObject("TutorialFlowController");

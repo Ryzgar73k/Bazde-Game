@@ -17,7 +17,7 @@ public sealed class CourseCameraRoute
         // Points are in travel order. The maze spurs start at their shared junction.
         paths = scene switch
         {
-            "Tutorial" => new[] { Line(start,new(0,71),new(7,71)) },
+            "Tutorial" => new[] { Line(start, new(0, 88)) },
             "Level1" => new[] { Line(start,new(0,59.4f),new(-3.8f,63.8f),new(-9.4f,65.2f),
                 new(-14.8f,63.6f),new(-16.8f,58.6f),new(-16.8f,-6.2f)) },
             "Level2" => new[] { Line(start,new(0,37.6f),new(65.4f,37.6f),new(65.4f,73.6f)) },

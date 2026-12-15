@@ -1,10 +1,14 @@
+using System;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 /// <summary>
 /// KayKit konveyör platformları üzerinde yürüyen oyuncuyu bant yönünde
-/// sabit ve pürüzsüz bir hızla iten/çeken ve iç bant dokusunu (threads)
-/// itme yönü + hızına göre gerçek koşu bandı gibi kaydırıp renklendiren bileşen.
+/// sabit ve pürüzsüz bir hızla iten/çeken; iç bant dokusunu (threads) temiz
+/// siyah-beyaz kaydırıp dış çerçeve rengini doğrudan orijinal KayKit renk mesh'ine
+/// (yeşil = hızlandıran, kırmızı = geri iten, sarı = yana kaydıran) çeviren bileşen.
 /// </summary>
+[Preserve]
 public class ConveyorBelt : MonoBehaviour
 {
     [Tooltip("Bant yönündeki itme hızı (m/sn). Pozitif = ileri, Negatif = geri/yavaşlatan.")]
@@ -17,17 +21,10 @@ public class ConveyorBelt : MonoBehaviour
     [Tooltip("KayKit threads submesh'inde 1 metre bant uzunluğuna karşılık gelen UV mesafesi")]
     public float uvPerMeter = 0.20f;
 
-    [Tooltip("İleri iten (hızlandıran) bant ok rengi")]
-    public Color forwardBeltTint = new Color(0.42f, 1.0f, 0.52f, 1f);
-
-    [Tooltip("Geri iten (yavaşlatan) bant ok rengi")]
-    public Color reverseBeltTint = new Color(1.0f, 0.34f, 0.32f, 1f);
-
-    [Tooltip("Yana kaydıran (drift) bant ok rengi")]
-    public Color sidewaysBeltTint = new Color(1.0f, 0.84f, 0.28f, 1f);
-
-    [Range(0f, 1.5f)]
-    public float emissionStrength = 0.26f;
+    [Header("Kenar Collider Kırpma")]
+    public bool trimEdgeCollider = true;
+    public float edgeTrimLength = 0.58f;
+    public float edgeTrimWidth = 0.24f;
 
     private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
     private static readonly int MainTexStId = Shader.PropertyToID("_MainTex_ST");
@@ -35,13 +32,19 @@ public class ConveyorBelt : MonoBehaviour
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
+    private static ConveyorMeshPalette meshPalette;
+    private static bool meshPaletteLoaded;
+
     private MeshRenderer beltRenderer;
+    private MeshFilter frameMeshFilter;
     private int beltMaterialIndex = -1;
     private Material beltMaterialInstance;
     private float uvOffsetY;
     private float tilingY = 1f;
     private float lastAppliedSpeed = float.NaN;
     private Vector3 lastAppliedDir;
+    private string lastAppliedColorKey;
+    private bool edgeColliderTrimmed;
 
     public Vector3 WorldVelocity
     {
@@ -56,6 +59,8 @@ public class ConveyorBelt : MonoBehaviour
     void Awake()
     {
         CacheBeltMaterial();
+        CacheFrameMeshFilter();
+        TrimEdgeCollider();
         ApplyDirectionVisuals();
     }
 
@@ -97,7 +102,7 @@ public class ConveyorBelt : MonoBehaviour
         // KayKit konveyörlerde 2. materyal ("threads") sadece siyah-beyaz üçgenli iç banttır.
         for (int i = 0; i < sharedMats.Length; i++)
         {
-            if (sharedMats[i] != null && sharedMats[i].name.IndexOf("thread", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            if (sharedMats[i] != null && sharedMats[i].name.IndexOf("thread", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 beltMaterialIndex = i;
                 break;
@@ -109,9 +114,38 @@ public class ConveyorBelt : MonoBehaviour
 
         if (beltMaterialIndex < 0) return;
 
-        // Yalnızca bu konveyörün iç bant materyalini kopyala ki her bant kendi hız ve rengiyle aksın.
+        // Yalnızca bu konveyörün iç bant materyalini kopyala ki her bant kendi hızıyla aksın.
         Material[] mats = beltRenderer.materials;
         beltMaterialInstance = mats[beltMaterialIndex];
+    }
+
+    private void CacheFrameMeshFilter()
+    {
+        if (beltRenderer != null)
+            frameMeshFilter = beltRenderer.GetComponent<MeshFilter>();
+
+        if (frameMeshFilter == null)
+            frameMeshFilter = GetComponentInChildren<MeshFilter>(true);
+    }
+
+    private void TrimEdgeCollider()
+    {
+        if (!trimEdgeCollider || edgeColliderTrimmed) return;
+
+        BoxCollider[] colliders = GetComponentsInChildren<BoxCollider>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            BoxCollider box = colliders[i];
+            if (box == null || box.isTrigger) continue;
+
+            Vector3 size = box.size;
+            size.z = Mathf.Max(1.0f, size.z - edgeTrimLength);
+            size.x = Mathf.Max(0.8f, size.x - edgeTrimWidth);
+            box.size = size;
+
+            edgeColliderTrimmed = true;
+            break;
+        }
     }
 
     private void ApplyDirectionVisuals()
@@ -119,29 +153,29 @@ public class ConveyorBelt : MonoBehaviour
         lastAppliedSpeed = speed;
         lastAppliedDir = localDirection;
 
+        // 1) Dış KayKit çerçeve rengini gerçek renkli mesh ile değiştir (kırmızı overlay yok!)
+        string targetColor = ResolveFrameColorKey();
+        if (targetColor != lastAppliedColorKey)
+        {
+            ApplyFrameColorMesh(targetColor);
+            lastAppliedColorKey = targetColor;
+        }
+
         if (beltMaterialInstance == null) return;
 
-        bool isSideways = Mathf.Abs(localDirection.x) > Mathf.Abs(localDirection.z) + 0.05f;
+        // 2) İç bant (threads) tamamen temiz siyah-beyaz kalır; sadece ok yönü + akış ayarlanır.
         float signedSpeed = GetSignedVisualSpeed();
-
-        // KayKit threads.png okları +V yönüne bakar, mesh top yüzeyinde ise dV/dz = -0.20 (ters).
-        // Bu yüzden yerel +Z itişinde okların +Z'ye bakması için tilingY = -1,
-        // yerel -Z itişinde okların -Z'ye bakması için tilingY = +1 olmalıdır.
         tilingY = signedSpeed >= 0f ? -1f : 1f;
 
-        Color tint = isSideways
-            ? sidewaysBeltTint
-            : (speed >= 0f ? forwardBeltTint : reverseBeltTint);
-
         if (beltMaterialInstance.HasProperty(BaseColorId))
-            beltMaterialInstance.SetColor(BaseColorId, tint);
+            beltMaterialInstance.SetColor(BaseColorId, Color.white);
         else if (beltMaterialInstance.HasProperty(ColorId))
-            beltMaterialInstance.SetColor(ColorId, tint);
+            beltMaterialInstance.SetColor(ColorId, Color.white);
 
         if (beltMaterialInstance.HasProperty(EmissionColorId))
         {
-            beltMaterialInstance.EnableKeyword("_EMISSION");
-            beltMaterialInstance.SetColor(EmissionColorId, tint * emissionStrength);
+            beltMaterialInstance.DisableKeyword("_EMISSION");
+            beltMaterialInstance.SetColor(EmissionColorId, Color.black);
         }
 
         Vector4 st = new Vector4(1f, tilingY, 0f, uvOffsetY);
@@ -149,6 +183,30 @@ public class ConveyorBelt : MonoBehaviour
             beltMaterialInstance.SetVector(BaseMapStId, st);
         if (beltMaterialInstance.HasProperty(MainTexStId))
             beltMaterialInstance.SetVector(MainTexStId, st);
+    }
+
+    private string ResolveFrameColorKey()
+    {
+        bool isSideways = Mathf.Abs(localDirection.x) > Mathf.Abs(localDirection.z) + 0.05f
+            || gameObject.name.IndexOf("Drift", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (isSideways) return "yellow";
+        return speed < 0f ? "red" : "green";
+    }
+
+    private void ApplyFrameColorMesh(string targetColor)
+    {
+        if (frameMeshFilter == null || frameMeshFilter.sharedMesh == null) return;
+
+        if (!meshPaletteLoaded)
+        {
+            meshPalette = Resources.Load<ConveyorMeshPalette>("ConveyorMeshPalette");
+            meshPaletteLoaded = true;
+        }
+        if (meshPalette == null) return;
+
+        Mesh replacement = meshPalette.FindMesh(frameMeshFilter.sharedMesh.name, targetColor);
+        if (replacement != null && frameMeshFilter.sharedMesh != replacement)
+            frameMeshFilter.sharedMesh = replacement;
     }
 
     private float GetSignedVisualSpeed()

@@ -17,6 +17,8 @@ public static class MainMenuAnimatorBuilder
     private const string MenuFolder = "Assets/Animations/Menu";
     private const string ControllerPath = MenuFolder + "/MainMenuAnimatorController.controller";
     private const string IdleFallbackFbx = "Assets/Animations/Anim_Idle.fbx";
+    private const string PanicFbx = "Assets/Animations/Panic.fbx";
+    private const string SweepFallFbx = "Assets/Animations/SweepFall.fbx";
 
     private const float IdleToStateDuration = 0.2f;
     private const float StateToIdleDuration = 0.25f;
@@ -44,15 +46,19 @@ public static class MainMenuAnimatorBuilder
     {
         EnsureFolder(MenuFolder);
 
-        // 1) Klasördeki tüm modeller Humanoid olmalı (reimport gerekirse yapılır).
+        // 1) Klasördeki tüm modeller + Panic/SweepFall Humanoid olmalı (reimport gerekirse yapılır).
         foreach (string fbxPath in FindModelPaths(MenuFolder))
             EnsureHumanoid(fbxPath);
+        if (File.Exists(PanicFbx)) EnsureHumanoid(PanicFbx);
+        if (File.Exists(SweepFallFbx)) EnsureHumanoid(SweepFallFbx);
 
         // 2) Klipleri topla ve anahtar kelimelerle eşleştir.
         List<ClipEntry> clips = CollectClips(MenuFolder);
-        ResolveClips(clips, out ClipEntry? idle, out ClipEntry? wave, out ClipEntry? celebrate, out ClipEntry? lookAround, out ClipEntry? sad);
+        ResolveClips(clips, out ClipEntry? idle, out ClipEntry? wave, out ClipEntry? celebrate, out ClipEntry? lookAround);
         if (idle == null)
-            idle = LoadIdleFallback();
+            idle = LoadSingleClipFromFbx(IdleFallbackFbx);
+        ClipEntry? panic = LoadSingleClipFromFbx(PanicFbx) ?? FindFirst(clips, null, "panic");
+        ClipEntry? sweepFall = LoadSingleClipFromFbx(SweepFallFbx) ?? FindFirst(clips, null, "sweepfall", "sweep");
 
         // 3) Loop ayarlarını uygula (fbx reimport'u klip referanslarını geçersiz kılar).
         var loopRequests = new List<LoopRequest>();
@@ -60,14 +66,17 @@ public static class MainMenuAnimatorBuilder
         if (wave.HasValue) loopRequests.Add(new LoopRequest { Entry = wave.Value, Loop = false });
         if (celebrate.HasValue) loopRequests.Add(new LoopRequest { Entry = celebrate.Value, Loop = false });
         if (lookAround.HasValue) loopRequests.Add(new LoopRequest { Entry = lookAround.Value, Loop = false });
-        if (sad.HasValue) loopRequests.Add(new LoopRequest { Entry = sad.Value, Loop = true });
+        if (panic.HasValue) loopRequests.Add(new LoopRequest { Entry = panic.Value, Loop = true });
+        if (sweepFall.HasValue) loopRequests.Add(new LoopRequest { Entry = sweepFall.Value, Loop = false });
         ApplyLoopSettings(loopRequests);
 
         // 4) Reimport sonrası taze referanslarla yeniden çöz.
         clips = CollectClips(MenuFolder);
-        ResolveClips(clips, out idle, out wave, out celebrate, out lookAround, out sad);
+        ResolveClips(clips, out idle, out wave, out celebrate, out lookAround);
         if (idle == null)
-            idle = LoadIdleFallback();
+            idle = LoadSingleClipFromFbx(IdleFallbackFbx);
+        panic = LoadSingleClipFromFbx(PanicFbx) ?? FindFirst(clips, null, "panic");
+        sweepFall = LoadSingleClipFromFbx(SweepFallFbx) ?? FindFirst(clips, null, "sweepfall", "sweep");
 
         // 5) Controller'ı kur / temizleyip yeniden inşa et (asset GUID'i korunur,
         //    böylece sahnedeki referanslar kırılmaz).
@@ -90,13 +99,14 @@ public static class MainMenuAnimatorBuilder
         AnimatorState waveState = AddOptionalState(controller, stateMachine, idleState, "Wave", wave, "Wave");
         AnimatorState celebrateState = AddOptionalState(controller, stateMachine, idleState, "Celebrate", celebrate, "Celebrate");
         AnimatorState lookState = AddOptionalState(controller, stateMachine, idleState, "LookAround", lookAround, "LookAround");
-        AddSadState(controller, stateMachine, idleState, sad, waveState, celebrateState, lookState);
+        AddPanicState(controller, stateMachine, idleState, panic, waveState, celebrateState, lookState);
+        AddSweepFallState(controller, stateMachine, sweepFall);
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        LogResult(idle, wave, celebrate, lookAround, sad);
+        LogResult(idle, wave, celebrate, lookAround, panic, sweepFall);
         return controller;
     }
 
@@ -201,11 +211,9 @@ public static class MainMenuAnimatorBuilder
         out ClipEntry? idle,
         out ClipEntry? wave,
         out ClipEntry? celebrate,
-        out ClipEntry? lookAround,
-        out ClipEntry? sad)
+        out ClipEntry? lookAround)
     {
-        sad = FindFirst(clips, null, "sad", "defeat", "cry");
-        idle = FindFirst(clips, new[] { "sad", "defeat", "cry" }, "idle");
+        idle = FindFirst(clips, new[] { "sad", "defeat", "cry", "panic" }, "idle");
         wave = FindFirst(clips, null, "wave", "greet", "salute");
         celebrate = FindFirst(clips, null, "celebrate", "victory", "cheer", "happy", "dance");
         lookAround = FindFirst(clips, null, "look", "stretch", "bored", "warm");
@@ -243,19 +251,18 @@ public static class MainMenuAnimatorBuilder
         return false;
     }
 
-    private static ClipEntry? LoadIdleFallback()
+    private static ClipEntry? LoadSingleClipFromFbx(string fbxPath)
     {
-        if (!File.Exists(IdleFallbackFbx)) return null;
+        if (string.IsNullOrEmpty(fbxPath) || !File.Exists(fbxPath)) return null;
 
-        // Retargeting için fallback modelin de Humanoid olması gerekir.
-        EnsureHumanoid(IdleFallbackFbx);
+        EnsureHumanoid(fbxPath);
 
-        foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(IdleFallbackFbx))
+        foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
         {
             var clip = asset as AnimationClip;
             if (clip == null) continue;
             if (clip.name.IndexOf("__preview__", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-            return MakeEntry(clip, IdleFallbackFbx);
+            return MakeEntry(clip, fbxPath);
         }
         return null;
     }
@@ -417,7 +424,7 @@ public static class MainMenuAnimatorBuilder
         return state;
     }
 
-    private static void AddSadState(
+    private static void AddPanicState(
         AnimatorController controller,
         AnimatorStateMachine sm,
         AnimatorState idleState,
@@ -426,21 +433,21 @@ public static class MainMenuAnimatorBuilder
     {
         if (!entry.HasValue || entry.Value.Clip == null) return;
 
-        controller.AddParameter("IsSad", AnimatorControllerParameterType.Bool);
-        AnimatorState sadState = sm.AddState("Sad");
-        sadState.motion = entry.Value.Clip;
+        controller.AddParameter("IsPanic", AnimatorControllerParameterType.Bool);
+        AnimatorState panicState = sm.AddState("Panic");
+        panicState.motion = entry.Value.Clip;
 
         if (idleState != null)
         {
-            AnimatorStateTransition idleToSad = idleState.AddTransition(sadState);
-            idleToSad.hasExitTime = false;
-            idleToSad.duration = 0.22f;
-            idleToSad.AddCondition(AnimatorConditionMode.If, 0f, "IsSad");
+            AnimatorStateTransition idleToPanic = idleState.AddTransition(panicState);
+            idleToPanic.hasExitTime = false;
+            idleToPanic.duration = 0.14f;
+            idleToPanic.AddCondition(AnimatorConditionMode.If, 0f, "IsPanic");
 
-            AnimatorStateTransition sadToIdle = sadState.AddTransition(idleState);
-            sadToIdle.hasExitTime = false;
-            sadToIdle.duration = 0.25f;
-            sadToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsSad");
+            AnimatorStateTransition panicToIdle = panicState.AddTransition(idleState);
+            panicToIdle.hasExitTime = false;
+            panicToIdle.duration = 0.20f;
+            panicToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsPanic");
         }
 
         if (interruptibleStates != null)
@@ -448,15 +455,33 @@ public static class MainMenuAnimatorBuilder
             foreach (AnimatorState other in interruptibleStates)
             {
                 if (other == null) continue;
-                AnimatorStateTransition toSad = other.AddTransition(sadState);
-                toSad.hasExitTime = false;
-                toSad.duration = 0.18f;
-                toSad.AddCondition(AnimatorConditionMode.If, 0f, "IsSad");
+                AnimatorStateTransition toPanic = other.AddTransition(panicState);
+                toPanic.hasExitTime = false;
+                toPanic.duration = 0.12f;
+                toPanic.AddCondition(AnimatorConditionMode.If, 0f, "IsPanic");
             }
         }
     }
 
-    private static void LogResult(ClipEntry? idle, ClipEntry? wave, ClipEntry? celebrate, ClipEntry? lookAround, ClipEntry? sad)
+    private static void AddSweepFallState(
+        AnimatorController controller,
+        AnimatorStateMachine sm,
+        ClipEntry? entry)
+    {
+        if (!entry.HasValue || entry.Value.Clip == null) return;
+
+        controller.AddParameter("SweepFall", AnimatorControllerParameterType.Trigger);
+        AnimatorState fallState = sm.AddState("SweepFall");
+        fallState.motion = entry.Value.Clip;
+
+        AnimatorStateTransition anyToFall = sm.AddAnyStateTransition(fallState);
+        anyToFall.hasExitTime = false;
+        anyToFall.duration = 0.08f;
+        anyToFall.canTransitionToSelf = false;
+        anyToFall.AddCondition(AnimatorConditionMode.If, 0f, "SweepFall");
+    }
+
+    private static void LogResult(ClipEntry? idle, ClipEntry? wave, ClipEntry? celebrate, ClipEntry? lookAround, ClipEntry? panic, ClipEntry? sweepFall)
     {
         string Format(string label, ClipEntry? e) => e.HasValue ? label + "=" + e.Value.FileName : label + "=(eksik)";
         Debug.Log("[MainMenuAnimatorBuilder] Controller hazir: " +
@@ -464,6 +489,7 @@ public static class MainMenuAnimatorBuilder
             Format("Wave", wave) + ", " +
             Format("Celebrate", celebrate) + ", " +
             Format("LookAround", lookAround) + ", " +
-            Format("Sad", sad));
+            Format("Panic", panic) + ", " +
+            Format("SweepFall", sweepFall));
     }
 }

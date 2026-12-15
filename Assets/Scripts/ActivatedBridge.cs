@@ -11,6 +11,7 @@ using UnityEngine;
 /// İniş sırasında ve sonrasında köprünün üstünde kalan oyuncu, köprü yok olunca
 /// altında bir şey kalmadığı için suya düşer.
 /// </summary>
+[UnityEngine.Scripting.Preserve]
 public class ActivatedBridge : MonoBehaviour
 {
     public Vector3 activeOffset = new Vector3(0f, 6.0f, 0f);
@@ -50,6 +51,10 @@ public class ActivatedBridge : MonoBehaviour
     {
         closedPos = transform.position;
         openPos = closedPos + activeOffset;
+
+        // Süreli yükselen her köprü aşağı indikten sonra mutlaka kaybolsun ki oyuncu üstünde takılı kalmasın.
+        if (holdDuration > 0f && activeOffset.y > 0.5f && vanishDuration <= 0f)
+            vanishDuration = 2.5f;
 
         CacheComponents();
     }

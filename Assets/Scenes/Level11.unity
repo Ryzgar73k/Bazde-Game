@@ -3125,6 +3125,8 @@ MonoBehaviour:
   bounceHeight: 10.2
   bounceImmediatelyOnStep: 1
   detectionPadding: 0.35
+  allowSideEntryBounce: 1
+  sideEntryPadding: 0.22
   bounceSound: {fileID: 0}
   configVersion: 3
 --- !u!65 &252380753
@@ -3824,6 +3826,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBelt
   speed: 2.1
   localDirection: {x: 0, y: 0, z: -1}
+  uvPerMeter: 0.2
+  trimEdgeCollider: 1
+  edgeTrimLength: 0.58
+  edgeTrimWidth: 0.24
 --- !u!65 &296728963
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5252,6 +5258,9 @@ MonoBehaviour:
   moveSpeed: 5
   holdDuration: 0
   lowerSpeed: 0
+  preLowerShakeDuration: 0.85
+  preLowerShakeAmplitude: 0.09
+  preLowerShakeFrequency: 34
   vanishDuration: 0
 --- !u!65 &504598469
 BoxCollider:
@@ -5478,6 +5487,9 @@ MonoBehaviour:
   warningTime: 0.55
   hiddenTime: 1
   phaseOffset: 1.5
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &530266551
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -6074,6 +6086,9 @@ MonoBehaviour:
   warningTime: 0.6
   hiddenTime: 0.9
   phaseOffset: 0.3
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &567115979
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -9254,6 +9269,9 @@ MonoBehaviour:
   rotationSpeed: 145
   customAxis: {x: 0, y: 1, z: 0}
   playerPushMultiplier: 0.55
+  pulseExpandAmount: 0.16
+  pulseDuration: 0.34
+  pulseCooldown: 0.22
   configVersion: 3
   standalonePivot: 1
 --- !u!1001 &895732470
@@ -12542,19 +12560,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.17364825
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0.9848078
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -12566,7 +12584,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: 160
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_Name
@@ -12699,19 +12717,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7071068
+      value: 0.122787856
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0.6963643
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.7071068
+      value: 0.122787856
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0.6963643
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -12719,11 +12737,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: 160
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_Name
@@ -16397,6 +16415,9 @@ MonoBehaviour:
   warningTime: 0.55
   hiddenTime: 1
   phaseOffset: 0.2
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1693911208
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -17760,6 +17781,9 @@ MonoBehaviour:
   warningTime: 0.6
   hiddenTime: 0.9
   phaseOffset: 0.2
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1803383124
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18365,6 +18389,9 @@ MonoBehaviour:
   moveSpeed: 6.2
   holdDuration: 5
   lowerSpeed: 16.119999
+  preLowerShakeDuration: 0.85
+  preLowerShakeAmplitude: 0.09
+  preLowerShakeFrequency: 34
   vanishDuration: 1.6
 --- !u!65 &1832040172
 BoxCollider:
@@ -20706,6 +20733,9 @@ MonoBehaviour:
   moveSpeed: 5
   holdDuration: 0
   lowerSpeed: 0
+  preLowerShakeDuration: 0.85
+  preLowerShakeAmplitude: 0.09
+  preLowerShakeFrequency: 34
   vanishDuration: 0
 --- !u!65 &2011244599
 BoxCollider:

@@ -371,7 +371,7 @@ public class MainMenuUI : MonoBehaviour
             quitConfirmCoroutine = null;
         }
         if (quitLabel != null) quitLabel.text = "Çıkış";
-        MenuHeroShowcaseAnimator.SetSad(false);
+        MenuQuitTrapSequence.SetArmedShake(false);
     }
 
     private System.Collections.IEnumerator ResetQuitConfirmAfterDelay(float seconds)
@@ -389,12 +389,12 @@ public class MainMenuUI : MonoBehaviour
     private void QuitGame()
     {
         // Mobil ve masaüstü uyumlu çift dokunuşlu çıkış onayı:
-        // 1. dokunuşta karakter Sad animasyonuna geçer ve buton "Emin misin?" olur.
+        // 1. dokunuşta zemin titremeye başlar, karakter Panic animasyonuna geçer ve buton "Emin misin?" olur.
         if (!quitConfirmArmed)
         {
             quitConfirmArmed = true;
             if (quitLabel != null) quitLabel.text = "Emin misin?";
-            MenuHeroShowcaseAnimator.SetSad(true);
+            MenuQuitTrapSequence.SetArmedShake(true);
             GameAudioManager.PlaySfx(SoundId.UiBack);
             if (quitConfirmCoroutine != null) StopCoroutine(quitConfirmCoroutine);
             quitConfirmCoroutine = StartCoroutine(ResetQuitConfirmAfterDelay(3.5f));

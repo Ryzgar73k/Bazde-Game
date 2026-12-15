@@ -426,19 +426,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.17364825
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0.9848078
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -450,7 +450,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: 160
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_Name
@@ -622,6 +622,9 @@ MonoBehaviour:
   warningTime: 0.6
   hiddenTime: 0.9
   phaseOffset: 0.4
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &17534934
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3071,6 +3074,9 @@ MonoBehaviour:
   rotationSpeed: 135
   customAxis: {x: 0, y: 1, z: 0}
   playerPushMultiplier: 0.52
+  pulseExpandAmount: 0.16
+  pulseDuration: 0.34
+  pulseCooldown: 0.22
   configVersion: 3
   standalonePivot: 1
 --- !u!1001 &251290149
@@ -3298,6 +3304,9 @@ MonoBehaviour:
   moveSpeed: 5
   holdDuration: 0
   lowerSpeed: 0
+  preLowerShakeDuration: 0.85
+  preLowerShakeAmplitude: 0.09
+  preLowerShakeFrequency: 34
   vanishDuration: 0
 --- !u!65 &254735011
 BoxCollider:
@@ -3712,6 +3721,9 @@ MonoBehaviour:
   moveSpeed: 6.2
   holdDuration: 5
   lowerSpeed: 16.119999
+  preLowerShakeDuration: 0.85
+  preLowerShakeAmplitude: 0.09
+  preLowerShakeFrequency: 34
   vanishDuration: 1.6
 --- !u!65 &276425620
 BoxCollider:
@@ -4324,6 +4336,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBelt
   speed: -1.8
   localDirection: {x: 0, y: 0, z: 1}
+  uvPerMeter: 0.2
+  forwardBeltTint: {r: 0.42, g: 1, b: 0.52, a: 1}
+  reverseBeltTint: {r: 1, g: 0.34, b: 0.32, a: 1}
+  sidewaysBeltTint: {r: 1, g: 0.84, b: 0.28, a: 1}
+  emissionStrength: 0.26
 --- !u!65 &335080901
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16813,6 +16830,8 @@ MonoBehaviour:
   bounceHeight: 9.6
   bounceImmediatelyOnStep: 1
   detectionPadding: 0.35
+  allowSideEntryBounce: 1
+  sideEntryPadding: 0.22
   bounceSound: {fileID: 0}
   configVersion: 3
 --- !u!65 &1797454054
@@ -18402,6 +18421,9 @@ MonoBehaviour:
   warningTime: 0.6
   hiddenTime: 0.8
   phaseOffset: 0.2
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1924762047
 BoxCollider:
   m_ObjectHideFlags: 0

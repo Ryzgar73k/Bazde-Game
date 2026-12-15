@@ -4,7 +4,7 @@ using UnityEngine.Scripting;
 
 /// <summary>
 /// BazdeHero_Showcase için canlılık katmanı: selamlama, rastgele idle çeşitliliği,
-/// çıkış onayı üzgün modu ve fareye doğru yumuşak yaw takibi.
+/// panik modu, süpürme düşüşü ve fareye doğru yumuşak yaw takibi.
 /// </summary>
 [Preserve]
 public class MenuHeroShowcaseAnimator : MonoBehaviour
@@ -21,8 +21,10 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     private bool hasWave;
     private bool hasCelebrate;
     private bool hasLookAround;
-    private bool hasIsSad;
-    private bool isSad;
+    private bool hasIsPanic;
+    private bool isPanic;
+    private bool hasSweepFall;
+    private bool isFalling;
 
     private Quaternion baseLocalRotation;
     private float currentYaw;
@@ -31,6 +33,12 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     private float greetingTimer;
     private bool greetingFired;
     private float nextIdleTime;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        activeInstance = null;
+    }
 
     private void Awake()
     {
@@ -54,9 +62,9 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         for (int i = 0; i < parameters.Length; i++)
         {
             AnimatorControllerParameter p = parameters[i];
-            if (p.type == AnimatorControllerParameterType.Bool && p.name == "IsSad")
+            if (p.type == AnimatorControllerParameterType.Bool && p.name == "IsPanic")
             {
-                hasIsSad = true;
+                hasIsPanic = true;
                 continue;
             }
             if (p.type != AnimatorControllerParameterType.Trigger)
@@ -67,6 +75,7 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
                 case "Wave": hasWave = true; break;
                 case "Celebrate": hasCelebrate = true; break;
                 case "LookAround": hasLookAround = true; break;
+                case "SweepFall": hasSweepFall = true; break;
             }
         }
     }
@@ -75,7 +84,7 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
 
-        if (!greetingFired)
+        if (!greetingFired && !isFalling && !isPanic)
         {
             greetingTimer -= dt;
             if (greetingTimer <= 0f)
@@ -89,11 +98,12 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         if (Time.unscaledTime >= nextIdleTime)
         {
             nextIdleTime = Time.unscaledTime + Random.Range(idleMinInterval, idleMaxInterval);
-            if (!isSad)
+            if (!isPanic && !isFalling)
                 PlayRandomIdle();
         }
 
-        UpdateYaw(dt);
+        if (!isFalling)
+            UpdateYaw(dt);
     }
 
     private void PlayRandomIdle()
@@ -138,16 +148,42 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         activeInstance.animator.SetTrigger("Celebrate");
     }
 
-    public static void SetSad(bool sad)
+    public static void SetPanic(bool panic)
     {
-        if (activeInstance == null || activeInstance.animator == null)
+        if (activeInstance == null)
             return;
 
-        activeInstance.isSad = sad;
-        if (!activeInstance.hasIsSad)
+        activeInstance.isPanic = panic;
+        if (!activeInstance.hasIsPanic || activeInstance.animator == null)
             return;
 
-        activeInstance.animator.SetBool("IsSad", sad);
+        activeInstance.animator.SetBool("IsPanic", panic);
+    }
+
+    public static void TriggerSweepFall()
+    {
+        if (activeInstance == null)
+            return;
+
+        activeInstance.isFalling = true;
+        activeInstance.isPanic = false;
+
+        Animator anim = activeInstance.animator;
+        if (anim == null)
+            return;
+
+        // IsPanic bool'unu kapatmiyoruz: kapatmak Panic -> Idle gecisini ayni karede
+        // tetikleyip SweepFall gecisiyle yaristiriyor. CrossFadeInFixedTime dogrudan
+        // SweepFall state'ine gecer.
+        if (activeInstance.hasWave)
+            anim.ResetTrigger("Wave");
+        if (activeInstance.hasCelebrate)
+            anim.ResetTrigger("Celebrate");
+        if (activeInstance.hasLookAround)
+            anim.ResetTrigger("LookAround");
+
+        // SweepFall.fbx ilk 0.55s ayakta hazirlik; ayaklarin yerden kesildigi andan baslat.
+        anim.CrossFadeInFixedTime("SweepFall", 0.08f, 0, 0.55f);
     }
 
     private void OnDestroy()
