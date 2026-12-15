@@ -61,7 +61,7 @@ public class NewrozBoostGate : MonoBehaviour
 
         ApplyTimedBoost(player);
         SpawnTricolorBurst(transform.position);
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.RespawnChimeClip, 0.55f, 0.08f);
+        GameAudioManager.PlaySfx(SoundId.BoostGate, 1f);
     }
 
     private void ApplyTimedBoost(PlayerController player)

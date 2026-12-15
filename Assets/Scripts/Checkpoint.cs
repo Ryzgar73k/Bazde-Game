@@ -56,6 +56,9 @@ public class Checkpoint : MonoBehaviour
     /// <summary>Bu checkpoint daha önce tetiklendi mi?</summary>
     public bool IsActivated { get; private set; }
 
+    private PlayerController cachedPlayer;
+    private float nextProximityCheckTime;
+
     static readonly int BaseColorProp = Shader.PropertyToID("_BaseColor");
     static readonly int LegacyColorProp = Shader.PropertyToID("_Color");
     static readonly int EmissionColorProp = Shader.PropertyToID("_EmissionColor");
@@ -102,6 +105,31 @@ public class Checkpoint : MonoBehaviour
     }
 
     /// <summary>
+    /// CharacterController altında ragdoll kemik Rigidbody'leri bulunduğunda Unity fizik motoru
+    /// hızlı geçişlerde OnTriggerEnter'ı atlayabilir. Bu hafif yakınlık kontrolü Checkpoint'in
+    /// %100 güvenilir şekilde tetiklenmesini garanti eder.
+    /// </summary>
+    void Update()
+    {
+        if (IsActivated || Time.time < nextProximityCheckTime) return;
+        nextProximityCheckTime = Time.time + 0.08f;
+
+        if (cachedPlayer == null)
+            cachedPlayer = FindAnyObjectByType<PlayerController>();
+        if (cachedPlayer == null) return;
+
+        Vector3 p = cachedPlayer.GetWorldFootPosition();
+        Vector3 c = transform.position;
+        float dx = p.x - c.x;
+        float dz = p.z - c.z;
+        float dy = Mathf.Abs(p.y - c.y);
+        if ((dx * dx + dz * dz) <= 3.6f * 3.6f && dy <= 3.0f)
+        {
+            ActivateCheckpoint();
+        }
+    }
+
+    /// <summary>
     /// Checkpoint'i aktif hale getirir, RespawnManager'a bildirir ve görsel efektleri oynatır.
     /// </summary>
     public void ActivateCheckpoint()
@@ -117,8 +145,10 @@ public class Checkpoint : MonoBehaviour
         if (activeVFX != null)
             activeVFX.SetActive(true);
 
-        if (activateSound != null || ProceduralGameAudio.CheckpointAudio != null)
-            ProceduralGameAudio.Play(activateSound, ProceduralGameAudio.CheckpointAudio, soundVolume, 0.03f);
+        if (activateSound != null)
+            GameAudioManager.PlaySfxClip(activateSound, soundVolume, 0.03f);
+        else
+            GameAudioManager.PlaySfx(SoundId.Checkpoint, soundVolume);
 
         if (RespawnManager.Instance != null)
             RespawnManager.Instance.SetActiveCheckpoint(this);

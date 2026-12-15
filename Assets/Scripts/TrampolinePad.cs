@@ -171,7 +171,10 @@ public class TrampolinePad : MonoBehaviour
 
     void Launch(PlayerController player)
     {
-        ProceduralGameAudio.Play(bounceSound, ProceduralGameAudio.TrampolineJumpAudio, 0.95f, 0.04f);
+        if (bounceSound != null)
+            GameAudioManager.PlaySfxClip(bounceSound, 0.95f, 0.04f);
+        else
+            GameAudioManager.PlaySfx(SoundId.TrampolineBounce, 1f);
         player.Bounce(bounceHeight);
     }
 

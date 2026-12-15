@@ -17,7 +17,26 @@ public class MobileControlsUI : MonoBehaviour
     private RectTransform smallJumpRect;
     private VirtualJoystick joystick;
     private RectTransform dynamicTouchArea;
+    private RectTransform lookAreaRect;
     private Image joystickBgImage;
+
+    private bool tutorialShowJoystick = true;
+    private bool tutorialShowSmallJump = true;
+    private bool tutorialShowBigJump = true;
+
+    public RectTransform BigJumpRect => bigJumpRect;
+    public RectTransform SmallJumpRect => smallJumpRect;
+    public RectTransform JoystickRect => joystick != null ? joystick.background : null;
+    public RectTransform LookAreaRect => lookAreaRect;
+
+    /// <summary>Tutorial aşamalarına göre ekrandaki dokunmatik tuşları kademeli görünür yapar.</summary>
+    public void SetTutorialVisibility(bool showJoystick, bool showSmallJump, bool showBigJump)
+    {
+        tutorialShowJoystick = showJoystick;
+        tutorialShowSmallJump = showSmallJump;
+        tutorialShowBigJump = showBigJump;
+        ApplyControlSettings();
+    }
 
     void OnEnable()
     {
@@ -36,13 +55,18 @@ public class MobileControlsUI : MonoBehaviour
     void ApplyControlSettings()
     {
         bool single = ControlSettings.UsesSingleJumpButton;
-        if (smallJumpRect != null) smallJumpRect.gameObject.SetActive(!single);
-        if (bigJumpRect != null) bigJumpRect.gameObject.SetActive(true);
+        if (smallJumpRect != null) smallJumpRect.gameObject.SetActive(!single && tutorialShowSmallJump);
+        if (bigJumpRect != null) bigJumpRect.gameObject.SetActive(tutorialShowBigJump);
 
         bool dynamicJoy = ControlSettings.UsesDynamicJoystick;
-        if (joystick != null) joystick.dynamicJoystick = dynamicJoy;
-        if (dynamicTouchArea != null) dynamicTouchArea.gameObject.SetActive(dynamicJoy);
-        if (joystickBgImage != null) joystickBgImage.raycastTarget = !dynamicJoy;
+        if (joystick != null)
+        {
+            joystick.dynamicJoystick = dynamicJoy;
+            if (joystick.background != null)
+                joystick.background.gameObject.SetActive(tutorialShowJoystick);
+        }
+        if (dynamicTouchArea != null) dynamicTouchArea.gameObject.SetActive(dynamicJoy && tutorialShowJoystick);
+        if (joystickBgImage != null) joystickBgImage.raycastTarget = !dynamicJoy && tutorialShowJoystick;
         if (joystick != null && !dynamicJoy && joystick.background != null)
             joystick.background.anchoredPosition = joystick.homeAnchoredPosition;
     }
@@ -73,9 +97,9 @@ public class MobileControlsUI : MonoBehaviour
         canvasGO.transform.SetParent(transform, false);
 
         // Kamera döndürme alanı (ekranın sağ yarısı, çoklu dokunuş destekli)
-        var lookArea = CreateRect("LookArea", canvasGO.transform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
-        AddImage(lookArea.gameObject, new Color(0, 0, 0, 0));
-        lookArea.gameObject.AddComponent<LookPad>();
+        lookAreaRect = CreateRect("LookArea", canvasGO.transform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+        AddImage(lookAreaRect.gameObject, new Color(0, 0, 0, 0));
+        lookAreaRect.gameObject.AddComponent<LookPad>();
 
         // 1. SOL ANALOG JOYSTICK (daha içe ve yukarı konumlandırılmış, kartallı arka plan + dönen güneş kolu)
         Sprite joyBgSprite = LoadMobileSprite(LeftJoystickSpritePath);

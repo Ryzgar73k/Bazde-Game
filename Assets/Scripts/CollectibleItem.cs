@@ -84,7 +84,7 @@ public class CollectibleItem : MonoBehaviour
         if (player == null && !other.CompareTag("Player")) return;
 
         IsCollected = true;
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.CoinAudio, 0.90f, 0.05f);
+        GameAudioManager.PlaySfx(SoundId.SunCollect, 1f);
         if (LevelHUD.Instance != null)
             LevelHUD.Instance.NotifyCollected(this);
 

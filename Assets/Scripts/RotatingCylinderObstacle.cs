@@ -32,6 +32,13 @@ public class RotatingCylinderObstacle : MonoBehaviour
     [Range(0f, 2f)]
     public float playerPushMultiplier = 1f;
 
+    [Header("Balon Çarpma Pulse Efekti")]
+    [Range(0f, 0.35f)]
+    public float pulseExpandAmount = 0.16f;
+    [Range(0.15f, 0.6f)]
+    public float pulseDuration = 0.34f;
+    public float pulseCooldown = 0.22f;
+
     [HideInInspector] public int configVersion = 0;
 
     static readonly HashSet<Transform> handled = new HashSet<Transform>();
@@ -41,6 +48,8 @@ public class RotatingCylinderObstacle : MonoBehaviour
 
     Transform pivot;
     RotatingCylinderObstacle leader;
+    float pulseTimer = -1f;
+    float lastPulseTriggerTime = -10f;
 
     RotatingCylinderObstacle Leader { get { return leader != null ? leader : this; } }
 
@@ -126,6 +135,44 @@ public class RotatingCylinderObstacle : MonoBehaviour
     {
         if (leader != this || pivot == null) return; // sadece grup lideri pivotu döndürür
         pivot.Rotate(CurrentWorldAxis, rotationSpeed * Time.deltaTime, Space.World);
+
+        if (pulseTimer >= 0f)
+        {
+            pulseTimer += Time.deltaTime;
+            float p = Mathf.Clamp01(pulseTimer / Mathf.Max(0.08f, pulseDuration));
+            // Sönümlü yay salınımı: çarpınca aniden şişip küçülerek balon itme hissi verir
+            float wave = Mathf.Sin(p * Mathf.PI * 2.5f) * Mathf.Exp(-p * 3.8f);
+            float radial = 1f + wave * pulseExpandAmount;
+            float axial = 1f - wave * (pulseExpandAmount * 0.42f);
+
+            Vector3 axisAbs = new Vector3(
+                Mathf.Abs(CurrentWorldAxis.x),
+                Mathf.Abs(CurrentWorldAxis.y),
+                Mathf.Abs(CurrentWorldAxis.z));
+            pivot.localScale = new Vector3(
+                Mathf.Lerp(radial, axial, axisAbs.x),
+                Mathf.Lerp(radial, axial, axisAbs.y),
+                Mathf.Lerp(radial, axial, axisAbs.z));
+
+            if (p >= 1f)
+            {
+                pulseTimer = -1f;
+                pivot.localScale = Vector3.one;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Oyuncu silindire çarptığında şişme-büzülme (balon pulse) efekti ve sekme sesi tetikler.
+    /// </summary>
+    public void TriggerImpactPulse()
+    {
+        var l = Leader;
+        if (l == null || l.pivot == null) return;
+        if (Time.time - l.lastPulseTriggerTime < l.pulseCooldown) return;
+        l.lastPulseTriggerTime = Time.time;
+        l.pulseTimer = 0f;
+        GameAudioManager.PlaySfx(SoundId.CylinderBounce, 1f);
     }
 
     public Vector3 CalculatePlayerDisplacement(Vector3 playerFootPosition, float dt)

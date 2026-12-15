@@ -147,10 +147,11 @@ public class LevelGoal : MonoBehaviour
                 cam.StartVictoryFlagShowcase(summitFlagTransform, isGrandFinale);
         }
 
+        GameAudioManager.SetMusicDuck(true);
         if (victorySound != null)
-            AudioSource.PlayClipAtPoint(victorySound, transform.position, victorySoundVolume);
-        else if (string.Equals(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "Level12", System.StringComparison.OrdinalIgnoreCase))
-            ProceduralGameAudio.Play(null, ProceduralGameAudio.Level12FinalAudio, 0.95f, 0f);
+            GameAudioManager.PlaySfxClip(victorySound, victorySoundVolume, 0f);
+        else
+            GameAudioManager.PlaySfx(isGrandFinale ? SoundId.FinaleVictory : SoundId.LevelVictory, 1f);
 
         if (victoryVFX != null)
         {
@@ -179,7 +180,19 @@ public class LevelGoal : MonoBehaviour
         if (RespawnManager.Instance != null)
             deaths = Mathf.Max(deaths, RespawnManager.Instance.DeathCount);
 
-        return SaveManager.CompleteLevel(levelIndex, LevelElapsedTime, sunsCollected, totalSuns, deaths);
+        var completion = SaveManager.CompleteLevel(levelIndex, LevelElapsedTime, sunsCollected, totalSuns, deaths);
+        if (completion.valid)
+        {
+            LeaderboardService.SubmitLevelResult(
+                levelIndex,
+                LevelElapsedTime,
+                completion.score,
+                SaveManager.OverallScore,
+                sunsCollected,
+                totalSuns,
+                deaths);
+        }
+        return completion;
     }
 
     private IEnumerator ShowVictoryUIRoutine(LevelCompletionResult completion, bool isGrandFinale)

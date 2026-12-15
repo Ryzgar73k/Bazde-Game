@@ -130,17 +130,15 @@ public class VictoryUI : MonoBehaviour
             var hud = LevelHUD.Instance;
             if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
             int deaths = RespawnManager.Instance != null ? RespawnManager.Instance.DeathCount : (hud != null ? hud.DeathCount : 0);
+            int suns = hud != null ? hud.CollectedSuns : 0;
+            int totalSuns = hud != null ? hud.TotalSuns : 0;
+            var breakdown = ScoreCalculator.Calculate(completionTime, suns, totalSuns, deaths);
             string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
-            string prefix = isGrandFinale ? $"TÜM {LevelCatalog.LevelCount} BÖLÜM TAMAMLANDI!" : "SEVİYE TAMAMLANDI";
+            string sunSummary = totalSuns > 0 ? $"Güneş: {suns}/{totalSuns}  •  " : "";
 
-            if (hud != null && hud.TotalSuns > 0)
-            {
-                subtitleText.text = $"{prefix}  •  Güneş: {hud.CollectedSuns}/{hud.TotalSuns}  •  {deathSummary}";
-            }
-            else
-            {
-                subtitleText.text = $"{prefix}  •  {deathSummary}";
-            }
+            subtitleText.text =
+                $"SKOR: {breakdown.totalScore:N0}  •  GENEL: {SaveManager.OverallScore:N0}\n" +
+                $"{sunSummary}{deathSummary}  •  {ScoreCalculator.FormatBreakdownSummary(breakdown)}";
         }
 
         canvasGO.SetActive(true);

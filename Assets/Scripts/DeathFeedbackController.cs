@@ -104,7 +104,10 @@ public class DeathFeedbackController : MonoBehaviour
     public void NotifyCertainWaterFall(Vector3 playerPos)
     {
         EnsureOverlayUI();
-        ProceduralGameAudio.Play(fallWhooshClip, ProceduralGameAudio.CertainFallAudio, 0.95f, 0.02f);
+        if (fallWhooshClip != null)
+            GameAudioManager.PlaySfxClip(fallWhooshClip, 0.95f, 0.02f);
+        else
+            GameAudioManager.PlaySfx(SoundId.CertainFallWarn, 1f);
 
         var cam = ResolveMainCameraController();
         if (cam != null)
@@ -233,10 +236,13 @@ public class DeathFeedbackController : MonoBehaviour
         float peakAlpha = cause == DeathCause.Fall ? 0.55f : 0.68f;
         PulseVignette(vignetteCol, peakAlpha, cause == DeathCause.Fall ? 0.42f : 0.48f);
 
+        var ragdoll = target != null ? PlayerRagdollController.EnsureOn(target) : null;
+
         if (cause == DeathCause.Fall)
         {
-            target.SetVisualVisible(false);
-            yield return WaitRealtime(fallFadeDelay);
+            if (ragdoll != null && !ragdoll.IsRagdollActive)
+                ragdoll.ActivateRagdoll(Vector3.down * 7f, Vector3.down * 2f);
+            yield return WaitRealtime(Mathf.Max(fallFadeDelay, 0.42f));
         }
         else
         {
@@ -245,23 +251,31 @@ public class DeathFeedbackController : MonoBehaviour
             if (awayDir.sqrMagnitude < 0.001f)
                 awayDir = -target.transform.forward;
 
-            target.PlayDeathTumble(awayDir, trapTumbleDuration);
-            yield return WaitRealtime(trapTumbleDuration);
+            bool ragdolled = ragdoll != null && ragdoll.ActivateRagdoll(
+                Vector3.zero,
+                awayDir.normalized * 6.5f + Vector3.up * 4.2f);
+            if (!ragdolled)
+                target.PlayDeathTumble(awayDir, trapTumbleDuration);
+
+            yield return WaitRealtime(Mathf.Max(trapTumbleDuration, 0.65f));
             SpawnImpactSmokePuff(target.transform.position + Vector3.up * 0.45f);
-            target.SetVisualVisible(false);
         }
 
         yield return FadeScreenAlpha(0f, 1f, fadeOutDuration);
         if (blackHoldDuration > 0f)
             yield return WaitRealtime(blackHoldDuration);
 
-        // Orta noktada ışınlama ve kamera sıfırlama
+        // Orta noktada ragdoll sıfırlama, ışınlama ve kamera sıfırlama
         RestoreTimeScaleIfOwned();
+        if (ragdoll != null) ragdoll.DeactivateAndReset();
         executeTeleport?.Invoke();
 
         Vector3 spawnPos = target != null ? target.transform.position : deathPos;
         SpawnRespawnBurst(spawnPos);
-        ProceduralGameAudio.Play(respawnChimeClip, ProceduralGameAudio.RespawnChimeClip, 0.78f, 0.03f);
+        if (respawnChimeClip != null)
+            GameAudioManager.PlaySfxClip(respawnChimeClip, 0.78f, 0.03f);
+        else
+            GameAudioManager.PlaySfx(SoundId.RespawnChime, 0.85f);
 
         if (target != null)
         {
@@ -325,13 +339,18 @@ public class DeathFeedbackController : MonoBehaviour
 
         if (cause == DeathCause.Fall)
         {
-            AudioClip clipToPlay = waterSplashClip != null ? waterSplashClip : ProceduralGameAudio.DefaultFallAudio;
-            ProceduralGameAudio.Play(clipToPlay, ProceduralGameAudio.WaterSplashClip, 0.95f, 0.06f);
+            if (waterSplashClip != null) GameAudioManager.PlaySfxClip(waterSplashClip, 0.95f, 0.06f);
+            else GameAudioManager.PlaySfx(SoundId.WaterSplash, 1f);
+        }
+        else if (cause == DeathCause.SpikeTrap)
+        {
+            if (trapImpactClip != null) GameAudioManager.PlaySfxClip(trapImpactClip, 0.95f, 0.04f);
+            else GameAudioManager.PlaySfx(SoundId.SpikeHit, 1f);
         }
         else
         {
-            AudioClip hazardClip = trapImpactClip != null ? trapImpactClip : ProceduralGameAudio.TrapDeathAudio;
-            ProceduralGameAudio.Play(hazardClip, ProceduralGameAudio.TrapImpactClip, 0.95f, 0.04f);
+            if (trapImpactClip != null) GameAudioManager.PlaySfxClip(trapImpactClip, 0.95f, 0.04f);
+            else GameAudioManager.PlaySfx(SoundId.HazardHit, 1f);
         }
     }
 

@@ -145,6 +145,19 @@ public class RespawnManager : MonoBehaviour
         OnCheckpointChanged?.Invoke(checkpoint);
     }
 
+    public void ClearActiveCheckpoint()
+    {
+        currentCheckpoint = null;
+    }
+
+    public void SetSandboxInfiniteLives()
+    {
+        maxLives = 999;
+        Lives = 999;
+        IsGameOver = false;
+        OnLivesChanged?.Invoke(Lives, maxLives);
+    }
+
     public void RespawnPlayer(PlayerController target = null)
     {
         RespawnPlayer(target, DeathCause.Fall);

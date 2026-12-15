@@ -56,6 +56,8 @@ public class MainMenuUI : MonoBehaviour
     };
     private Text summaryText;
     private Text continueLabel;
+    private Button profileNameButton;
+    private GameObject nameModalPanel;
     private readonly List<LevelCardView> levelCards = new List<LevelCardView>();
     private static Texture2D cachedBackgroundTexture;
 
@@ -71,13 +73,41 @@ public class MainMenuUI : MonoBehaviour
         BuildUI();
 
         SaveManager.OnProgressChanged += HandleProgressChanged;
+        PlayFabLoginManager.OnDisplayNameChanged += HandleDisplayNameChanged;
+        PlayFabLoginManager.EnsureInstance();
         RefreshSummary();
         RefreshLevelCards();
+        RefreshProfileBadge();
+
+        if (!PlayFabLoginManager.HasCustomDisplayName)
+            OpenPlayerNameModal(allowCancel: false);
     }
 
     private void OnDestroy()
     {
         SaveManager.OnProgressChanged -= HandleProgressChanged;
+        PlayFabLoginManager.OnDisplayNameChanged -= HandleDisplayNameChanged;
+    }
+
+    private void HandleDisplayNameChanged(string _)
+    {
+        RefreshProfileBadge();
+    }
+
+    private void RefreshProfileBadge()
+    {
+        if (profileNameButton != null)
+            RuntimeUIFactory.SetButtonLabel(profileNameButton, "★ " + PlayFabLoginManager.CurrentDisplayName + "  ✎");
+    }
+
+    private void OpenPlayerNameModal(bool allowCancel)
+    {
+        if (nameModalPanel != null) Destroy(nameModalPanel);
+        nameModalPanel = PlayerNameModalUI.Show(
+            canvas.transform,
+            allowCancel,
+            onSaved: _ => { nameModalPanel = null; RefreshProfileBadge(); },
+            onCancelled: () => { nameModalPanel = null; });
     }
 
     private void Update()
@@ -178,6 +208,11 @@ public class MainMenuUI : MonoBehaviour
             "Version", canvas.transform, $"v{Application.version} • {LevelCatalog.LevelCount} BÖLÜM", 16,
             new Color(0.5f, 0.55f, 0.65f), TextAnchor.MiddleRight,
             new Vector2(1f, 0f), new Vector2(420f, 30f), new Vector2(-220f, 34f));
+
+        profileNameButton = RuntimeUIFactory.CreateButton(
+            "ProfileNameButton", canvas.transform, "★ " + PlayFabLoginManager.CurrentDisplayName + "  ✎",
+            new Vector2(1f, 1f), new Vector2(360f, 62f), new Vector2(-210f, -54f),
+            RuntimeUIFactory.ButtonDark, () => OpenPlayerNameModal(allowCancel: true), 22);
 
         BuildLevelSelectPanel();
         BuildLeaderboardPanel();
@@ -521,6 +556,17 @@ public class MainMenuUI : MonoBehaviour
             "Title", card, "LİDERLİK TABLOSU", 46, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(900f, 60f), new Vector2(0f, -58f));
 
+        RuntimeUIFactory.CreateButton(
+            "OverallLeaderboardButton", card, "★ GENEL SKOR",
+            new Vector2(1f, 1f), new Vector2(280f, 58f), new Vector2(-175f, -58f),
+            RuntimeUIFactory.Gold, () =>
+            {
+                leaderboardLevel = 0;
+                if (leaderboardGridView != null) leaderboardGridView.SetActive(false);
+                if (leaderboardDetailView != null) leaderboardDetailView.SetActive(true);
+                RefreshLeaderboard(true);
+            }, 22);
+
         // ---------- Görünüm 1: seviye kartları ----------
         RectTransform gridView = RuntimeUIFactory.CreateRect(
             "GridView", card, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -825,7 +871,7 @@ public class MainMenuUI : MonoBehaviour
         SetLeaderboardLoading();
 
         int requestedLevel = leaderboardLevel;
-        LeaderboardService.FetchLeaderboard(requestedLevel, result =>
+        System.Action<LeaderboardService.Result> handleResult = result =>
         {
             leaderboardCache[requestedLevel] = result;
             leaderboardCacheTime[requestedLevel] = Time.unscaledTime;
@@ -836,11 +882,25 @@ public class MainMenuUI : MonoBehaviour
                 return;
 
             ApplyLeaderboardResult(result);
-        });
+        };
+
+        if (requestedLevel == 0)
+            LeaderboardService.FetchOverallLeaderboard(handleResult);
+        else
+            LeaderboardService.FetchLeaderboard(requestedLevel, handleResult);
     }
 
     private void UpdateLeaderboardHeader()
     {
+        if (leaderboardLevel == 0)
+        {
+            if (leaderboardLevelLabel != null)
+                leaderboardLevelLabel.text = "GENEL SKOR (OVERALL)";
+            if (leaderboardSubtitle != null)
+                leaderboardSubtitle.text = $"TÜM BÖLÜMLER TOPLAM SKORU  •  SENİN SKORUN: {SaveManager.OverallScore:N0}";
+            return;
+        }
+
         if (leaderboardLevelLabel != null)
             leaderboardLevelLabel.text = "SEVİYE " + leaderboardLevel.ToString("00");
 
@@ -902,7 +962,15 @@ public class MainMenuUI : MonoBehaviour
             LeaderboardService.Entry entry = result.entries[i];
             row.rank.text = row.index < 3 ? "" : "#" + entry.rank;
             row.name.text = entry.displayName;
-            row.time.text = LeaderboardService.FormatTime(entry.timeMs);
+            if (leaderboardLevel == 0)
+            {
+                int pts = entry.score > 0 ? entry.score : entry.timeMs;
+                row.time.text = $"{pts:N0} PUAN";
+            }
+            else
+            {
+                row.time.text = LeaderboardService.FormatTime(entry.timeMs);
+            }
             ApplyRowStyle(row, entry);
         }
 

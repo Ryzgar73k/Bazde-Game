@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Hafif parkur HUD'u: süre, aktif checkpoint, toplanan güneş ve kısa bildirim banner'ı.
+/// Zagros Low-Poly stilize parkur HUD'u: süre, aktif checkpoint, ikonlu güneş sayacı,
+/// güneş toplama animasyonu (+1 pop-up + ikon zıplaması) ve bildirim banner'ı.
 /// </summary>
 public class LevelHUD : MonoBehaviour
 {
@@ -16,8 +17,9 @@ public class LevelHUD : MonoBehaviour
     public int TotalSuns { get; private set; }
     public int DeathCount { get; private set; }
 
-    private static readonly Color DefaultToastColor = new Color(0.35f, 1f, 0.55f);
-    private static readonly Color DeathToastColor = new Color(1f, 0.42f, 0.42f);
+    private static readonly Color DefaultToastColor = new Color(0.45f, 1f, 0.62f);
+    private static readonly Color GoldToastColor = new Color(1f, 0.88f, 0.28f);
+    private static readonly Color DeathToastColor = new Color(1f, 0.44f, 0.44f);
 
     private int totalCheckpoints;
     private int activeCheckpointIndex;
@@ -27,9 +29,12 @@ public class LevelHUD : MonoBehaviour
     private Text timerText;
     private Text checkpointText;
     private Text collectibleText;
+    private RectTransform sunBadgeRect;
+    private RectTransform sunIconRect;
     private Text toastText;
     private CanvasGroup toastGroup;
     private Coroutine toastRoutine;
+    private Coroutine sunPunchRoutine;
 
     void Awake()
     {
@@ -45,7 +50,6 @@ public class LevelHUD : MonoBehaviour
     {
         var items = FindObjectsByType<CollectibleItem>();
         TotalSuns = items.Length;
-
         totalCheckpoints = FindObjectsByType<Checkpoint>().Length;
 
         if (RespawnManager.Instance != null)
@@ -93,8 +97,17 @@ public class LevelHUD : MonoBehaviour
     {
         if (item == null) return;
         CollectedSuns++;
-        ShowToast($"GÜNEŞ BULUNDU! ({CollectedSuns}/{TotalSuns})");
         RefreshText();
+
+        bool allCollected = TotalSuns > 0 && CollectedSuns >= TotalSuns;
+        string msg = allCollected
+            ? $"TÜM GÜNEŞLER TOPLANDI! ({CollectedSuns}/{TotalSuns})"
+            : $"GÜNEŞ TOPLANDI! ({CollectedSuns}/{TotalSuns})";
+        ShowToast(msg, allCollected ? 2.4f : 1.7f, GoldToastColor);
+
+        if (sunPunchRoutine != null) StopCoroutine(sunPunchRoutine);
+        sunPunchRoutine = StartCoroutine(SunPunchRoutine());
+        StartCoroutine(SpawnFloatingPickupRoutine(allCollected ? "★ TÜM GÜNEŞLER! ★" : "+1 GÜNEŞ"));
     }
 
     private void HandleCheckpointChanged(Checkpoint cp)
@@ -102,7 +115,7 @@ public class LevelHUD : MonoBehaviour
         if (cp == null) return;
         activeCheckpointIndex = Mathf.Max(activeCheckpointIndex, cp.checkpointIndex);
         RefreshText();
-        ShowToast($"CHECKPOINT {cp.checkpointIndex} ALINDI!");
+        ShowToast($"CHECKPOINT {cp.checkpointIndex} ALINDI!", 1.8f, DefaultToastColor);
     }
 
     private void HandlePlayerDied(PlayerController _, DeathCause cause, Vector3 __)
@@ -133,25 +146,88 @@ public class LevelHUD : MonoBehaviour
 
     private IEnumerator ToastRoutine(float duration)
     {
-        toastGroup.alpha = 1f;
-        yield return new WaitForSecondsRealtime(Mathf.Max(0.25f, duration - 0.30f));
-        float t = 0f;
-        while (t < 0.30f)
+        RectTransform rt = toastGroup.GetComponent<RectTransform>();
+        float pop = 0f;
+        while (pop < 0.16f)
         {
-            t += Time.unscaledDeltaTime;
-            toastGroup.alpha = 1f - Mathf.Clamp01(t / 0.30f);
+            pop += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(pop / 0.16f);
+            toastGroup.alpha = t;
+            if (rt != null)
+                rt.localScale = Vector3.one * Mathf.Lerp(0.86f, 1.04f, t);
+            yield return null;
+        }
+        if (rt != null) rt.localScale = Vector3.one;
+        toastGroup.alpha = 1f;
+
+        yield return new WaitForSecondsRealtime(Mathf.Max(0.25f, duration - 0.45f));
+
+        float f = 0f;
+        while (f < 0.28f)
+        {
+            f += Time.unscaledDeltaTime;
+            toastGroup.alpha = 1f - Mathf.Clamp01(f / 0.28f);
             yield return null;
         }
         toastGroup.alpha = 0f;
     }
 
+    private IEnumerator SunPunchRoutine()
+    {
+        float t = 0f;
+        const float dur = 0.34f;
+        while (t < dur)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / dur);
+            float bump = 1f + Mathf.Sin(p * Mathf.PI) * 0.32f;
+            if (sunBadgeRect != null) sunBadgeRect.localScale = Vector3.one * bump;
+            if (sunIconRect != null) sunIconRect.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(p * Mathf.PI * 2f) * 18f);
+            yield return null;
+        }
+        if (sunBadgeRect != null) sunBadgeRect.localScale = Vector3.one;
+        if (sunIconRect != null) sunIconRect.localEulerAngles = Vector3.zero;
+    }
+
+    private IEnumerator SpawnFloatingPickupRoutine(string label)
+    {
+        if (canvasGO == null) yield break;
+
+        RectTransform popup = RuntimeUIFactory.CreateRect(
+            "SunPickupPopup", canvasGO.transform,
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(360f, 76f), new Vector2(0f, 120f));
+        RuntimeUIFactory.CreateHudPanel(popup, 0.95f);
+
+        RuntimeUIFactory.CreateIcon("PopupSun", popup, "ui_icon_sun",
+            new Vector2(0f, 0.5f), new Vector2(52f, 52f), new Vector2(44f, 0f));
+
+        RuntimeUIFactory.CreateLabel("PopupText", popup, label, 30, RuntimeUIFactory.Gold,
+            TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(260f, 56f), new Vector2(208f, 0f));
+
+        var cg = popup.gameObject.AddComponent<CanvasGroup>();
+        float t = 0f;
+        const float dur = 0.95f;
+        while (t < dur && popup != null)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / dur);
+            popup.anchoredPosition = new Vector2(0f, Mathf.Lerp(110f, 225f, 1f - (1f - p) * (1f - p)));
+            float sc = p < 0.18f ? Mathf.Lerp(0.6f, 1.12f, p / 0.18f) : Mathf.Lerp(1.12f, 0.98f, (p - 0.18f) / 0.82f);
+            popup.localScale = Vector3.one * sc;
+            cg.alpha = p > 0.65f ? 1f - (p - 0.65f) / 0.35f : 1f;
+            yield return null;
+        }
+        if (popup != null) Destroy(popup.gameObject);
+    }
+
     private void RefreshText()
     {
         if (checkpointText != null)
-            checkpointText.text = $"CP {activeCheckpointIndex}/{totalCheckpoints}  •  ✕ {DeathCount}";
+            checkpointText.text = $"{activeCheckpointIndex}/{totalCheckpoints}  •  ✕ {DeathCount}";
 
         if (collectibleText != null)
-            collectibleText.text = $"GÜNEŞ {CollectedSuns}/{TotalSuns}";
+            collectibleText.text = $"{CollectedSuns}/{TotalSuns}";
     }
 
     private void BuildUI()
@@ -168,64 +244,58 @@ public class LevelHUD : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // Sol üst kompakt bilgi paneli (MobileControls ile çakışmaz)
-        var panel = CreateRect("HudPanel", canvasGO.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(490, 104), new Vector2(265, -72));
-        var bg = panel.gameObject.AddComponent<Image>();
-        bg.color = new Color(0.08f, 0.11f, 0.18f, 0.72f);
-        bg.raycastTarget = false;
+        // Sol üst Zagros düşük poligonlu ana bilgi kartı
+        RectTransform panel = RuntimeUIFactory.CreateRect(
+            "HudPanel", canvasGO.transform,
+            new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(540f, 114f), new Vector2(290f, -76f));
+        RuntimeUIFactory.CreateHudPanel(panel, 0.94f);
 
-        var titleRT = CreateRect("LevelLabel", panel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(210, 36), new Vector2(122, -26));
-        CreateText(titleRT.gameObject, levelLabel, 24, new Color(0.95f, 0.85f, 0.25f), TextAnchor.MiddleLeft);
+        // Üst satır: Bölüm adı + Saat ikonu & Süre
+        RuntimeUIFactory.CreateLabel(
+            "LevelLabel", panel, levelLabel, 25, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(230f, 38f), new Vector2(142f, -30f));
 
-        var timeRT = CreateRect("Timer", panel, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(190, 36), new Vector2(-112, -26));
-        timerText = CreateText(timeRT.gameObject, "00:00.0", 26, Color.white, TextAnchor.MiddleRight);
+        RuntimeUIFactory.CreateIcon(
+            "ClockIcon", panel, "ui_icon_clock",
+            new Vector2(1f, 1f), new Vector2(30f, 30f), new Vector2(-198f, -30f));
 
-        var cpRT = CreateRect("Checkpoint", panel, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(215, 36), new Vector2(124, 28));
-        checkpointText = CreateText(cpRT.gameObject, "CP 0/0  •  ✕ 0", 21, new Color(0.35f, 0.95f, 0.55f), TextAnchor.MiddleLeft);
+        timerText = RuntimeUIFactory.CreateLabel(
+            "Timer", panel, "00:00.0", 27, RuntimeUIFactory.TextLight, TextAnchor.MiddleRight,
+            new Vector2(1f, 1f), new Vector2(160f, 38f), new Vector2(-100f, -30f));
 
-        var colRT = CreateRect("Collectibles", panel, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(230, 36), new Vector2(-131, 28));
-        collectibleText = CreateText(colRT.gameObject, "GÜNEŞ 0/0", 21, new Color(0.65f, 0.88f, 1f), TextAnchor.MiddleRight);
+        // Alt satır: Bayrak ikonu + Checkpoint/Ölüm | Güneş ikonu + Güneş sayacı
+        RuntimeUIFactory.CreateIcon(
+            "FlagIcon", panel, "ui_icon_checkpoint",
+            new Vector2(0f, 0f), new Vector2(30f, 30f), new Vector2(38f, 32f));
 
-        // Üst orta bildirim banner'ı
-        var toastRT = CreateRect("Toast", canvasGO.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 56), new Vector2(0, -64));
-        var toastBg = toastRT.gameObject.AddComponent<Image>();
-        toastBg.color = new Color(0.1f, 0.16f, 0.25f, 0.85f);
-        toastBg.raycastTarget = false;
+        checkpointText = RuntimeUIFactory.CreateLabel(
+            "Checkpoint", panel, "0/0  •  ✕ 0", 22, new Color(0.45f, 0.96f, 0.62f), TextAnchor.MiddleLeft,
+            new Vector2(0f, 0f), new Vector2(210f, 36f), new Vector2(166f, 32f));
+
+        sunBadgeRect = RuntimeUIFactory.CreateRect(
+            "SunBadge", panel, new Vector2(1f, 0f), new Vector2(1f, 0f),
+            new Vector2(170f, 40f), new Vector2(-106f, 32f));
+
+        var sunIconImg = RuntimeUIFactory.CreateIcon(
+            "SunIcon", sunBadgeRect, "ui_icon_sun",
+            new Vector2(0f, 0.5f), new Vector2(36f, 36f), new Vector2(24f, 0f));
+        sunIconRect = sunIconImg.rectTransform;
+
+        collectibleText = RuntimeUIFactory.CreateLabel(
+            "Collectibles", sunBadgeRect, "0/0", 24, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0.5f), new Vector2(120f, 36f), new Vector2(110f, 0f));
+
+        // Üst orta stilize bildirim banner'ı
+        RectTransform toastRT = RuntimeUIFactory.CreateRect(
+            "Toast", canvasGO.transform,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(620f, 64f), new Vector2(0f, -68f));
+        RuntimeUIFactory.CreateHudPanel(toastRT, 0.96f);
         toastGroup = toastRT.gameObject.AddComponent<CanvasGroup>();
         toastGroup.alpha = 0f;
 
-        var toastTxtRT = CreateRect("ToastLabel", toastRT, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        toastText = CreateText(toastTxtRT.gameObject, "", 26, new Color(0.35f, 1f, 0.55f), TextAnchor.MiddleCenter);
-    }
-
-    private static RectTransform CreateRect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 size, Vector2 pos)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        var rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = aMin;
-        rt.anchorMax = aMax;
-        if (aMin == aMax || size != Vector2.zero)
-        {
-            rt.sizeDelta = size;
-            rt.anchoredPosition = pos;
-        }
-        else
-        {
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-        }
-        return rt;
-    }
-
-    private static Text CreateText(GameObject go, string content, int fontSize, Color col, TextAnchor align)
-    {
-        var txt = go.AddComponent<Text>();
-        txt.text = content;
-        txt.fontSize = fontSize;
-        txt.color = col;
-        txt.alignment = align;
-        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", fontSize);
-        txt.raycastTarget = false;
-        return txt;
+        RectTransform toastTxtRT = RuntimeUIFactory.CreateRect("ToastLabel", toastRT, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        toastText = RuntimeUIFactory.CreateText(toastTxtRT, "", 26, DefaultToastColor, TextAnchor.MiddleCenter);
     }
 }

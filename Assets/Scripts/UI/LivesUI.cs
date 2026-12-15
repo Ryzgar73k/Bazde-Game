@@ -1,12 +1,11 @@
-﻿using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
+﻿using System.Collections;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Sol üstte kırmızı kalp can barı ve can bitince "Baştan Başla / Reklam İzle" paneli.
-/// RespawnManager tarafından otomatik eklenir.
+/// Sol üstte Zagros Low-Poly fasetli kalp can barı ve can bitince
+/// stilize "Baştan Başla / Reklam İzle" paneli.
 /// </summary>
 public class LivesUI : MonoBehaviour
 {
@@ -16,17 +15,23 @@ public class LivesUI : MonoBehaviour
     private GameObject gameOverCanvas;
     private Text infoText;
     private Button adButton;
+    private int lastLives = -1;
 
-    private static Sprite heartSprite;
+    private static Sprite fullHeartSprite;
+    private static Sprite emptyHeartSprite;
 
     void Start()
     {
         rm = RespawnManager.Instance != null ? RespawnManager.Instance : GetComponent<RespawnManager>();
         if (rm == null) { Destroy(this); return; }
 
+        fullHeartSprite = RuntimeUIFactory.LoadUiSprite("ui_icon_heart_full") ?? BuildFallbackHeartSprite(true);
+        emptyHeartSprite = RuntimeUIFactory.LoadUiSprite("ui_icon_heart_empty") ?? BuildFallbackHeartSprite(false);
+
         BuildHearts();
         BuildGameOverPanel();
-        EnsureEventSystem();
+        RuntimeUIFactory.EnsureEventSystem();
+
         rm.OnLivesChanged += HandleLivesChanged;
         rm.OnGameOver += ShowGameOver;
         HandleLivesChanged(rm.Lives, rm.maxLives);
@@ -53,13 +58,54 @@ public class LivesUI : MonoBehaviour
     private void HandleLivesChanged(int lives, int max)
     {
         if (hearts == null) return;
+        bool lostLife = lastLives >= 0 && lives < lastLives;
+        bool gainedLife = lastLives >= 0 && lives > lastLives;
+        lastLives = lives;
+
         for (int i = 0; i < hearts.Length; i++)
-            hearts[i].color = i < lives ? Color.white : new Color(0.15f, 0.15f, 0.15f, 0.55f);
+        {
+            bool active = i < lives;
+            hearts[i].sprite = active ? fullHeartSprite : emptyHeartSprite;
+            hearts[i].color = active ? Color.white : new Color(0.85f, 0.85f, 0.90f, 0.72f);
+
+            if (lostLife && i == lives)
+                StartCoroutine(PulseHeartRoutine(hearts[i].rectTransform, true));
+            else if (gainedLife && active)
+                StartCoroutine(PulseHeartRoutine(hearts[i].rectTransform, false));
+        }
 
         if (gameOverCanvas != null && lives > 0) gameOverCanvas.SetActive(false);
     }
 
-    // ---------- Kalpler ----------
+    private IEnumerator PulseHeartRoutine(RectTransform rt, bool isDamage)
+    {
+        if (rt == null) yield break;
+        Vector2 origin = rt.anchoredPosition;
+        float t = 0f;
+        const float dur = 0.34f;
+        while (t < dur && rt != null)
+        {
+            t += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01(t / dur);
+            if (isDamage)
+            {
+                float shake = Mathf.Sin(p * Mathf.PI * 5f) * (1f - p) * 10f;
+                rt.anchoredPosition = origin + new Vector2(shake, 0f);
+                rt.localScale = Vector3.one * (1f - Mathf.Sin(p * Mathf.PI) * 0.28f);
+            }
+            else
+            {
+                rt.localScale = Vector3.one * (1f + Mathf.Sin(p * Mathf.PI) * 0.32f);
+            }
+            yield return null;
+        }
+        if (rt != null)
+        {
+            rt.anchoredPosition = origin;
+            rt.localScale = Vector3.one;
+        }
+    }
+
     private void BuildHearts()
     {
         heartsCanvas = new GameObject("LivesCanvas", typeof(Canvas), typeof(CanvasScaler));
@@ -67,84 +113,69 @@ public class LivesUI : MonoBehaviour
         var canvas = heartsCanvas.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 55;
-        ConfigureScaler(heartsCanvas.GetComponent<CanvasScaler>());
+
+        var scaler = heartsCanvas.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
 
         int max = Mathf.Max(1, rm.maxLives);
         hearts = new Image[max];
-        const float size = 56f, gap = 8f;
-        // Sol üst köşe (LevelHUD paneli altında kalacak şekilde)
+        const float size = 58f, gap = 10f;
+        float trayW = max * size + (max - 1) * gap + 36f;
+
+        RectTransform tray = RuntimeUIFactory.CreateRect(
+            "HeartsTray", heartsCanvas.transform,
+            new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(trayW, 74f), new Vector2(20f + trayW * 0.5f, -182f));
+        RuntimeUIFactory.CreateHudPanel(tray, 0.88f);
+
         for (int i = 0; i < max; i++)
         {
-            var go = new GameObject("Heart" + i, typeof(RectTransform), typeof(Image));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(heartsCanvas.transform, false);
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.sizeDelta = new Vector2(size, size);
-            rt.anchoredPosition = new Vector2(24f + i * (size + gap), -140f);
-            var img = go.GetComponent<Image>();
-            img.sprite = GetHeartSprite();
+            RectTransform rt = RuntimeUIFactory.CreateRect(
+                "Heart" + i, tray,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(size, size),
+                new Vector2(18f + size * 0.5f + i * (size + gap), 0f));
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = fullHeartSprite;
+            img.preserveAspect = true;
             img.raycastTarget = false;
             hearts[i] = img;
         }
     }
 
-    private static Sprite GetHeartSprite()
-    {
-        if (heartSprite != null) return heartSprite;
-        const int n = 128;
-        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        var px = new Color32[n * n];
-        for (int y = 0; y < n; y++)
-        {
-            for (int x = 0; x < n; x++)
-            {
-                float fx = (x / (n - 1f) - 0.5f) * 2.6f;
-                float fy = (y / (n - 1f) - 0.45f) * 2.6f;
-                float a = fx * fx + fy * fy - 1f;
-                float v = a * a * a - fx * fx * fy * fy * fy; // kalp eğrisi
-                if (v <= 0f)
-                {
-                    // Üstte hafif parlak, altta koyu kırmızı
-                    float t = y / (n - 1f);
-                    byte r = (byte)Mathf.Lerp(190, 255, t);
-                    byte g = (byte)Mathf.Lerp(10, 70, Mathf.Clamp01((t - 0.6f) * 2.5f));
-                    px[y * n + x] = new Color32(r, g, (byte)(g * 0.8f), 255);
-                }
-                else px[y * n + x] = new Color32(0, 0, 0, 0);
-            }
-        }
-        tex.SetPixels32(px);
-        tex.Apply();
-        heartSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
-        return heartSprite;
-    }
-
-    // ---------- Game over paneli ----------
     private void BuildGameOverPanel()
     {
-        gameOverCanvas = new GameObject("GameOverCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        gameOverCanvas.transform.SetParent(transform, false);
-        var canvas = gameOverCanvas.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 200;
-        ConfigureScaler(gameOverCanvas.GetComponent<CanvasScaler>());
+        Canvas canvas = RuntimeUIFactory.CreateCanvas("GameOverCanvas", transform, 200);
+        gameOverCanvas = canvas.gameObject;
 
-        var dim = MakeRect("Dim", gameOverCanvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.7f);
+        RectTransform dim = RuntimeUIFactory.CreateRect("Dim", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        RuntimeUIFactory.CreateImage(dim, new Color(0f, 0f, 0f, 0.76f), false, true);
 
-        var panel = MakeRect("Panel", gameOverCanvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(760, 460), Vector2.zero);
-        panel.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.11f, 0.18f, 0.96f);
+        RectTransform panel = RuntimeUIFactory.CreateRect(
+            "Panel", canvas.transform,
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(820f, 490f), Vector2.zero);
+        RuntimeUIFactory.CreateImage(panel, RuntimeUIFactory.PanelColor, true, true);
 
-        var title = MakeRect("Title", panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(700, 80), new Vector2(0, -60));
-        MakeText(title.gameObject, "CANLARIN BİTTİ!", 52, new Color(1f, 0.35f, 0.35f));
+        RuntimeUIFactory.CreateLabel(
+            "Title", panel, "CANLARIN BİTTİ!", 52, new Color(1f, 0.38f, 0.38f), TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(740f, 78f), new Vector2(0f, -64f));
 
-        var info = MakeRect("Info", panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(700, 70), new Vector2(0, -135));
-        infoText = MakeText(info.gameObject, "", 28, Color.white);
+        infoText = RuntimeUIFactory.CreateLabel(
+            "Info", panel, "", 26, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(740f, 76f), new Vector2(0f, -148f));
 
-        adButton = MakeButton(panel, "ReklamIzle", "REKLAM İZLE  (+2 CAN)\nSon checkpoint'ten devam", new Vector2(0, -230),
-            new Color(0.15f, 0.6f, 0.3f), OnWatchAdClicked);
-        MakeButton(panel, "Restart", "BÖLÜMÜ BAŞTAN OYNA", new Vector2(0, -345),
-            new Color(0.7f, 0.25f, 0.25f), OnRestartClicked);
+        adButton = RuntimeUIFactory.CreateButton(
+            "ReklamIzle", panel, "REKLAM İZLE (+2 CAN)\nSon checkpoint'ten devam",
+            new Vector2(0.5f, 1f), new Vector2(620f, 102f), new Vector2(0f, -264f),
+            RuntimeUIFactory.Green, OnWatchAdClicked, 27);
+
+        RuntimeUIFactory.CreateButton(
+            "Restart", panel, "BÖLÜMÜ BAŞTAN OYNA",
+            new Vector2(0.5f, 1f), new Vector2(620f, 84f), new Vector2(0f, -388f),
+            RuntimeUIFactory.Red, OnRestartClicked, 27);
 
         gameOverCanvas.SetActive(false);
     }
@@ -152,6 +183,8 @@ public class LivesUI : MonoBehaviour
     private void ShowGameOver()
     {
         if (gameOverCanvas == null) return;
+        GameAudioManager.SetMusicDuck(true);
+        GameAudioManager.PlaySfx(SoundId.GameOver);
         int reward = rm != null ? rm.continueRewardLives : 2;
         infoText.text = $"Reklam izleyerek {reward} can kazan ve son checkpoint'ten devam et\nya da bölümü baştan oyna.";
         adButton.interactable = true;
@@ -166,6 +199,7 @@ public class LivesUI : MonoBehaviour
             if (this == null || rm == null) return;
             if (success)
             {
+                GameAudioManager.SetMusicDuck(false);
                 gameOverCanvas.SetActive(false);
                 rm.ContinueAfterReward();
             }
@@ -179,61 +213,33 @@ public class LivesUI : MonoBehaviour
 
     private void OnRestartClicked()
     {
+        GameAudioManager.SetMusicDuck(false);
         if (rm != null) rm.RestartLevel();
         else SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
-    private static void EnsureEventSystem()
+    private static Sprite BuildFallbackHeartSprite(bool filled)
     {
-        var es = Object.FindAnyObjectByType<EventSystem>();
-        if (es == null) es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
-        var module = es.GetComponent<InputSystemUIInputModule>();
-        if (module == null) module = es.gameObject.AddComponent<InputSystemUIInputModule>();
-        if (module.actionsAsset == null) module.AssignDefaultActions();
-    }
-
-    // ---------- UI yardımcıları ----------
-    private static void ConfigureScaler(CanvasScaler s)
-    {
-        s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        s.referenceResolution = new Vector2(1920, 1080);
-        s.matchWidthOrHeight = 0.5f;
-    }
-
-    private static RectTransform MakeRect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 size, Vector2 pos)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        var rt = (RectTransform)go.transform;
-        rt.SetParent(parent, false);
-        rt.anchorMin = aMin;
-        rt.anchorMax = aMax;
-        if (aMin == aMax) { rt.sizeDelta = size; rt.anchoredPosition = pos; }
-        else rt.offsetMin = rt.offsetMax = Vector2.zero;
-        return rt;
-    }
-
-    private static Text MakeText(GameObject go, string content, int size, Color col)
-    {
-        var t = go.AddComponent<Text>();
-        t.text = content;
-        t.fontSize = size;
-        t.color = col;
-        t.alignment = TextAnchor.MiddleCenter;
-        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Font.CreateDynamicFontFromOSFont("Arial", size);
-        t.raycastTarget = false;
-        return t;
-    }
-
-    private static Button MakeButton(RectTransform parent, string name, string label, Vector2 pos, Color color, UnityEngine.Events.UnityAction onClick)
-    {
-        var rt = MakeRect(name, parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 90), pos);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = color;
-        var btn = rt.gameObject.AddComponent<Button>();
-        btn.targetGraphic = img;
-        btn.onClick.AddListener(onClick);
-        var lbl = MakeRect("Label", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        MakeText(lbl.gameObject, label, 26, Color.white);
-        return btn;
+        const int n = 128;
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[n * n];
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float fx = (x / (n - 1f) - 0.5f) * 2.6f;
+                float fy = (y / (n - 1f) - 0.45f) * 2.6f;
+                float a = fx * fx + fy * fy - 1f;
+                float v = a * a * a - fx * fx * fy * fy * fy;
+                if (v <= 0f)
+                {
+                    px[y * n + x] = filled ? new Color32(232, 42, 54, 255) : new Color32(36, 40, 52, 180);
+                }
+                else px[y * n + x] = new Color32(0, 0, 0, 0);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
     }
 }
