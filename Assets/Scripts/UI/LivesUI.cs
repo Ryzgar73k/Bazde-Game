@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -121,13 +121,13 @@ public class LivesUI : MonoBehaviour
 
         int max = Mathf.Max(1, rm.maxLives);
         hearts = new Image[max];
-        const float size = 58f, gap = 10f;
+        const float size = 58f, gap = 12f;
         float trayW = max * size + (max - 1) * gap + 36f;
 
         RectTransform tray = RuntimeUIFactory.CreateRect(
             "HeartsTray", heartsCanvas.transform,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(trayW, 74f), new Vector2(20f + trayW * 0.5f, -182f));
+            new Vector2(trayW, 78f), new Vector2(44f + trayW * 0.5f, -214f));
         RuntimeUIFactory.CreateHudPanel(tray, 0.88f);
 
         for (int i = 0; i < max; i++)
@@ -136,7 +136,7 @@ public class LivesUI : MonoBehaviour
                 "Heart" + i, tray,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(size, size),
-                new Vector2(18f + size * 0.5f + i * (size + gap), 0f));
+                new Vector2(16f + size * 0.5f + i * (size + gap), 0f));
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = fullHeartSprite;
             img.preserveAspect = true;
@@ -156,26 +156,26 @@ public class LivesUI : MonoBehaviour
         RectTransform panel = RuntimeUIFactory.CreateRect(
             "Panel", canvas.transform,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(820f, 490f), Vector2.zero);
+            new Vector2(800f, 480f), Vector2.zero);
         RuntimeUIFactory.CreateImage(panel, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", panel, "CANLARIN BİTTİ!", 52, new Color(1f, 0.38f, 0.38f), TextAnchor.MiddleCenter,
+            "Title", panel, "CANLARIN BİTTİ!", 46, RuntimeUIFactory.Red, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(740f, 78f), new Vector2(0f, -64f));
 
         infoText = RuntimeUIFactory.CreateLabel(
-            "Info", panel, "", 26, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(740f, 76f), new Vector2(0f, -148f));
+            "Info", panel, "", 22, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(720f, 72f), new Vector2(0f, -142f));
 
         adButton = RuntimeUIFactory.CreateButton(
             "ReklamIzle", panel, "REKLAM İZLE (+2 CAN)\nSon checkpoint'ten devam",
-            new Vector2(0.5f, 1f), new Vector2(620f, 102f), new Vector2(0f, -264f),
-            RuntimeUIFactory.Green, OnWatchAdClicked, 27);
+            new Vector2(0.5f, 1f), new Vector2(600f, 92f), new Vector2(0f, -254f),
+            UIButtonStyle.Primary, OnWatchAdClicked, 24);
 
         RuntimeUIFactory.CreateButton(
             "Restart", panel, "BÖLÜMÜ BAŞTAN OYNA",
-            new Vector2(0.5f, 1f), new Vector2(620f, 84f), new Vector2(0f, -388f),
-            RuntimeUIFactory.Red, OnRestartClicked, 27);
+            new Vector2(0.5f, 1f), new Vector2(600f, 76f), new Vector2(0f, -366f),
+            UIButtonStyle.Danger, OnRestartClicked, 24);
 
         gameOverCanvas.SetActive(false);
     }

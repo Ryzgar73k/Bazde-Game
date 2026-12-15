@@ -196,14 +196,17 @@ public class LevelHUD : MonoBehaviour
         RectTransform popup = RuntimeUIFactory.CreateRect(
             "SunPickupPopup", canvasGO.transform,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(360f, 76f), new Vector2(0f, 120f));
+            new Vector2(340f, 68f), new Vector2(0f, 120f));
         RuntimeUIFactory.CreateHudPanel(popup, 0.95f);
 
         RuntimeUIFactory.CreateIcon("PopupSun", popup, "ui_icon_sun",
-            new Vector2(0f, 0.5f), new Vector2(52f, 52f), new Vector2(44f, 0f));
+            new Vector2(0f, 0.5f), new Vector2(42f, 42f), new Vector2(38f, 0f));
 
-        RuntimeUIFactory.CreateLabel("PopupText", popup, label, 30, RuntimeUIFactory.Gold,
-            TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(260f, 56f), new Vector2(208f, 0f));
+        Text popupLabel = RuntimeUIFactory.CreateLabel("PopupText", popup, label, 26, RuntimeUIFactory.Gold,
+            TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(248f, 48f), new Vector2(194f, 0f));
+        popupLabel.resizeTextForBestFit = true;
+        popupLabel.resizeTextMinSize = 18;
+        popupLabel.resizeTextMaxSize = 26;
 
         var cg = popup.gameObject.AddComponent<CanvasGroup>();
         float t = 0f;
@@ -244,58 +247,65 @@ public class LevelHUD : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // Sol üst Zagros düşük poligonlu ana bilgi kartı
+        // Sol üst büyük & net Zagros bilgi kartı (sol marj 44px, üst marj 32px)
         RectTransform panel = RuntimeUIFactory.CreateRect(
             "HudPanel", canvasGO.transform,
             new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(540f, 114f), new Vector2(290f, -76f));
+            new Vector2(580f, 128f), new Vector2(334f, -96f));
         RuntimeUIFactory.CreateHudPanel(panel, 0.94f);
 
-        // Üst satır: Bölüm adı + Saat ikonu & Süre
+        // Üst satır (y = -36): Bölüm adı + Saat ikonu & Süre
         RuntimeUIFactory.CreateLabel(
-            "LevelLabel", panel, levelLabel, 25, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
-            new Vector2(0f, 1f), new Vector2(230f, 38f), new Vector2(142f, -30f));
+            "LevelLabel", panel, levelLabel, 28, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(270f, 40f), new Vector2(162f, -36f));
 
         RuntimeUIFactory.CreateIcon(
             "ClockIcon", panel, "ui_icon_clock",
-            new Vector2(1f, 1f), new Vector2(30f, 30f), new Vector2(-198f, -30f));
+            new Vector2(1f, 1f), new Vector2(32f, 32f), new Vector2(-206f, -36f));
 
         timerText = RuntimeUIFactory.CreateLabel(
-            "Timer", panel, "00:00.0", 27, RuntimeUIFactory.TextLight, TextAnchor.MiddleRight,
-            new Vector2(1f, 1f), new Vector2(160f, 38f), new Vector2(-100f, -30f));
+            "Timer", panel, "00:00.0", 31, RuntimeUIFactory.TextLight, TextAnchor.MiddleRight,
+            new Vector2(1f, 1f), new Vector2(164f, 40f), new Vector2(-106f, -36f));
 
-        // Alt satır: Bayrak ikonu + Checkpoint/Ölüm | Güneş ikonu + Güneş sayacı
+        // Alt satır (alt kenardan y = 36): Bayrak ikonu + Checkpoint/Ölüm | Güneş ikonu + Güneş sayacı
         RuntimeUIFactory.CreateIcon(
             "FlagIcon", panel, "ui_icon_checkpoint",
-            new Vector2(0f, 0f), new Vector2(30f, 30f), new Vector2(38f, 32f));
+            new Vector2(0f, 0f), new Vector2(30f, 30f), new Vector2(40f, 36f));
 
         checkpointText = RuntimeUIFactory.CreateLabel(
-            "Checkpoint", panel, "0/0  •  ✕ 0", 22, new Color(0.45f, 0.96f, 0.62f), TextAnchor.MiddleLeft,
-            new Vector2(0f, 0f), new Vector2(210f, 36f), new Vector2(166f, 32f));
+            "Checkpoint", panel, "0/0  |  ✕ 0", 24, new Color(0.45f, 0.96f, 0.62f), TextAnchor.MiddleLeft,
+            new Vector2(0f, 0f), new Vector2(236f, 38f), new Vector2(184f, 36f));
 
         sunBadgeRect = RuntimeUIFactory.CreateRect(
             "SunBadge", panel, new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(170f, 40f), new Vector2(-106f, 32f));
+            new Vector2(176f, 42f), new Vector2(-112f, 36f));
 
         var sunIconImg = RuntimeUIFactory.CreateIcon(
             "SunIcon", sunBadgeRect, "ui_icon_sun",
-            new Vector2(0f, 0.5f), new Vector2(36f, 36f), new Vector2(24f, 0f));
+            new Vector2(0f, 0.5f), new Vector2(38f, 38f), new Vector2(22f, 0f));
         sunIconRect = sunIconImg.rectTransform;
 
         collectibleText = RuntimeUIFactory.CreateLabel(
-            "Collectibles", sunBadgeRect, "0/0", 24, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
-            new Vector2(0f, 0.5f), new Vector2(120f, 36f), new Vector2(110f, 0f));
+            "Collectibles", sunBadgeRect, "0/0", 27, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0.5f), new Vector2(120f, 38f), new Vector2(110f, 0f));
 
         // Üst orta stilize bildirim banner'ı
         RectTransform toastRT = RuntimeUIFactory.CreateRect(
             "Toast", canvasGO.transform,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(620f, 64f), new Vector2(0f, -68f));
+            new Vector2(600f, 60f), new Vector2(0f, -64f));
         RuntimeUIFactory.CreateHudPanel(toastRT, 0.96f);
         toastGroup = toastRT.gameObject.AddComponent<CanvasGroup>();
         toastGroup.alpha = 0f;
 
-        RectTransform toastTxtRT = RuntimeUIFactory.CreateRect("ToastLabel", toastRT, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        toastText = RuntimeUIFactory.CreateText(toastTxtRT, "", 26, DefaultToastColor, TextAnchor.MiddleCenter);
+        // Metin alanı: yatayda 24px iç boşluk, dikeyde tam yükseklik
+        RectTransform toastTxtRT = RuntimeUIFactory.CreateRect(
+            "ToastLabel", toastRT,
+            new Vector2(0f, 0f), new Vector2(1f, 1f),
+            new Vector2(-48f, 0f), Vector2.zero);
+        toastText = RuntimeUIFactory.CreateText(toastTxtRT, "", 24, DefaultToastColor, TextAnchor.MiddleCenter);
+        toastText.resizeTextForBestFit = true;
+        toastText.resizeTextMinSize = 16;
+        toastText.resizeTextMaxSize = 24;
     }
 }

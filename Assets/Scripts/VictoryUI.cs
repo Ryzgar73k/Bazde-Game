@@ -136,9 +136,14 @@ public class VictoryUI : MonoBehaviour
             string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
             string sunSummary = totalSuns > 0 ? $"Güneş: {suns}/{totalSuns}  •  " : "";
 
-            subtitleText.text =
-                $"SKOR: {breakdown.totalScore:N0}  •  GENEL: {SaveManager.OverallScore:N0}\n" +
-                $"{sunSummary}{deathSummary}  •  {ScoreCalculator.FormatBreakdownSummary(breakdown)}";
+            var counter = GetComponent<UIScoreCounter>();
+            if (counter == null) counter = gameObject.AddComponent<UIScoreCounter>();
+            counter.AnimateTo(
+                subtitleText,
+                breakdown.totalScore,
+                "★ SKOR: ",
+                $"  •  GENEL: {SaveManager.OverallScore:N0}\n{sunSummary}{deathSummary}  •  {ScoreCalculator.FormatBreakdownSummary(breakdown)}",
+                0.90f);
         }
 
         canvasGO.SetActive(true);
@@ -232,50 +237,59 @@ public class VictoryUI : MonoBehaviour
         darkOverlayGO = bg.gameObject;
         RuntimeUIFactory.CreateImage(bg, overlayColor, false, true);
 
-        cardTransform = RuntimeUIFactory.CreateRect("VictoryCard", canvasGO.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(760, 680), Vector2.zero);
-        RuntimeUIFactory.CreateImage(cardTransform, panelColor, true, true);
+        cardTransform = RuntimeUIFactory.CreateRect("VictoryCard", canvasGO.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(960, 520), Vector2.zero);
+        RuntimeUIFactory.CreateImage(cardTransform, RuntimeUIFactory.PanelColor, true, true);
 
-        // Level 10 Büyük Finali için Kürdistan bayrağı üç renkli üst şerit (Kırmızı-Beyaz-Yeşil)
-        var ribbonRT = RuntimeUIFactory.CreateRect("FinaleTricolorRibbon", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 18), new Vector2(0, -16));
+        // Level 10/12 Büyük Finali için Kürdistan bayrağı üç renkli üst şerit (Kırmızı-Beyaz-Yeşil)
+        var ribbonRT = RuntimeUIFactory.CreateRect("FinaleTricolorRibbon", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(840, 15), new Vector2(0, -18));
         finaleRibbonGO = ribbonRT.gameObject;
         Color[] bandColors = { new Color(0.88f, 0.14f, 0.18f, 1f), Color.white, new Color(0.14f, 0.68f, 0.28f, 1f) };
         for (int b = 0; b < 3; b++)
         {
-            var band = RuntimeUIFactory.CreateRect($"Band_{b}", ribbonRT, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(680, 6), new Vector2(0, -3 - b * 6));
+            var band = RuntimeUIFactory.CreateRect($"Band_{b}", ribbonRT, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(840, 5), new Vector2(0, -2.5f - b * 5));
             RuntimeUIFactory.CreateImage(band, bandColors[b], false, false);
         }
         finaleRibbonGO.SetActive(false);
 
-        RuntimeUIFactory.CreateLabel("Stars", cardTransform, "★  ★  ★", 40, goldColor, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(600, 50), new Vector2(0, -54));
+        // Üst başlık: Yıldızlar + TEBRİKLER!
+        RuntimeUIFactory.CreateLabel("Stars", cardTransform, "★  ★  ★", 34, goldColor, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(600, 40), new Vector2(0, -48));
 
         titleText = RuntimeUIFactory.CreateLabel("Title", cardTransform, "TEBRİKLER!", 44, goldColor, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(700, 65), new Vector2(0, -112));
+            new Vector2(0.5f, 1f), new Vector2(820, 54), new Vector2(0, -98));
 
-        subtitleText = RuntimeUIFactory.CreateLabel("SubTitle", cardTransform, "SEVİYE BAŞARIYLA TAMAMLANDI", 22,
-            new Color(0.85f, 0.9f, 0.98f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(680, 40), new Vector2(0, -165));
+        // Orta yatay 2-sütun alanı: Sol = Skor & Detay, Sağ = Süre & Rekor
+        var scoreBoxRT = RuntimeUIFactory.CreateRect("ScoreBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(430, 178), new Vector2(-225, -242));
+        RuntimeUIFactory.CreateSubCard(scoreBoxRT, 0.96f, false);
 
-        var timeBoxRT = RuntimeUIFactory.CreateRect("TimeBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(560, 120), new Vector2(0, -255));
-        RuntimeUIFactory.CreateImage(timeBoxRT, new Color(0.08f, 0.1f, 0.15f, 0.95f), true, true);
+        subtitleText = RuntimeUIFactory.CreateLabel("SubTitle", scoreBoxRT, "SEVİYE BAŞARIYLA TAMAMLANDI", 20,
+            RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(390, 146), Vector2.zero);
+        subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        subtitleText.verticalOverflow = VerticalWrapMode.Truncate;
+        subtitleText.resizeTextForBestFit = true;
+        subtitleText.resizeTextMinSize = 14;
+        subtitleText.resizeTextMaxSize = 20;
+        subtitleText.lineSpacing = 1.15f;
 
-        RuntimeUIFactory.CreateLabel("TimeLabel", timeBoxRT, "TAMAMLANMA SÜRESİ", 18,
-            new Color(0.6f, 0.65f, 0.75f), TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(500, 30), new Vector2(0, -18));
+        var timeBoxRT = RuntimeUIFactory.CreateRect("TimeBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(410, 178), new Vector2(215, -242));
+        RuntimeUIFactory.CreateSubCard(timeBoxRT, 0.96f, false);
 
-        timerText = RuntimeUIFactory.CreateLabel("TimeValue", timeBoxRT, "00:00.00", 44, timerColor, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), new Vector2(500, 50), new Vector2(0, -6));
+        RuntimeUIFactory.CreateLabel("TimeLabel", timeBoxRT, "TAMAMLANMA SÜRESİ", 16,
+            RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(360, 26), new Vector2(0, -28));
+
+        timerText = RuntimeUIFactory.CreateLabel("TimeValue", timeBoxRT, "00:00.00", 46, timerColor, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f), new Vector2(360, 56), new Vector2(0, 0));
 
         recordText = RuntimeUIFactory.CreateLabel("RecordLabel", timeBoxRT, "En İyi: --:--.--", 18, goldColor, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0f), new Vector2(500, 25), new Vector2(0, 15));
+            new Vector2(0.5f, 0f), new Vector2(360, 26), new Vector2(0, 28));
 
-        float btnStartY = -395f;
-        float btnSpacing = 80f;
-
-        var nextBtnRT = CreateActionButton("NextButton", cardTransform, "SONRAKİ SEVİYE", new Vector2(0, btnStartY), nextButtonColor, OnNextLevelClicked);
+        // Alt yatay buton satırı (3 buton ferah yan yana)
+        var nextBtnRT = CreateActionButton("NextButton", cardTransform, "SONRAKİ SEVİYE", new Vector2(-276, -412), UIButtonStyle.Primary, OnNextLevelClicked, 320f);
         standardNextButton = nextBtnRT.GetComponent<Button>();
         nextButtonText = nextBtnRT.GetComponentInChildren<Text>();
 
-        CreateActionButton("RestartButton", cardTransform, "TEKRAR OYNA", new Vector2(0, btnStartY - btnSpacing), restartButtonColor, OnRestartClicked);
-        CreateActionButton("MenuButton", cardTransform, "ANA MENÜ", new Vector2(0, btnStartY - btnSpacing * 2f), menuButtonColor, OnMainMenuClicked);
+        CreateActionButton("RestartButton", cardTransform, "TEKRAR OYNA", new Vector2(48, -412), UIButtonStyle.Secondary, OnRestartClicked, 276f);
+        CreateActionButton("MenuButton", cardTransform, "ANA MENÜ", new Vector2(326, -412), UIButtonStyle.Secondary, OnMainMenuClicked, 232f);
 
         BuildFinaleBottomBar();
     }
@@ -294,7 +308,7 @@ public class VictoryUI : MonoBehaviour
             Vector2.zero);
         finaleBarTransform.pivot = new Vector2(0.5f, 0f);
         finaleBarGO = finaleBarTransform.gameObject;
-        RuntimeUIFactory.CreateImage(finaleBarTransform, new Color(0.06f, 0.08f, 0.14f, 0.70f), true, true);
+        RuntimeUIFactory.CreateSubCard(finaleBarTransform, 0.94f, true);
 
         // İnce Kürdistan üç renkli üst şerit (Kırmızı-Beyaz-Yeşil)
         var ribbonRT = RuntimeUIFactory.CreateRect("FinaleBarRibbon", finaleBarTransform,
@@ -333,10 +347,10 @@ public class VictoryUI : MonoBehaviour
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = true;
 
-        finaleNextButton = CreateRowButton("FinaleNextButton", btnRow, "BAŞA DÖN (SEVİYE 1)", nextButtonColor, OnNextLevelClicked, 22);
-        CreateRowButton("FinaleRestartButton", btnRow, "TEKRAR OYNA", restartButtonColor, OnRestartClicked, 22);
-        CreateRowButton("FinaleMenuButton", btnRow, "ANA MENÜ", menuButtonColor, OnMainMenuClicked, 22);
-        CreateRowButton("FinaleHideButton", btnRow, "PANELİ GİZLE", new Color(0.24f, 0.29f, 0.38f, 0.92f), OnHideFinaleBarClicked, 22);
+        finaleNextButton = CreateRowButton("FinaleNextButton", btnRow, "BAŞA DÖN (SEVİYE 1)", UIButtonStyle.Primary, OnNextLevelClicked, 22);
+        CreateRowButton("FinaleRestartButton", btnRow, "TEKRAR OYNA", UIButtonStyle.Secondary, OnRestartClicked, 22);
+        CreateRowButton("FinaleMenuButton", btnRow, "ANA MENÜ", UIButtonStyle.Secondary, OnMainMenuClicked, 22);
+        CreateRowButton("FinaleHideButton", btnRow, "PANELİ GİZLE", UIButtonStyle.Secondary, OnHideFinaleBarClicked, 22);
 
         // Panel gizlendiğinde sağ altta açılan küçük göster butonu
         finaleShowButton = RuntimeUIFactory.CreateButton(
@@ -346,24 +360,22 @@ public class VictoryUI : MonoBehaviour
             new Vector2(1f, 0f),
             new Vector2(236f, 54f),
             new Vector2(-24f, 20f),
-            new Color(0.08f, 0.11f, 0.19f, 0.78f),
+            UIButtonStyle.Highlight,
             OnShowFinaleBarClicked,
             20);
         var showRT = finaleShowButton.GetComponent<RectTransform>();
         showRT.pivot = new Vector2(1f, 0f);
         showRT.anchoredPosition = new Vector2(-24f, 20f);
-        var showTxt = finaleShowButton.GetComponentInChildren<Text>();
-        if (showTxt != null) showTxt.color = goldColor;
         finaleShowButtonGO = finaleShowButton.gameObject;
 
         finaleBarGO.SetActive(false);
         finaleShowButtonGO.SetActive(false);
     }
 
-    private Button CreateRowButton(string name, Transform parent, string label, Color btnColor, UnityEngine.Events.UnityAction action, int fontSize)
+    private Button CreateRowButton(string name, Transform parent, string label, UIButtonStyle style, UnityEngine.Events.UnityAction action, int fontSize)
     {
         Button btn = RuntimeUIFactory.CreateButton(
-            name, parent, label, new Vector2(0.5f, 0.5f), new Vector2(220f, 64f), Vector2.zero, btnColor,
+            name, parent, label, new Vector2(0.5f, 0.5f), new Vector2(220f, 64f), Vector2.zero, style,
             () =>
             {
                 if (buttonClickSound != null)
@@ -412,19 +424,17 @@ public class VictoryUI : MonoBehaviour
         safeAreaTransform.offsetMax = Vector2.zero;
     }
 
-    private RectTransform CreateActionButton(string name, Transform parent, string label, Vector2 pos, Color btnColor, UnityEngine.Events.UnityAction action)
+    private RectTransform CreateActionButton(string name, Transform parent, string label, Vector2 pos, UIButtonStyle style, UnityEngine.Events.UnityAction action, float width = 320f)
     {
         Button btn = RuntimeUIFactory.CreateButton(
-            name, parent, label, new Vector2(0.5f, 1f), new Vector2(480, 68), pos, btnColor,
+            name, parent, label, new Vector2(0.5f, 1f), new Vector2(width, 68), pos, style,
             () =>
             {
                 if (buttonClickSound != null)
                     AudioSource.PlayClipAtPoint(buttonClickSound, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
                 action?.Invoke();
-            }, 26);
+            }, 22);
 
-        var text = btn.GetComponentInChildren<Text>();
-        if (text != null) text.color = Color.white;
         return btn.GetComponent<RectTransform>();
     }
 

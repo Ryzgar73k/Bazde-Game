@@ -19,6 +19,12 @@ public class TrampolinePad : MonoBehaviour
     [Tooltip("Üzerinde oyuncuyu algılama mesafesi (metre)")]
     public float detectionPadding = 0.28f;
 
+    [Tooltip("Düz koşarken yayın yan kenarına dokununca da takılmadan fırlatsın mı?")]
+    public bool allowSideEntryBounce = true;
+
+    [Tooltip("Yandan koşarak girişte erken algılama payı (metre)")]
+    public float sideEntryPadding = 0.22f;
+
     [Tooltip("Fırlatma sesi (boşsa Resources/Audio/jump.mp3 çalar)")]
     public AudioClip bounceSound;
 
@@ -33,7 +39,9 @@ public class TrampolinePad : MonoBehaviour
     private CharacterController cachedPlayerCC;
     private bool playerTouchReported;
     private const float Compression = 0.41f;
-    private const float PressTime = 0.085f;
+    private const float PressTime = 0.045f;
+    private const float RetriggerCooldown = 0.18f;
+    private float lastLaunchTime = -10f;
     private MeshFilter padFilter;
     private Mesh sourceMesh, springMesh;
     private Vector3[] vertices;
@@ -153,7 +161,7 @@ public class TrampolinePad : MonoBehaviour
         if (onPad)
         {
             timer += Time.deltaTime;
-            if (timer >= bounceInterval)
+            if (timer >= bounceInterval && Time.time - lastLaunchTime >= RetriggerCooldown)
             {
                 timer = 0f;
                 if (PrepareSpring())
@@ -175,6 +183,7 @@ public class TrampolinePad : MonoBehaviour
             GameAudioManager.PlaySfxClip(bounceSound, 0.95f, 0.04f);
         else
             GameAudioManager.PlaySfx(SoundId.TrampolineBounce, 1f);
+        lastLaunchTime = Time.time;
         player.Bounce(bounceHeight);
     }
 
@@ -192,9 +201,25 @@ public class TrampolinePad : MonoBehaviour
             SetTravel(-Compression * Mathf.Sin(Mathf.Clamp01(t / PressTime) * Mathf.PI * .5f));
             yield return null;
         }
+
         if (player != null && player.canControl && player.VerticalVelocity <= 0f
-            && !player.IsMantling && player == cachedPlayer && IsPlayerOnTrampoline())
-            Launch(player);
+            && !player.IsMantling && player == cachedPlayer)
+        {
+            bool canLaunch = IsPlayerOnTrampoline();
+            if (!canLaunch)
+            {
+                Bounds b = GetPadBounds();
+                Vector3 feet = player.GetWorldFootPosition();
+                float dx = feet.x - b.center.x;
+                float dz = feet.z - b.center.z;
+                float distXZ = Mathf.Sqrt(dx * dx + dz * dz);
+                float maxRadius = Mathf.Max(b.extents.x, b.extents.z);
+                canLaunch = distXZ <= maxRadius + 0.35f;
+            }
+
+            if (canLaunch && Time.time - lastLaunchTime >= RetriggerCooldown)
+                Launch(player);
+        }
 
         // Hızlı açılma, ardından iki küçük sönümlü salınım.
         for (t = 0f; t < .32f;)
@@ -214,6 +239,13 @@ public class TrampolinePad : MonoBehaviour
         squashRoutine = null;
     }
 
+    private Bounds GetPadBounds()
+    {
+        if (padCollider != null) return padCollider.bounds;
+        if (padRenderer != null) return padRenderer.bounds;
+        return new Bounds(transform.position, Vector3.zero);
+    }
+
     private bool IsPlayerOnTrampoline()
     {
         if (cachedPlayer == null || cachedPlayerCC == null)
@@ -223,6 +255,15 @@ public class TrampolinePad : MonoBehaviour
         Vector3 playerFeet = cachedPlayer.GetWorldFootPosition();
         float verticalPad = Mathf.Clamp(detectionPadding, 0.12f, 0.35f);
 
+        Bounds bounds;
+        if (padCollider != null)
+            bounds = padCollider.bounds;
+        else if (padRenderer != null)
+            bounds = padRenderer.bounds;
+        else
+            return false;
+
+        // --- Üst yüzeye iniş kontrolü (mevcut davranış korunur) ---
         if (padCollider != null)
         {
             Bounds colBounds = padCollider.bounds;
@@ -233,35 +274,54 @@ public class TrampolinePad : MonoBehaviour
             {
                 Vector3 rayOrigin = new Vector3(playerFeet.x, colBounds.max.y + 0.12f, playerFeet.z);
                 float rayDist = colBounds.size.y + 0.35f;
-                if (!nonConvexMesh.Raycast(new Ray(rayOrigin, Vector3.down), out RaycastHit hit, rayDist))
-                    return false;
-
-                return playerFeet.y >= (hit.point.y - 0.15f) && playerFeet.y <= (hit.point.y + verticalPad);
+                if (nonConvexMesh.Raycast(new Ray(rayOrigin, Vector3.down), out RaycastHit hit, rayDist))
+                {
+                    if (playerFeet.y >= (hit.point.y - 0.15f) && playerFeet.y <= (hit.point.y + verticalPad))
+                        return true;
+                }
             }
-
-            // Gerçek collider geometrisi (dairesel/çokgen MeshCollider vb.) ile şekil uyumlu kontrol
-            Vector3 closest = padCollider.ClosestPoint(playerFeet);
-            float dx = closest.x - playerFeet.x;
-            float dz = closest.z - playerFeet.z;
-            if ((dx * dx + dz * dz) > (footRadius * footRadius))
-                return false;
-
-            float minTopY = colBounds.max.y - Mathf.Min(0.25f, colBounds.size.y * 0.6f);
-            return playerFeet.y >= minTopY
-                && playerFeet.y >= (closest.y - 0.12f)
-                && playerFeet.y <= (closest.y + verticalPad);
+            else
+            {
+                // Gerçek collider geometrisi (dairesel/çokgen MeshCollider vb.) ile şekil uyumlu kontrol
+                Vector3 closest = padCollider.ClosestPoint(playerFeet);
+                float dx = closest.x - playerFeet.x;
+                float dz = closest.z - playerFeet.z;
+                if ((dx * dx + dz * dz) <= (footRadius * footRadius))
+                {
+                    float minTopY = colBounds.max.y - Mathf.Min(0.25f, colBounds.size.y * 0.6f);
+                    if (playerFeet.y >= minTopY
+                        && playerFeet.y >= (closest.y - 0.12f)
+                        && playerFeet.y <= (closest.y + verticalPad))
+                        return true;
+                }
+            }
+        }
+        else if (padRenderer != null)
+        {
+            Bounds b = padRenderer.bounds;
+            Vector2 centerXZ = new Vector2(b.center.x, b.center.z);
+            Vector2 feetXZ = new Vector2(playerFeet.x, playerFeet.z);
+            float maxRadius = Mathf.Min(b.extents.x, b.extents.z);
+            if (Vector2.Distance(centerXZ, feetXZ) <= maxRadius
+                && playerFeet.y >= (b.max.y - 0.25f) && playerFeet.y <= (b.max.y + verticalPad))
+                return true;
         }
 
-        if (padRenderer == null)
+        // --- Yandan koşarak giriş kontrolü ---
+        if (!allowSideEntryBounce)
             return false;
 
-        Bounds b = padRenderer.bounds;
-        Vector2 centerXZ = new Vector2(b.center.x, b.center.z);
-        Vector2 feetXZ = new Vector2(playerFeet.x, playerFeet.z);
-        float maxRadius = Mathf.Min(b.extents.x, b.extents.z);
-        if (Vector2.Distance(centerXZ, feetXZ) > maxRadius)
+        if (playerFeet.y < bounds.min.y - 0.18f || playerFeet.y > bounds.max.y + verticalPad)
             return false;
 
-        return playerFeet.y >= (b.max.y - 0.25f) && playerFeet.y <= (b.max.y + verticalPad);
+        float rx = bounds.extents.x + cachedPlayerCC.radius + sideEntryPadding;
+        float rz = bounds.extents.z + cachedPlayerCC.radius + sideEntryPadding;
+        if (rx <= 0f || rz <= 0f)
+            return false;
+
+        float dxSide = playerFeet.x - bounds.center.x;
+        float dzSide = playerFeet.z - bounds.center.z;
+        float norm = (dxSide * dxSide) / (rx * rx) + (dzSide * dzSide) / (rz * rz);
+        return norm <= 1f;
     }
 }

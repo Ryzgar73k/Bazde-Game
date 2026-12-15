@@ -208,12 +208,12 @@ public class PauseMenuUI : MonoBehaviour
 
         canvas = RuntimeUIFactory.CreateCanvas("PauseCanvas", transform, 400);
 
-        // Sağ üstte, LookPad'in üzerinde kalan büyük dokunmatik pause butonu.
+        // Sağ üstte, köşeden 44px içeride büyük dokunmatik pause butonu.
         RectTransform pauseRect = RuntimeUIFactory.CreateRect(
             "PauseButton", canvas.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(120f, 86f), new Vector2(-84f, -70f));
-        Image pauseImage = RuntimeUIFactory.CreateImage(
-            pauseRect, new Color(0.08f, 0.11f, 0.18f, 0.78f), true, true);
+            new Vector2(114f, 88f), new Vector2(-101f, -76f));
+        Image pauseImage = RuntimeUIFactory.CreateHudPanel(pauseRect, 0.92f);
+        pauseImage.raycastTarget = true;
 
         var pauseButton = pauseRect.gameObject.AddComponent<Button>();
         pauseButton.targetGraphic = pauseImage;
@@ -225,10 +225,12 @@ public class PauseMenuUI : MonoBehaviour
         pauseButton.colors = pauseColors;
         pauseButton.onClick.AddListener(TogglePause);
 
+        pauseRect.gameObject.AddComponent<UIButtonJuice>();
+
         RectTransform pauseLabelRect = RuntimeUIFactory.CreateRect(
             "Label", pauseRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateText(
-            pauseLabelRect, "II", 42, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter);
+            pauseLabelRect, "II", 34, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter);
 
         pauseButtonGO = pauseRect.gameObject;
 
@@ -237,42 +239,46 @@ public class PauseMenuUI : MonoBehaviour
             "PausePanel", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.72f), false, true);
 
+        // Geniş yatay kart: büyük ve başparmak dostu.
         RectTransform card = RuntimeUIFactory.CreateRect(
             "PauseCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(660f, 740f), Vector2.zero);
+            new Vector2(960f, 560f), Vector2.zero);
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "DURAKLATILDI", 46, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(600f, 60f), new Vector2(0f, -62f));
+            "Title", card, "Duraklatıldı", 48, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(820f, 60f), new Vector2(0f, -56f));
 
         LevelCatalog.TryParseLevelNumber(SceneManager.GetActiveScene().name, out int levelNumber);
         string subtitle = levelNumber > 0
-            ? $"SEVİYE {levelNumber} • {LevelCatalog.GetThemeName(levelNumber)}"
-            : "OYUN DURAKLATILDI";
+            ? $"Seviye {levelNumber}  |  {LevelCatalog.GetThemeName(levelNumber)}"
+            : "Oyun Duraklatıldı";
         RuntimeUIFactory.CreateLabel(
-            "Subtitle", card, subtitle, 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(600f, 32f), new Vector2(0f, -112f));
+            "Subtitle", card, subtitle, 22, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(820f, 34f), new Vector2(0f, -108f));
+
+        // Row 1 — Primary CTA (tam genişlik).
+        RuntimeUIFactory.CreateButton(
+            "ResumeButton", card, "▶  Devam Et", new Vector2(0.5f, 1f), new Vector2(780f, 92f),
+            new Vector2(0f, -214f), UIButtonStyle.Primary, () => Resume(), 34);
+
+        // Row 2 — 2 sütunlu ikili (24px boşluk, her biri 378x78).
+        RuntimeUIFactory.CreateButton(
+            "RestartButton", card, "Yeniden Başlat", new Vector2(0.5f, 1f), new Vector2(378f, 78f),
+            new Vector2(-201f, -320f), UIButtonStyle.Secondary, () => RestartLevel(), 27);
 
         RuntimeUIFactory.CreateButton(
-            "ResumeButton", card, "DEVAM ET", new Vector2(0.5f, 1f), new Vector2(480f, 78f),
-            new Vector2(0f, -250f), RuntimeUIFactory.Green, () => Resume(), 26);
+            "SettingsButton", card, "Ayarlar", new Vector2(0.5f, 1f), new Vector2(378f, 78f),
+            new Vector2(201f, -320f), UIButtonStyle.Secondary, () => OpenSettings(), 27);
 
+        // Row 3 — Danger.
         RuntimeUIFactory.CreateButton(
-            "RestartButton", card, "YENİDEN BAŞLAT", new Vector2(0.5f, 1f), new Vector2(480f, 78f),
-            new Vector2(0f, -360f), RuntimeUIFactory.Blue, () => RestartLevel(), 26);
-
-        RuntimeUIFactory.CreateButton(
-            "SettingsButton", card, "AYARLAR", new Vector2(0.5f, 1f), new Vector2(480f, 78f),
-            new Vector2(0f, -470f), RuntimeUIFactory.ButtonDark, () => OpenSettings(), 26);
-
-        RuntimeUIFactory.CreateButton(
-            "MainMenuButton", card, "ANA MENÜ", new Vector2(0.5f, 1f), new Vector2(480f, 78f),
-            new Vector2(0f, -580f), new Color(0.45f, 0.20f, 0.22f, 1f), () => GoToMainMenu(), 26);
+            "MainMenuButton", card, "Ana Menü", new Vector2(0.5f, 1f), new Vector2(480f, 74f),
+            new Vector2(0f, -420f), UIButtonStyle.Danger, () => GoToMainMenu(), 27);
 
         RuntimeUIFactory.CreateLabel(
-            "Hint", card, "ESC / GERİ: DEVAM ET", 16, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0f), new Vector2(600f, 28f), new Vector2(0f, 34f));
+            "Hint", card, "ESC / Geri: Devam Et", 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0f), new Vector2(760f, 30f), new Vector2(0f, 36f));
 
         panelGO = overlay.gameObject;
         panelGO.SetActive(false);

@@ -18,42 +18,42 @@ public static class PlayerNameModalUI
 
         RectTransform card = RuntimeUIFactory.CreateRect(
             "PlayerNameCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(860f, 470f), Vector2.zero);
+            new Vector2(840f, 470f), Vector2.zero);
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateIcon(
             "TrophyIcon", card, "ui_icon_trophy",
-            new Vector2(0.5f, 1f), new Vector2(68f, 68f), new Vector2(0f, -52f));
+            new Vector2(0.5f, 1f), new Vector2(60f, 60f), new Vector2(0f, -52f));
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "OYUNCU ADINI BELİRLE", 40, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(760f, 54f), new Vector2(0f, -118f));
+            "Title", card, "OYUNCU ADINI BELİRLE", 38, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(740f, 50f), new Vector2(0f, -112f));
 
         RuntimeUIFactory.CreateLabel(
-            "Subtitle", card, "Liderlik tablosunda bu isimle görüneceksin (3–16 karakter)", 21,
+            "Subtitle", card, "Liderlik tablosunda bu isimle görüneceksin (3–16 karakter)", 19,
             RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(760f, 34f), new Vector2(0f, -162f));
+            new Vector2(0.5f, 1f), new Vector2(740f, 32f), new Vector2(0f, -154f));
 
         InputField input = RuntimeUIFactory.CreateInputField(
             "NameInput", card, "Örn: ZagrosKartali",
-            new Vector2(0.5f, 1f), new Vector2(640f, 74f), new Vector2(0f, -236f),
-            PlayFabLoginManager.MaxNameLength, 30);
+            new Vector2(0.5f, 1f), new Vector2(620f, 68f), new Vector2(0f, -222f),
+            PlayFabLoginManager.MaxNameLength, 26);
 
         if (PlayFabLoginManager.HasCustomDisplayName)
             input.text = PlayFabLoginManager.CurrentDisplayName;
 
         Text feedback = RuntimeUIFactory.CreateLabel(
-            "Feedback", card, "", 20, new Color(1f, 0.45f, 0.45f), TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(740f, 44f), new Vector2(0f, -304f));
+            "Feedback", card, "", 19, new Color(1f, 0.45f, 0.45f), TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(720f, 38f), new Vector2(0f, -286f));
 
         Button saveBtn = null;
-        float saveX = allowCancel ? -155f : 0f;
-        float saveW = allowCancel ? 290f : 380f;
+        float saveX = allowCancel ? -158f : 0f;
+        float saveW = allowCancel ? 290f : 360f;
 
         saveBtn = RuntimeUIFactory.CreateButton(
             "SaveNameButton", card, "KAYDET",
-            new Vector2(0.5f, 0f), new Vector2(saveW, 74f), new Vector2(saveX, 74f),
-            RuntimeUIFactory.Gold, () =>
+            new Vector2(0.5f, 0f), new Vector2(saveW, 68f), new Vector2(saveX, 72f),
+            UIButtonStyle.Highlight, () =>
             {
                 if (saveBtn != null) saveBtn.interactable = false;
                 feedback.color = RuntimeUIFactory.Gold;
@@ -82,8 +82,8 @@ public static class PlayerNameModalUI
         {
             RuntimeUIFactory.CreateButton(
                 "CancelNameButton", card, "VAZGEÇ",
-                new Vector2(0.5f, 0f), new Vector2(290f, 74f), new Vector2(155f, 74f),
-                RuntimeUIFactory.ButtonDark, () =>
+                new Vector2(0.5f, 0f), new Vector2(290f, 68f), new Vector2(158f, 72f),
+                UIButtonStyle.Secondary, () =>
                 {
                     GameAudioManager.PlayUi(SoundId.UiBack);
                     if (overlay != null) UnityEngine.Object.Destroy(overlay.gameObject);
