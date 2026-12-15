@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Scripting;
 
 /// <summary>
@@ -34,6 +35,17 @@ public class ConveyorBelt : MonoBehaviour
 
     private static ConveyorMeshPalette meshPalette;
     private static bool meshPaletteLoaded;
+    private static string cachedRouteScene;
+    private static CourseCameraRoute cachedRoute;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        meshPalette = null;
+        meshPaletteLoaded = false;
+        cachedRouteScene = null;
+        cachedRoute = null;
+    }
 
     private MeshRenderer beltRenderer;
     private MeshFilter frameMeshFilter;
@@ -187,10 +199,26 @@ public class ConveyorBelt : MonoBehaviour
 
     private string ResolveFrameColorKey()
     {
-        bool isSideways = Mathf.Abs(localDirection.x) > Mathf.Abs(localDirection.z) + 0.05f
-            || gameObject.name.IndexOf("Drift", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (isSideways) return "yellow";
-        return speed < 0f ? "red" : "green";
+        // Oyunda yana iten bant yok: parkur yönüne göre ileri itenler her zaman YEŞİL,
+        // geri iten/yavaşlatanlar her zaman KIRMIZI olur.
+        Vector3 wv = WorldVelocity;
+        if (wv.sqrMagnitude > 0.0001f)
+        {
+            string sceneName = gameObject.scene.name;
+            if (cachedRoute == null || cachedRouteScene != sceneName)
+            {
+                cachedRouteScene = sceneName;
+                cachedRoute = new CourseCameraRoute(sceneName, null);
+            }
+
+            if (cachedRoute != null && cachedRoute.TryHeading(transform.position, out float yaw))
+            {
+                Vector3 courseFwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                return Vector3.Dot(wv.normalized, courseFwd) < 0f ? "red" : "green";
+            }
+        }
+
+        return GetSignedVisualSpeed() < 0f ? "red" : "green";
     }
 
     private void ApplyFrameColorMesh(string targetColor)
