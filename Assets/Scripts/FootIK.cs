@@ -23,7 +23,7 @@ public class FootIK : MonoBehaviour
     [Tooltip("Aşağı doğru maksimum zemin tarama mesafesi (metre)")]
     public float raycastDownDistance = 0.60f;
     [Tooltip("IK'nın ayağı tabandan yukarı çıkarabileceği maksimum adım yüksekliği (duvara tırmanmayı önler)")]
-    public float maxFootRise = 0.20f;
+    public float maxFootRise = 0.34f;
     [Tooltip("Yürünebilir kabul edilen minimum zemin normali Y bileşeni (~0.65 ≈ 49 derece)")]
     public float minWalkableNormalY = 0.65f;
     [Tooltip("Ayak bileği ile ayakkabı tabanı arasındaki minimum/maksimum mesafe (metre)")]

@@ -91,6 +91,7 @@ public class PlayerController : MonoBehaviour
     float expectedAirDuration = 0.25f;
     bool certainFallNotified;
     bool fallRagdollTriggered;
+    float fallRagdollTimer;
     bool effectiveGrounded;
     bool isJumpOrFallAirborne;
     bool canCutJump;
@@ -305,6 +306,7 @@ public class PlayerController : MonoBehaviour
         expectedAirDuration = 0.25f;
         certainFallNotified = false;
         fallRagdollTriggered = false;
+        fallRagdollTimer = 0f;
         knockbackTimer = 0f;
         isMantling = false;
         isMantleHandIKActive = false;
@@ -598,6 +600,22 @@ public class PlayerController : MonoBehaviour
         float dt = Time.deltaTime;
         if (spawnGraceTimer > 0f) spawnGraceTimer = Mathf.Max(0f, spawnGraceTimer - dt);
         if (RespawnManager.Instance != null && RespawnManager.Instance.IsRespawning) return;
+        var activeRagdoll = GetComponent<PlayerRagdollController>();
+        if (fallRagdollTriggered || (activeRagdoll != null && activeRagdoll.IsRagdollActive))
+        {
+            fallRagdollTimer += Time.unscaledDeltaTime;
+            var rm = RespawnManager.Instance != null ? RespawnManager.Instance : FindAnyObjectByType<RespawnManager>();
+            if (rm != null)
+            {
+                if (!rm.IsRespawning && (GetWorldFootPosition().y < rm.fallThresholdY || fallRagdollTimer >= 1.25f))
+                    rm.RespawnPlayer(this, DeathCause.Fall);
+            }
+            else if (fallRagdollTimer >= 1.25f)
+            {
+                Respawn();
+            }
+            return;
+        }
         if (RespawnManager.Instance == null && GetWorldFootPosition().y < killY) { Respawn(); return; }
         if (knockbackTimer > 0f) knockbackTimer -= dt;
         // Dönen çark/silindirler -20 sırasında döndürüldüğü için PhysX çarpışma/ışın sorgularını kare başında senkronize et
@@ -916,11 +934,12 @@ public class PlayerController : MonoBehaviour
 
         if (!effectiveGrounded && !isMantling && !fallRagdollTriggered
             && verticalVelocity < -4.2f
-            && airborneTimer >= expectedAirDuration + 0.14f
-            && !HasWalkableGroundBelow(3.2f)
-            && !HasNearbyGrabbableSurface(1.45f))
+            && airborneTimer >= expectedAirDuration + 0.30f
+            && !HasWalkableGroundBelow(5.0f)
+            && !HasNearbyGrabbableSurface(1.85f))
         {
             fallRagdollTriggered = true;
+            fallRagdollTimer = 0f;
             var ragdoll = PlayerRagdollController.EnsureOn(this);
             if (ragdoll != null)
             {

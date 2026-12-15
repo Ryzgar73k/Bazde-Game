@@ -31,12 +31,13 @@ public class KillZone : MonoBehaviour
 
         if (player != null)
         {
-            if (RespawnManager.Instance != null)
+            var rm = RespawnManager.Instance != null ? RespawnManager.Instance : Object.FindAnyObjectByType<RespawnManager>();
+            if (rm != null)
             {
-                if (RespawnManager.Instance.IsRespawning || player.IsSpawnInvulnerable)
+                if (rm.IsRespawning || player.IsSpawnInvulnerable)
                     return;
 
-                RespawnManager.Instance.RespawnPlayer(
+                rm.RespawnPlayer(
                     player,
                     DeathCause.KillZone,
                     transform.position,

@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Oyuncu bastığında hedeflenen köprü veya kapıyı aktive eden yer düğmesi (KayKit button_base_green).
 /// </summary>
+[UnityEngine.Scripting.Preserve]
 [RequireComponent(typeof(Collider))]
 public class PressureButton : MonoBehaviour
 {
@@ -28,6 +29,8 @@ public class PressureButton : MonoBehaviour
         if (buttonCap == null && transform.childCount > 0)
             buttonCap = transform.GetChild(0);
 
+        EnsureSolidFootColliders();
+
         if (buttonCap != null)
             capRestPos = buttonCap.localPosition;
 
@@ -35,6 +38,61 @@ public class PressureButton : MonoBehaviour
         {
             lightRestColor = indicatorLight.color;
             lightRestIntensity = indicatorLight.intensity;
+        }
+    }
+
+    void EnsureSolidFootColliders()
+    {
+        var rootMeshFilter = GetComponent<MeshFilter>();
+        if (rootMeshFilter != null && rootMeshFilter.sharedMesh != null)
+        {
+            Transform existing = transform.Find("ButtonBaseSolid");
+            GameObject baseSolid;
+            if (existing != null)
+            {
+                baseSolid = existing.gameObject;
+            }
+            else
+            {
+                baseSolid = new GameObject("ButtonBaseSolid");
+                baseSolid.transform.SetParent(transform, false);
+            }
+
+            var box = baseSolid.GetComponent<BoxCollider>();
+            if (box == null) box = baseSolid.AddComponent<BoxCollider>();
+            box.isTrigger = false;
+
+            Bounds bounds = rootMeshFilter.sharedMesh.bounds;
+            box.center = bounds.center;
+            box.size = bounds.size;
+        }
+
+        if (buttonCap != null)
+        {
+            var capMeshFilter = buttonCap.GetComponent<MeshFilter>();
+            if (capMeshFilter != null && capMeshFilter.sharedMesh != null)
+            {
+                bool hasSolidCollider = false;
+                var colliders = buttonCap.GetComponents<Collider>();
+                for (int i = 0; i < colliders.Length; i++)
+                {
+                    if (colliders[i] != null && !colliders[i].isTrigger)
+                    {
+                        hasSolidCollider = true;
+                        break;
+                    }
+                }
+
+                if (!hasSolidCollider)
+                {
+                    var capBox = buttonCap.gameObject.AddComponent<BoxCollider>();
+                    capBox.isTrigger = false;
+
+                    Bounds capBounds = capMeshFilter.sharedMesh.bounds;
+                    capBox.center = capBounds.center;
+                    capBox.size = capBounds.size;
+                }
+            }
         }
     }
 
@@ -101,7 +159,10 @@ public class PressureButton : MonoBehaviour
         IsPressed = true;
 
         if (buttonCap != null)
+        {
             buttonCap.localPosition = capRestPos - new Vector3(0f, pressDepth, 0f);
+            Physics.SyncTransforms();
+        }
 
         if (indicatorLight != null)
         {
@@ -127,7 +188,10 @@ public class PressureButton : MonoBehaviour
         IsPressed = false;
 
         if (buttonCap != null)
+        {
             buttonCap.localPosition = capRestPos;
+            Physics.SyncTransforms();
+        }
 
         if (indicatorLight != null)
         {

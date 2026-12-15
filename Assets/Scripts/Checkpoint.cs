@@ -5,6 +5,7 @@ using UnityEngine;
 /// Görsel renk değişimi, URP Lit emisyonu, ışık ve ses efektlerini destekler.
 /// </summary>
 [SelectionBase]
+[UnityEngine.Scripting.Preserve]
 public class Checkpoint : MonoBehaviour
 {
     [Header("Checkpoint Ayarları")]
@@ -93,14 +94,24 @@ public class Checkpoint : MonoBehaviour
             activeVFX.SetActive(false);
     }
 
+    private RespawnManager ResolveRespawnManager() => RespawnManager.Instance != null ? RespawnManager.Instance : FindAnyObjectByType<RespawnManager>();
+
     void OnTriggerEnter(Collider other)
     {
-        if (IsActivated) return;
+        var rm = ResolveRespawnManager();
+        if (rm != null && rm.IsRespawning) return;
 
         var player = other.GetComponentInParent<PlayerController>();
         if (player != null || other.CompareTag("Player"))
         {
-            ActivateCheckpoint();
+            if (!IsActivated)
+            {
+                ActivateCheckpoint();
+            }
+            else if (rm != null && (rm.CurrentCheckpoint == null || checkpointIndex > rm.CurrentCheckpoint.checkpointIndex))
+            {
+                rm.SetActiveCheckpoint(this);
+            }
         }
     }
 
@@ -111,8 +122,11 @@ public class Checkpoint : MonoBehaviour
     /// </summary>
     void Update()
     {
-        if (IsActivated || Time.time < nextProximityCheckTime) return;
+        if (Time.time < nextProximityCheckTime) return;
         nextProximityCheckTime = Time.time + 0.08f;
+
+        var rm = ResolveRespawnManager();
+        if (rm != null && rm.IsRespawning) return;
 
         if (cachedPlayer == null)
             cachedPlayer = FindAnyObjectByType<PlayerController>();
@@ -125,7 +139,14 @@ public class Checkpoint : MonoBehaviour
         float dy = Mathf.Abs(p.y - c.y);
         if ((dx * dx + dz * dz) <= 3.6f * 3.6f && dy <= 3.0f)
         {
-            ActivateCheckpoint();
+            if (!IsActivated)
+            {
+                ActivateCheckpoint();
+            }
+            else if (rm != null && (rm.CurrentCheckpoint == null || checkpointIndex > rm.CurrentCheckpoint.checkpointIndex))
+            {
+                rm.SetActiveCheckpoint(this);
+            }
         }
     }
 
@@ -136,6 +157,10 @@ public class Checkpoint : MonoBehaviour
     {
         if (IsActivated) return;
         IsActivated = true;
+
+        var rm = ResolveRespawnManager();
+        if (rm != null)
+            rm.SetActiveCheckpoint(this);
 
         UpdateVisuals(true);
 
@@ -149,9 +174,6 @@ public class Checkpoint : MonoBehaviour
             GameAudioManager.PlaySfxClip(activateSound, soundVolume, 0.03f);
         else
             GameAudioManager.PlaySfx(SoundId.Checkpoint, soundVolume);
-
-        if (RespawnManager.Instance != null)
-            RespawnManager.Instance.SetActiveCheckpoint(this);
     }
 
     /// <summary>

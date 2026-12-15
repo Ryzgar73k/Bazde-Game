@@ -4,6 +4,7 @@ using UnityEngine;
 /// KayKit floor_spikes_trap_* için zamanlı diken tuzağı:
 /// Güvenli -> Uyarı (hafif yükselme) -> Aktif (tam açık, temas halinde respawn).
 /// </summary>
+[UnityEngine.Scripting.Preserve]
 public class TimedSpikeTrap : MonoBehaviour
 {
     [Header("Referanslar")]
@@ -29,6 +30,8 @@ public class TimedSpikeTrap : MonoBehaviour
         if (spikesVisual == null && transform.childCount > 0)
             spikesVisual = transform.GetChild(0);
 
+        EnsureBaseSolidCollider();
+
         cycleDuration = Mathf.Max(0.5f, safeDuration + warningDuration + activeDuration);
         if (dangerTrigger != null)
         {
@@ -48,6 +51,30 @@ public class TimedSpikeTrap : MonoBehaviour
                 relay.trap = this;
             }
         }
+    }
+
+    private void EnsureBaseSolidCollider()
+    {
+        var mf = GetComponent<MeshFilter>();
+        if (mf == null || mf.sharedMesh == null) return;
+
+        foreach (var c in GetComponents<Collider>())
+            if (c != null && !c.isTrigger) return;
+
+        Transform existing = transform.Find("SpikeBaseSolid");
+        if (existing != null && existing.GetComponent<Collider>() != null) return;
+
+        GameObject solid = existing != null ? existing.gameObject : new GameObject("SpikeBaseSolid");
+        solid.transform.SetParent(transform, false);
+        solid.transform.localPosition = Vector3.zero;
+        solid.transform.localRotation = Quaternion.identity;
+        solid.transform.localScale = Vector3.one;
+
+        var box = solid.AddComponent<BoxCollider>();
+        box.isTrigger = false;
+        Bounds b = mf.sharedMesh.bounds;
+        box.center = b.center;
+        box.size = b.size;
     }
 
     void Update()
@@ -103,8 +130,9 @@ public class TimedSpikeTrap : MonoBehaviour
         if (RespawnManager.Instance != null && RespawnManager.Instance.IsRespawning) return;
 
         lastRespawnTime = Time.time;
-        if (RespawnManager.Instance != null)
-            RespawnManager.Instance.RespawnPlayer(player, DeathCause.SpikeTrap, transform.position);
+        var rm = RespawnManager.Instance != null ? RespawnManager.Instance : Object.FindAnyObjectByType<RespawnManager>();
+        if (rm != null)
+            rm.RespawnPlayer(player, DeathCause.SpikeTrap, transform.position);
         else
             player.Teleport(Vector3.zero);
     }

@@ -345,19 +345,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0.9848078
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0.17364825
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -365,11 +365,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: 160
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_Name
@@ -1915,6 +1915,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.7
   phaseOffset: 0.6
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &195881966
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2025,6 +2028,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.75
   phaseOffset: 0.5
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &208117123
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3781,6 +3787,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.75
   phaseOffset: 1.1
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &429010300
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4218,19 +4227,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0.9848078
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0.17364825
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -4238,11 +4247,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: 160
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: dba56629031263743afab91e736ea998, type: 3}
       propertyPath: m_Name
@@ -4380,6 +4389,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.7
   phaseOffset: 2.4
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &538649295
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5462,6 +5474,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.8
   phaseOffset: 1.5
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &689871293
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -8028,6 +8043,9 @@ MonoBehaviour:
   warningTime: 0.85
   hiddenTime: 0.75
   phaseOffset: 2.5
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1006946488
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -10316,6 +10334,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.7
   phaseOffset: 1.2
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1252002201
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12538,6 +12559,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.8
   phaseOffset: 0.2
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1549590476
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14246,6 +14270,9 @@ MonoBehaviour:
   warningTime: 0.75
   hiddenTime: 0.75
   phaseOffset: 1.7
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1730948789
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14556,6 +14583,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.8
   phaseOffset: 2.6
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &1758212073
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -15204,6 +15234,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBelt
   speed: 1.35
   localDirection: {x: 0, y: 0, z: -1}
+  uvPerMeter: 0.2
+  forwardBeltTint: {r: 0.42, g: 1, b: 0.52, a: 1}
+  reverseBeltTint: {r: 1, g: 0.34, b: 0.32, a: 1}
+  sidewaysBeltTint: {r: 1, g: 0.84, b: 0.28, a: 1}
+  emissionStrength: 0.26
 --- !u!65 &1870850191
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -16404,6 +16439,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.7
   phaseOffset: 0
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &2014901489
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -17325,6 +17363,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.75
   phaseOffset: 0.9
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &2109490146
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -17439,6 +17480,9 @@ MonoBehaviour:
   warningTime: 0.65
   hiddenTime: 0.75
   phaseOffset: 0.6
+  shakeDuringWarning: 1
+  warningShakeAmplitude: 0.06
+  warningShakeFrequency: 38
 --- !u!65 &2116912427
 BoxCollider:
   m_ObjectHideFlags: 0
