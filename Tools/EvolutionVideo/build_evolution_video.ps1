@@ -44,7 +44,7 @@ foreach ($dir in $folders) {
     $pattern = Join-Path $dir.FullName "frame_%04d.png"
 
     $drawtext = "drawbox=x=0:y=ih-110:w=iw:h=110:color=0x0d1220@0.72:t=fill," +
-                "drawtext=text='$safeLabel':fontcolor=0xffd633:fontsize=40:x=56:y=h-74:shadowcolor=black:shadowx=2:shadowy=2"
+                "drawtext=fontfile='C\:/Windows/Fonts/segoeuib.ttf':text='$safeLabel':fontcolor=0xffd633:fontsize=42:x=56:y=h-74:shadowcolor=black:shadowx=2:shadowy=2"
 
     Write-Host "[FFmpeg] Klip oluşturuluyor: $($dir.Name) ($($frames.Count) kare)"
     & ffmpeg -y -framerate $Fps -i $pattern -vf $drawtext -c:v libx264 -pix_fmt yuv420p -crf 18 $clipOut
@@ -68,8 +68,8 @@ $prevLabel = "[0:v]"
 $offset = $clipDurations[0] - $FadeDuration
 
 for ($i = 1; $i -lt $clipPaths.Count; $i++) {
-    $nextIn = "[$i:v]"
-    $outLabel = if ($i -eq $clipPaths.Count - 1) { "[vout]" } else { "[v$i]" }
+    $nextIn = "[$($i):v]"
+    $outLabel = if ($i -eq $clipPaths.Count - 1) { "[vout]" } else { "[v$($i)]" }
     $offsetStr = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, "{0:F3}", $offset)
     $fadeStr   = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, "{0:F3}", $FadeDuration)
     $filterParts += "${prevLabel}${nextIn}xfade=transition=fade:duration=${fadeStr}:offset=${offsetStr}${outLabel}"
