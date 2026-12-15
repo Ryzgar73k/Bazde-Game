@@ -63,8 +63,10 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 
-# Gecici onizleme klasoru (elle toplanir, takip edilmez)
+# Gecici onizleme ve yakalama klasorleri (takip edilmez)
 _OvernightPreview/
+EvolutionCaptures/
+Screenshots/
 
 # Local LLM API secrets (never commit)
 .env
