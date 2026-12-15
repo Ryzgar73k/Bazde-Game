@@ -100,6 +100,15 @@ public static class TutorialLevelBuilder
         var flowGO = new GameObject("TutorialFlowController");
         flowGO.AddComponent<TutorialFlowController>();
 
+        // Eski su yerine yeni stilize köpüklü URP suyu (Bazde/StylizedWaterVariants) uygula
+        var stylizedWater = AssetDatabase.LoadAssetAtPath<Material>("Assets/Environment/Generated/Materials/Mat_MenuStylizedWater.mat");
+        var seaObj = GameObject.Find("WavySeaSurface");
+        if (stylizedWater != null && seaObj != null)
+        {
+            var seaMr = seaObj.GetComponent<MeshRenderer>();
+            if (seaMr != null) seaMr.sharedMaterial = stylizedWater;
+        }
+
         KayKitLevelKit.SaveSceneAndRegisterBuild(ctx);
 
         var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
