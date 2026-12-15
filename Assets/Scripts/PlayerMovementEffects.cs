@@ -112,7 +112,7 @@ public class PlayerMovementEffects : MonoBehaviour
             }
         }
 
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.FootstepSoftClip, footstepVolume, 0.14f);
+        GameAudioManager.PlaySfx(SoundId.Footstep, footstepVolume);
     }
 
     private void HandleJumped(Vector3 _)
@@ -121,27 +121,22 @@ public class PlayerMovementEffects : MonoBehaviour
         Vector3 footPos = player != null ? player.GetWorldFootPosition() : transform.position;
         EmitDustRing(footPos + Vector3.up * 0.04f, Random.Range(6, 9), 0.90f, 1.60f, 0.35f, 0.70f, 0.14f, 0.22f, 0.28f, 0.42f);
 
-        if (PlayerInputState.LastJumpFromTouch)
+        if (PlayerInputState.LastJumpFromTouch && !ControlSettings.UsesSingleJumpButton)
         {
-            AudioClip jumpClip = PlayerInputState.LastJumpWasSmall
-                ? ProceduralGameAudio.NormalJumpAudio
-                : ProceduralGameAudio.HighJumpAudio;
-            ProceduralGameAudio.Play(jumpClip, ProceduralGameAudio.JumpWhooshClip, jumpVolume, 0.06f);
+            SoundId jumpId = PlayerInputState.LastJumpWasSmall ? SoundId.JumpShort : SoundId.JumpHigh;
+            GameAudioManager.PlaySfx(jumpId, jumpVolume);
         }
         else
         {
-            StartCoroutine(PlayKeyboardJumpSoundRoutine());
+            StartCoroutine(PlayVariableJumpSoundRoutine());
         }
     }
 
-    private System.Collections.IEnumerator PlayKeyboardJumpSoundRoutine()
+    private System.Collections.IEnumerator PlayVariableJumpSoundRoutine()
     {
-        // Space kısa basıldıysa big-jump.mp3, uzun basılı tutulduysa (0.11 sn+) hii.wav çalar
         yield return new WaitForSeconds(0.11f);
-        AudioClip jumpClip = PlayerInputState.JumpHeld
-            ? ProceduralGameAudio.HighJumpAudio
-            : ProceduralGameAudio.NormalJumpAudio;
-        ProceduralGameAudio.Play(jumpClip, ProceduralGameAudio.JumpWhooshClip, jumpVolume, 0.06f);
+        SoundId jumpId = PlayerInputState.JumpHeld ? SoundId.JumpHigh : SoundId.JumpShort;
+        GameAudioManager.PlaySfx(jumpId, jumpVolume);
     }
 
     private void HandleTrampolineLaunched(Vector3 _, float __)
@@ -172,7 +167,7 @@ public class PlayerMovementEffects : MonoBehaviour
             }
         }
 
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.JumpWhooshClip, trampolineVolume, 0.05f);
+        GameAudioManager.PlaySfx(SoundId.TrampolineBounce, trampolineVolume);
     }
 
     private void HandleLanded(Vector3 _, float impactSpeed, float __)
@@ -187,7 +182,7 @@ public class PlayerMovementEffects : MonoBehaviour
         EmitDustRing(footPos + Vector3.up * 0.04f, count, minRadSpeed, maxRadSpeed, 0.18f, 0.48f, 0.14f, 0.23f, 0.28f, 0.44f);
 
         float vol = Mathf.Lerp(landMinVolume, landMaxVolume, intensity);
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.LandThudClip, vol, 0.09f);
+        GameAudioManager.PlaySfx(intensity > 0.6f ? SoundId.LandHard : SoundId.LandSoft, vol);
     }
 
     private void EmitDustRing(

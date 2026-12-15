@@ -22,6 +22,14 @@ public class ActivatedBridge : MonoBehaviour
     [Tooltip("Açık konumdan kapalı konuma iniş hızı. 0 ise moveSpeed kullanılır.")]
     public float lowerSpeed = 0f;
 
+    [Header("İniş Öncesi Uyarı Sarsıntısı")]
+    [Tooltip("İnişten hemen önce köprünün sarsılacağı süre (saniye).")]
+    public float preLowerShakeDuration = 0.85f;
+    [Tooltip("Sarsıntının maksimum genliği.")]
+    public float preLowerShakeAmplitude = 0.09f;
+    [Tooltip("Sarsıntının frekansı.")]
+    public float preLowerShakeFrequency = 34f;
+
     [Header("İniş Sonrası Kaybolma")]
     [Tooltip("Köprü aşağı indikten sonra kaç saniye görünmez kalacak. Üstünde kalan oyuncu düşer. 0 = yok olmaz.")]
     public float vanishDuration = 0f;
@@ -118,8 +126,31 @@ public class ActivatedBridge : MonoBehaviour
         bool shouldLower = holdDuration > 0f && Time.time - activatedAt >= holdDuration;
         if (shouldLower && !IsLowering)
         {
+            // İniş başlarken açık konuma oturt (sarsıntıdan kalan ofseti temizle).
+            if ((transform.position - openPos).sqrMagnitude < 0.05f)
+                transform.position = openPos;
+
             IsLowering = true;
             IsActivated = false;
+        }
+
+        // İniş öncesi uyarı sarsıntısı.
+        if (IsActivated && !IsLowering && holdDuration > 0f)
+        {
+            float remaining = holdDuration - (Time.time - activatedAt);
+            float shakeWindow = Mathf.Min(preLowerShakeDuration, holdDuration * 0.6f);
+            bool nearOpen = (transform.position - openPos).sqrMagnitude < 0.05f;
+
+            if (shakeWindow > 0f && remaining > 0f && remaining <= shakeWindow && nearOpen)
+            {
+                float t = 1f - Mathf.Clamp01(remaining / shakeWindow);
+                float amp = preLowerShakeAmplitude * Mathf.Lerp(0.25f, 1f, t);
+                float phase = Time.time * preLowerShakeFrequency * Mathf.PI * 2f;
+                Vector3 offset = new Vector3(Mathf.Sin(phase), 0f, Mathf.Cos(phase * 0.7f)) * amp;
+                transform.position = openPos + offset;
+                Physics.SyncTransforms();
+                return;
+            }
         }
 
         Vector3 target = IsLowering ? closedPos : openPos;

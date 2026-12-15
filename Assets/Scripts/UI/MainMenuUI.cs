@@ -36,6 +36,9 @@ public class MainMenuUI : MonoBehaviour
     private GameObject levelPanel;
     private GameObject settingsPanel;
     private GameObject leaderboardPanel;
+    private Text quitLabel;
+    private bool quitConfirmArmed;
+    private Coroutine quitConfirmCoroutine;
     private Text leaderboardSubtitle;
     private Text leaderboardLevelLabel;
     private Text leaderboardStatus;
@@ -56,6 +59,8 @@ public class MainMenuUI : MonoBehaviour
     };
     private Text summaryText;
     private Text continueLabel;
+    private Button profileNameButton;
+    private GameObject nameModalPanel;
     private readonly List<LevelCardView> levelCards = new List<LevelCardView>();
     private static Texture2D cachedBackgroundTexture;
 
@@ -71,13 +76,42 @@ public class MainMenuUI : MonoBehaviour
         BuildUI();
 
         SaveManager.OnProgressChanged += HandleProgressChanged;
+        PlayFabLoginManager.OnDisplayNameChanged += HandleDisplayNameChanged;
+        PlayFabLoginManager.EnsureInstance();
         RefreshSummary();
         RefreshLevelCards();
+        RefreshProfileBadge();
+
+        if (!PlayFabLoginManager.HasCustomDisplayName)
+            OpenPlayerNameModal(allowCancel: false);
     }
 
     private void OnDestroy()
     {
         SaveManager.OnProgressChanged -= HandleProgressChanged;
+        PlayFabLoginManager.OnDisplayNameChanged -= HandleDisplayNameChanged;
+    }
+
+    private void HandleDisplayNameChanged(string _)
+    {
+        RefreshProfileBadge();
+    }
+
+    private void RefreshProfileBadge()
+    {
+        if (profileNameButton != null)
+            RuntimeUIFactory.SetButtonLabel(profileNameButton, "★ " + PlayFabLoginManager.CurrentDisplayName + "  ✎");
+    }
+
+    private void OpenPlayerNameModal(bool allowCancel)
+    {
+        CancelQuitConfirm();
+        if (nameModalPanel != null) Destroy(nameModalPanel);
+        nameModalPanel = PlayerNameModalUI.Show(
+            canvas.transform,
+            allowCancel,
+            onSaved: _ => { nameModalPanel = null; RefreshProfileBadge(); },
+            onCancelled: () => { nameModalPanel = null; });
     }
 
     private void Update()
@@ -117,70 +151,128 @@ public class MainMenuUI : MonoBehaviour
         // Geniş telefon ekranlarında (20:9) paneller üstten taşmasın: yüksekliğe göre ölçekle.
         canvas.GetComponent<CanvasScaler>().matchWidthOrHeight = 1f;
 
-        RectTransform backgroundRect = RuntimeUIFactory.CreateRect(
-            "Background", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var background = backgroundRect.gameObject.AddComponent<RawImage>();
-        background.texture = CreateBackgroundTexture();
-        background.raycastTarget = false;
+        // Canlı 3D Zagros + BazdeHero sahnesi solda tamamen açık kalır;
+        // sadece sağ şeride hafif yarı saydam okunurluk gradyanı eklenir.
+        RectTransform scrimRect = RuntimeUIFactory.CreateRect(
+            "RightReadabilityScrim", canvas.transform,
+            new Vector2(0.45f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+        var scrim = scrimRect.gameObject.AddComponent<RawImage>();
+        scrim.texture = CreateRightScrimTexture();
+        scrim.raycastTarget = false;
 
-        BuildSunRays();
-        BuildTricolorRibbon();
+        // ---------- SOL ÜST: Büyük ve Güçlü Stilize BAZDE Logosu ----------
+        Sprite logoSprite = RuntimeUIFactory.LoadUiSprite("ui_logo_bazde");
+        if (logoSprite != null)
+        {
+            RectTransform logoRect = RuntimeUIFactory.CreateRect(
+                "TitleLogo", canvas.transform,
+                new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(880f, 318f),
+                new Vector2(RuntimeUIFactory.SafeMarginX + 430f, -(RuntimeUIFactory.SafeMarginY + 138f)));
+            var logoImg = logoRect.gameObject.AddComponent<Image>();
+            logoImg.sprite = logoSprite;
+            logoImg.preserveAspect = true;
+            logoImg.raycastTarget = false;
+        }
+        else
+        {
+            RuntimeUIFactory.CreateLabel(
+                "Title", canvas.transform, "BAZDE", 142, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+                new Vector2(0f, 1f), new Vector2(720f, 148f),
+                new Vector2(RuntimeUIFactory.SafeMarginX + 360f, -(RuntimeUIFactory.SafeMarginY + 68f)));
+        }
 
-        RuntimeUIFactory.CreateLabel(
-            "Title", canvas.transform, "BAZDE", 116, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(900f, 130f), new Vector2(0f, -150f));
+        // ---------- KARAKTER ÜSTÜ: 3D Kahramanın Kafa Kemiğini Birebir Takip Eden İsim Rozeti ----------
+        profileNameButton = RuntimeUIFactory.CreateButton(
+            "ProfileNameButton", canvas.transform, "★ " + PlayFabLoginManager.CurrentDisplayName + "  ✎",
+            new Vector2(0.5f, 0.5f), new Vector2(310f, 52f),
+            new Vector2(-280f, 120f),
+            UIButtonStyle.Secondary, () => OpenPlayerNameModal(allowCancel: true), 20);
+        var tracker = profileNameButton.gameObject.AddComponent<MenuHeroNameplateTracker>();
+        tracker.worldOffset = new Vector3(0f, 1.98f, 0f);
+        tracker.UpdatePositionNow();
 
-        RuntimeUIFactory.CreateLabel(
-            "TitleParkur", canvas.transform, "PARKUR", 54, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(900f, 70f), new Vector2(0f, -252f));
-
-        RuntimeUIFactory.CreateLabel(
-            "Subtitle", canvas.transform, "ZAGROS'UN ZİRVELERİNDE BİR NEWROZ YOLCULUĞU", 20,
-            RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(1000f, 32f), new Vector2(0f, -318f));
+        // ---------- SAĞ SÜTUN: Eşit Aralıklı, Gereksiz Boşluksuz, Büyük & Ferah Menü Bloğu ----------
+        const float btnW = 604f;
+        const float stackX = -(RuntimeUIFactory.SafeMarginX + btnW * 0.5f); // -374px
+        const float halfW = 294f;
+        const float halfOffset = 155f; // (294 / 2) + 8px yarım boşluk -> toplam 604px
 
         Button continueButton = RuntimeUIFactory.CreateButton(
-            "ContinueButton", canvas.transform, "OYNA (SEVİYE 1)", new Vector2(0.5f, 1f),
-            new Vector2(560f, 86f), new Vector2(0f, -430f), RuntimeUIFactory.Green,
-            OnContinueClicked, 30);
+            "ContinueButton", canvas.transform, "▶  Oyna (Seviye 1)", new Vector2(1f, 0.5f),
+            new Vector2(btnW, 152f), new Vector2(stackX, 260f), UIButtonStyle.Primary,
+            OnContinueClicked, 42);
         continueLabel = continueButton.GetComponentInChildren<Text>();
 
         RuntimeUIFactory.CreateButton(
-            "TutorialButton", canvas.transform, "EĞİTİM (NASIL OYNANIR?)", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -526f), new Color(0.20f, 0.62f, 0.72f, 1f),
-            LoadTutorial, 26);
+            "LevelSelectButton", canvas.transform, "Bölüm Seçimi", new Vector2(1f, 0.5f),
+            new Vector2(btnW, 124f), new Vector2(stackX, 100f), UIButtonStyle.Highlight,
+            OpenLevelSelect, 36);
 
         RuntimeUIFactory.CreateButton(
-            "LevelSelectButton", canvas.transform, "SEVİYE SEÇİMİ", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -622f), RuntimeUIFactory.Blue,
-            OpenLevelSelect, 28);
+            "TutorialButton", canvas.transform, "Eğitim", new Vector2(1f, 0.5f),
+            new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -45f), UIButtonStyle.Secondary,
+            LoadTutorial, 32);
 
         RuntimeUIFactory.CreateButton(
-            "LeaderboardButton", canvas.transform, "LİDERLİK TABLOSU", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -718f), new Color(0.93f, 0.45f, 0.08f, 1f),
-            OpenLeaderboard, 28);
+            "LeaderboardButton", canvas.transform, "Liderlik", new Vector2(1f, 0.5f),
+            new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -45f), UIButtonStyle.Secondary,
+            OpenLeaderboard, 32);
 
         RuntimeUIFactory.CreateButton(
-            "SettingsButton", canvas.transform, "AYARLAR", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -814f), RuntimeUIFactory.ButtonDark,
-            OpenSettings, 28);
+            "SettingsButton", canvas.transform, "Ayarlar", new Vector2(1f, 0.5f),
+            new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -189f), UIButtonStyle.Secondary,
+            OpenSettings, 32);
 
-        RuntimeUIFactory.CreateButton(
-            "QuitButton", canvas.transform, "ÇIKIŞ", new Vector2(0.5f, 1f),
-            new Vector2(560f, 82f), new Vector2(0f, -910f), new Color(0.48f, 0.16f, 0.18f, 1f),
-            QuitGame, 28);
+        Button quitBtn = RuntimeUIFactory.CreateButton(
+            "QuitButton", canvas.transform, "Çıkış", new Vector2(1f, 0.5f),
+            new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -189f), UIButtonStyle.Danger,
+            QuitGame, 32);
+        quitLabel = quitBtn != null ? quitBtn.GetComponentInChildren<Text>() : null;
+
+        // ---------- SAĞ ALT: İlerleme Özeti (Menü bloğunun hemen altında, eşit ritimde, boşluksuz) ----------
+        RectTransform summaryPill = RuntimeUIFactory.CreateRect(
+            "SummaryPill", canvas.transform,
+            new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+            new Vector2(btnW, 74f), new Vector2(stackX, -311f));
+        RuntimeUIFactory.CreateHudPanel(summaryPill, 0.92f);
 
         summaryText = RuntimeUIFactory.CreateLabel(
-            "Summary", canvas.transform, "", 20, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0f), new Vector2(1280f, 42f), new Vector2(0f, 58f));
+            "Summary", summaryPill, "", 22, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f), new Vector2(btnW - 32f, 48f), Vector2.zero);
+        summaryText.resizeTextForBestFit = true;
+        summaryText.resizeTextMinSize = 16;
+        summaryText.resizeTextMaxSize = 22;
 
+        // ---------- SOL ALT: Sadece Versiyon (Bölüm sayısı kaldırıldı) ----------
         RuntimeUIFactory.CreateLabel(
-            "Version", canvas.transform, $"v{Application.version} • {LevelCatalog.LevelCount} BÖLÜM", 16,
-            new Color(0.5f, 0.55f, 0.65f), TextAnchor.MiddleRight,
-            new Vector2(1f, 0f), new Vector2(420f, 30f), new Vector2(-220f, 34f));
+            "Version", canvas.transform, $"v{Application.version}", 20,
+            RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0f), new Vector2(200f, 32f),
+            new Vector2(RuntimeUIFactory.SafeMarginX + 100f, RuntimeUIFactory.SafeMarginY + 16f));
 
         BuildLevelSelectPanel();
         BuildLeaderboardPanel();
+    }
+
+    private static Texture2D CreateRightScrimTexture()
+    {
+        const int w = 64;
+        var tex = new Texture2D(w, 2, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        for (int x = 0; x < w; x++)
+        {
+            float t = (float)x / (w - 1);
+            float alpha = Mathf.SmoothStep(0f, 0.62f, t);
+            var col = new Color(0.05f, 0.08f, 0.16f, alpha);
+            tex.SetPixel(x, 0, col);
+            tex.SetPixel(x, 1, col);
+        }
+        tex.Apply();
+        return tex;
     }
 
     private void BuildSunRays()
@@ -247,33 +339,87 @@ public class MainMenuUI : MonoBehaviour
 
         string suns = available > 0 ? collected + "/" + available : collected.ToString();
         if (summaryText != null)
-            summaryText.text = $"AÇILAN SEVİYE: {highest}/10    •    GÜNEŞ: {suns}    •    TOPLAM SKOR: {score}";
+            summaryText.text = $"{highest}/{LevelCatalog.LevelCount} Bölüm    |    {suns} Güneş    |    {score:N0} Skor";
 
         if (continueLabel != null)
         {
             bool fresh = SaveManager.CompletedLevelCount == 0 && highest <= 1;
-            continueLabel.text = fresh ? "OYNA (SEVİYE 1)" : $"DEVAM ET (SEVİYE {highest})";
+            continueLabel.text = fresh ? "▶  Oyna (Seviye 1)" : $"▶  Devam Et (Seviye {highest})";
         }
     }
 
     private void OnContinueClicked()
     {
+        CancelQuitConfirm();
         LoadLevel(SaveManager.GetContinueLevel());
     }
 
     private void OpenSettings()
     {
+        CancelQuitConfirm();
         if (settingsPanel != null) return;
         settingsPanel = SettingsPanelUI.Show(canvas.transform, () => settingsPanel = null);
     }
 
+    private void CancelQuitConfirm()
+    {
+        if (!quitConfirmArmed) return;
+        quitConfirmArmed = false;
+        if (quitConfirmCoroutine != null)
+        {
+            StopCoroutine(quitConfirmCoroutine);
+            quitConfirmCoroutine = null;
+        }
+        if (quitLabel != null) quitLabel.text = "Çıkış";
+        MenuHeroShowcaseAnimator.SetSad(false);
+    }
+
+    private System.Collections.IEnumerator ResetQuitConfirmAfterDelay(float seconds)
+    {
+        float elapsed = 0f;
+        while (elapsed < seconds)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        quitConfirmCoroutine = null;
+        CancelQuitConfirm();
+    }
+
     private void QuitGame()
     {
+        // Mobil ve masaüstü uyumlu çift dokunuşlu çıkış onayı:
+        // 1. dokunuşta karakter Sad animasyonuna geçer ve buton "Emin misin?" olur.
+        if (!quitConfirmArmed)
+        {
+            quitConfirmArmed = true;
+            if (quitLabel != null) quitLabel.text = "Emin misin?";
+            MenuHeroShowcaseAnimator.SetSad(true);
+            GameAudioManager.PlaySfx(SoundId.UiBack);
+            if (quitConfirmCoroutine != null) StopCoroutine(quitConfirmCoroutine);
+            quitConfirmCoroutine = StartCoroutine(ResetQuitConfirmAfterDelay(3.5f));
+            return;
+        }
+
+        quitConfirmArmed = false;
+        if (quitConfirmCoroutine != null)
+        {
+            StopCoroutine(quitConfirmCoroutine);
+            quitConfirmCoroutine = null;
+        }
+
+        System.Action exitNow = () =>
+        {
 #if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
+            UnityEditor.EditorApplication.isPlaying = false;
 #else
-        Application.Quit();
+            Application.Quit();
 #endif
+        };
+
+        // 2. dokunuşta adayı titretip düşüren çıkış sekansını oynat; yoksa direkt çık.
+        if (!MenuQuitTrapSequence.TryStart(exitNow))
+            exitNow();
     }
 
     // ---------------------------------------------------------------- Seviye seçimi
@@ -286,35 +432,35 @@ public class MainMenuUI : MonoBehaviour
 
         RectTransform card = RuntimeUIFactory.CreateRect(
             "LevelSelectCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(1580f, 1000f), Vector2.zero);
+            new Vector2(1720f, 920f), Vector2.zero);
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "SEVİYE SEÇİMİ", 46, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(900f, 60f), new Vector2(0f, -58f));
+            "Title", card, "Bölüm Seçimi", 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(640f, 54f), new Vector2(374f, -52f));
 
         RuntimeUIFactory.CreateLabel(
-            "Subtitle", card, "TAMAMLANAN BÖLÜMLER YENİ BÖLÜMÜN KİLİDİNİ AÇAR", 18,
-            RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(1000f, 30f), new Vector2(0f, -102f));
+            "Subtitle", card, "Bir bölüm seç ve Zagros macerasına devam et", 22,
+            RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(820f, 32f), new Vector2(464f, -98f));
 
         RectTransform gridRect = RuntimeUIFactory.CreateRect(
             "LevelGrid", card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(1448f, 562f), new Vector2(0f, -12f));
+            new Vector2(1636f, 648f), new Vector2(0f, -12f));
 
         var grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(272f, 270f);
-        grid.spacing = new Vector2(22f, 22f);
+        grid.cellSize = new Vector2(394f, 204f);
+        grid.spacing = new Vector2(20f, 18f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 5;
+        grid.constraintCount = 4;
         grid.childAlignment = TextAnchor.MiddleCenter;
 
         for (int level = 1; level <= LevelCatalog.LevelCount; level++)
             levelCards.Add(CreateLevelCard(gridRect, level));
 
         RuntimeUIFactory.CreateButton(
-            "BackButton", card, "GERİ", new Vector2(0.5f, 0f), new Vector2(340f, 64f),
-            new Vector2(0f, 46f), RuntimeUIFactory.ButtonDark, CloseLevelSelect, 24);
+            "BackButton", card, "Geri", new Vector2(0.5f, 0f), new Vector2(380f, 70f),
+            new Vector2(0f, 54f), UIButtonStyle.Secondary, CloseLevelSelect, 28);
 
         levelPanel = overlay.gameObject;
         levelPanel.SetActive(false);
@@ -324,7 +470,7 @@ public class MainMenuUI : MonoBehaviour
     {
         RectTransform card = RuntimeUIFactory.CreateRect(
             "LevelCard_" + level, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        Image image = RuntimeUIFactory.CreateImage(card, new Color(0.16f, 0.19f, 0.29f, 0.98f), true, true);
+        Image image = RuntimeUIFactory.CreateSubCard(card, 0.96f, true);
 
         var button = card.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
@@ -340,36 +486,36 @@ public class MainMenuUI : MonoBehaviour
         int capturedLevel = level;
         button.onClick.AddListener(() => LoadLevel(capturedLevel));
 
+        // Büyük, yüksek okunaklı sola hizalı modern kart hiyerarşisi
         Text number = RuntimeUIFactory.CreateLabel(
-            "Number", card, level.ToString("00"), 48, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(220f, 62f), new Vector2(0f, -30f));
+            "Number", card, level.ToString("00"), 42, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(120f, 48f), new Vector2(88f, -40f));
+
+        Text status = RuntimeUIFactory.CreateLabel(
+            "Status", card, "Açık", 19, RuntimeUIFactory.Gold, TextAnchor.MiddleRight,
+            new Vector2(1f, 1f), new Vector2(210f, 30f), new Vector2(-128f, -40f));
 
         Text theme = RuntimeUIFactory.CreateLabel(
-            "Theme", card, LevelCatalog.GetThemeName(level), 18, RuntimeUIFactory.TextLight,
-            TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(248f, 54f), new Vector2(0f, -82f));
-        // Uzun bölüm adları ("Yüksek Dağ Geçidi (Gün Batımı)") iki satıra sığsın.
+            "Theme", card, LevelCatalog.GetThemeName(level), 22, RuntimeUIFactory.TextLight,
+            TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(342f, 48f), new Vector2(199f, -96f));
         theme.horizontalOverflow = HorizontalWrapMode.Wrap;
         theme.verticalOverflow = VerticalWrapMode.Truncate;
         theme.resizeTextForBestFit = true;
-        theme.resizeTextMinSize = 12;
-        theme.resizeTextMaxSize = 18;
-        theme.lineSpacing = 0.9f;
-
-        Text status = RuntimeUIFactory.CreateLabel(
-            "Status", card, "AÇIK", 18, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(240f, 30f), new Vector2(0f, -134f));
+        theme.resizeTextMinSize = 16;
+        theme.resizeTextMaxSize = 22;
+        theme.lineSpacing = 1.0f;
 
         Text bestTime = RuntimeUIFactory.CreateLabel(
-            "BestTime", card, "EN İYİ: --:--.-", 17, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(250f, 28f), new Vector2(0f, -174f));
+            "BestTime", card, "En İyi: --:--.-", 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0f), new Vector2(342f, 28f), new Vector2(199f, 54f));
 
         Text sunScore = RuntimeUIFactory.CreateLabel(
-            "SunScore", card, "GÜNEŞ -  •  SKOR -", 16, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(250f, 28f), new Vector2(0f, -212f));
+            "SunScore", card, "Güneş -  |  Skor -", 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0f), new Vector2(342f, 28f), new Vector2(199f, 26f));
 
         RectTransform badgeRect = RuntimeUIFactory.CreateRect(
-            "CompletedBadge", card, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(220f, 6f), new Vector2(0f, -4f));
+            "CompletedBadge", card, new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(7f, 168f), new Vector2(13f, -102f));
         RuntimeUIFactory.CreateImage(badgeRect, RuntimeUIFactory.Green, false, false);
 
         return new LevelCardView
@@ -514,31 +660,42 @@ public class MainMenuUI : MonoBehaviour
 
         RectTransform card = RuntimeUIFactory.CreateRect(
             "LeaderboardCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(1580f, 1000f), Vector2.zero);
+            new Vector2(1720f, 920f), Vector2.zero);
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "LİDERLİK TABLOSU", 46, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(900f, 60f), new Vector2(0f, -58f));
+            "Title", card, "Liderlik Tablosu", 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(640f, 54f), new Vector2(374f, -52f));
 
-        // ---------- Görünüm 1: seviye kartları ----------
+        RuntimeUIFactory.CreateButton(
+            "OverallLeaderboardButton", card, "★ Genel Skor",
+            new Vector2(1f, 1f), new Vector2(300f, 64f), new Vector2(-204f, -56f),
+            UIButtonStyle.Highlight, () =>
+            {
+                leaderboardLevel = 0;
+                if (leaderboardGridView != null) leaderboardGridView.SetActive(false);
+                if (leaderboardDetailView != null) leaderboardDetailView.SetActive(true);
+                RefreshLeaderboard(true);
+            }, 24);
+
+        // ---------- Görünüm 1: seviye kartları (4x3 büyük yatay kartlar) ----------
         RectTransform gridView = RuntimeUIFactory.CreateRect(
             "GridView", card, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
         RuntimeUIFactory.CreateLabel(
-            "GridSubtitle", gridView, "BİR SEVİYE SEÇ  •  İLK 10 OYUNCUYU GÖR", 18,
-            RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(1000f, 30f), new Vector2(0f, -108f));
+            "GridSubtitle", gridView, "Bir bölüm seç ve ilk 10 oyuncuyu gör", 21,
+            RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(820f, 30f), new Vector2(464f, -98f));
 
         RectTransform gridRect = RuntimeUIFactory.CreateRect(
             "LeaderboardGrid", gridView, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(1448f, 562f), new Vector2(0f, -12f));
+            new Vector2(1636f, 648f), new Vector2(0f, -12f));
 
         var grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(272f, 270f);
-        grid.spacing = new Vector2(22f, 22f);
+        grid.cellSize = new Vector2(394f, 204f);
+        grid.spacing = new Vector2(20f, 18f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 5;
+        grid.constraintCount = 4;
         grid.childAlignment = TextAnchor.MiddleCenter;
 
         leaderboardCards.Clear();
@@ -550,53 +707,53 @@ public class MainMenuUI : MonoBehaviour
             "DetailView", card, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
         leaderboardSubtitle = RuntimeUIFactory.CreateLabel(
-            "Subtitle", detail, "", 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(1000f, 30f), new Vector2(0f, -108f));
+            "Subtitle", detail, "", 17, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(1000f, 28f), new Vector2(0f, -94f));
 
         RuntimeUIFactory.CreateButton(
-            "PrevLevelButton", detail, "◀", new Vector2(0.5f, 1f), new Vector2(70f, 56f),
-            new Vector2(-250f, -142f), RuntimeUIFactory.ButtonDark, () => ChangeLeaderboardLevel(-1), 30);
+            "PrevLevelButton", detail, "◀", new Vector2(0.5f, 1f), new Vector2(68f, 52f),
+            new Vector2(-240f, -138f), UIButtonStyle.Secondary, () => ChangeLeaderboardLevel(-1), 26);
 
         leaderboardLevelLabel = RuntimeUIFactory.CreateLabel(
-            "LevelLabel", detail, "SEVİYE 01", 32, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(360f, 56f), new Vector2(0f, -142f));
+            "LevelLabel", detail, "SEVİYE 01", 30, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(360f, 52f), new Vector2(0f, -138f));
 
         RuntimeUIFactory.CreateButton(
-            "NextLevelButton", detail, "▶", new Vector2(0.5f, 1f), new Vector2(70f, 56f),
-            new Vector2(250f, -142f), RuntimeUIFactory.ButtonDark, () => ChangeLeaderboardLevel(1), 30);
+            "NextLevelButton", detail, "▶", new Vector2(0.5f, 1f), new Vector2(68f, 52f),
+            new Vector2(240f, -138f), UIButtonStyle.Secondary, () => ChangeLeaderboardLevel(1), 26);
 
         // İlk 3: büyük font + taç. Kalan 7: kompakt satırlar.
         float[] rowY = new float[10];
-        rowY[0] = -222f; rowY[1] = -298f; rowY[2] = -374f;
-        for (int i = 3; i < 10; i++) rowY[i] = -442f - (i - 3) * 42f;
+        rowY[0] = -212f; rowY[1] = -282f; rowY[2] = -352f;
+        for (int i = 3; i < 10; i++) rowY[i] = -418f - (i - 3) * 40f;
         for (int i = 0; i < 10; i++)
             CreateLeaderboardRow(detail, i, rowY[i]);
 
         RectTransform ownBox = RuntimeUIFactory.CreateRect(
             "OwnRankBox", detail, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(900f, 66f), new Vector2(0f, -760f));
-        RuntimeUIFactory.CreateImage(ownBox, new Color(0.08f, 0.10f, 0.15f, 0.95f), true, false);
+            new Vector2(920f, 64f), new Vector2(0f, -736f));
+        RuntimeUIFactory.CreateSubCard(ownBox, 0.96f, false);
 
         RuntimeUIFactory.CreateLabel(
-            "OwnRankTitle", ownBox, "SENİN DERECEN", 18, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
-            new Vector2(0f, 1f), new Vector2(420f, 26f), new Vector2(224f, -16f));
+            "OwnRankTitle", ownBox, "SENİN DERECEN", 16, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(420f, 24f), new Vector2(232f, -16f));
 
         leaderboardOwnText = RuntimeUIFactory.CreateLabel(
-            "OwnRankValue", ownBox, "Sıralama: -   •   Süre: --:--.--", 22, RuntimeUIFactory.TextLight,
-            TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(860f, 30f), new Vector2(444f, 16f));
+            "OwnRankValue", ownBox, "Sıralama: -   •   Süre: --:--.--", 20, RuntimeUIFactory.TextLight,
+            TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(870f, 28f), new Vector2(457f, 18f));
 
         leaderboardStatus = RuntimeUIFactory.CreateLabel(
-            "Status", card, "", 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(980f, 32f), new Vector2(0f, -820f));
+            "Status", card, "", 17, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(980f, 28f), new Vector2(0f, -792f));
 
         // ---------- Ortak alt butonlar ----------
         RuntimeUIFactory.CreateButton(
-            "RefreshButton", card, "YENİLE", new Vector2(0.5f, 0f), new Vector2(300f, 62f),
-            new Vector2(-170f, 44f), RuntimeUIFactory.Blue, () => RefreshLeaderboard(true), 24);
+            "RefreshButton", card, "YENİLE", new Vector2(0.5f, 0f), new Vector2(290f, 60f),
+            new Vector2(-164f, 54f), UIButtonStyle.Secondary, () => RefreshLeaderboard(true), 23);
 
         RuntimeUIFactory.CreateButton(
-            "BackButton", card, "GERİ", new Vector2(0.5f, 0f), new Vector2(300f, 62f),
-            new Vector2(170f, 44f), RuntimeUIFactory.ButtonDark, LeaderboardBack, 24);
+            "BackButton", card, "GERİ", new Vector2(0.5f, 0f), new Vector2(290f, 60f),
+            new Vector2(164f, 54f), UIButtonStyle.Secondary, LeaderboardBack, 23);
 
         leaderboardGridView = gridView.gameObject;
         leaderboardDetailView = detail.gameObject;
@@ -610,7 +767,7 @@ public class MainMenuUI : MonoBehaviour
     {
         RectTransform card = RuntimeUIFactory.CreateRect(
             "LbCard_" + level, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        Image image = RuntimeUIFactory.CreateImage(card, new Color(0.16f, 0.19f, 0.29f, 0.98f), true, true);
+        Image image = RuntimeUIFactory.CreateSubCard(card, 0.96f, true);
 
         var button = card.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
@@ -626,33 +783,33 @@ public class MainMenuUI : MonoBehaviour
         button.onClick.AddListener(() => OpenLeaderboardLevel(captured));
 
         RuntimeUIFactory.CreateLabel(
-            "Number", card, level.ToString("00"), 44, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(220f, 50f), new Vector2(0f, -28f));
+            "Number", card, level.ToString("00"), 34, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(280f, 40f), new Vector2(0f, -30f));
 
         Text theme = RuntimeUIFactory.CreateLabel(
-            "Theme", card, LevelCatalog.GetThemeName(level), 18, RuntimeUIFactory.TextLight,
-            TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(248f, 40f), new Vector2(0f, -70f));
+            "Theme", card, LevelCatalog.GetThemeName(level), 16, RuntimeUIFactory.TextLight,
+            TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(336f, 34f), new Vector2(0f, -66f));
         theme.horizontalOverflow = HorizontalWrapMode.Wrap;
         theme.verticalOverflow = VerticalWrapMode.Truncate;
         theme.resizeTextForBestFit = true;
         theme.resizeTextMinSize = 12;
-        theme.resizeTextMaxSize = 18;
-        theme.lineSpacing = 0.9f;
+        theme.resizeTextMaxSize = 16;
+        theme.lineSpacing = 0.92f;
 
-        Image crown = CreateCrown(card, new Vector2(0.5f, 1f), new Vector2(42f, 42f), new Vector2(0f, -114f),
+        Image crown = CreateCrown(card, new Vector2(0.5f, 1f), new Vector2(30f, 30f), new Vector2(0f, -100f),
             PodiumColors[0]);
         crown.gameObject.SetActive(false);
 
         Text winner = RuntimeUIFactory.CreateLabel(
-            "Winner", card, "---", 24, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(250f, 32f), new Vector2(0f, -152f));
+            "Winner", card, "---", 20, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(330f, 26f), new Vector2(0f, -132f));
         winner.resizeTextForBestFit = true;
         winner.resizeTextMinSize = 14;
-        winner.resizeTextMaxSize = 24;
+        winner.resizeTextMaxSize = 20;
 
         Text time = RuntimeUIFactory.CreateLabel(
-            "WinnerTime", card, "", 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(250f, 26f), new Vector2(0f, -180f));
+            "WinnerTime", card, "", 15, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(330f, 22f), new Vector2(0f, -160f));
 
         return new LeaderboardCardView { winner = winner, time = time, crown = crown };
     }
@@ -660,12 +817,12 @@ public class MainMenuUI : MonoBehaviour
     private void CreateLeaderboardRow(Transform parent, int index, float y)
     {
         bool podium = index < 3;
-        float height = podium ? 68f : 38f;
-        int fontSize = podium ? 40 : 24;
+        float height = podium ? 62f : 36f;
+        int fontSize = podium ? 32 : 22;
 
         RectTransform row = RuntimeUIFactory.CreateRect(
             "Row_" + index, parent, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(900f, height), new Vector2(0f, y));
+            new Vector2(920f, height), new Vector2(0f, y));
 
         if (podium)
             RuntimeUIFactory.CreateImage(row, new Color(PodiumColors[index].r, PodiumColors[index].g, PodiumColors[index].b, 0.10f), true, false);
@@ -700,6 +857,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void OpenLeaderboard()
     {
+        CancelQuitConfirm();
         if (leaderboardPanel == null) return;
         leaderboardPanel.SetActive(true);
         ShowLeaderboardGrid();
@@ -825,7 +983,7 @@ public class MainMenuUI : MonoBehaviour
         SetLeaderboardLoading();
 
         int requestedLevel = leaderboardLevel;
-        LeaderboardService.FetchLeaderboard(requestedLevel, result =>
+        System.Action<LeaderboardService.Result> handleResult = result =>
         {
             leaderboardCache[requestedLevel] = result;
             leaderboardCacheTime[requestedLevel] = Time.unscaledTime;
@@ -836,11 +994,25 @@ public class MainMenuUI : MonoBehaviour
                 return;
 
             ApplyLeaderboardResult(result);
-        });
+        };
+
+        if (requestedLevel == 0)
+            LeaderboardService.FetchOverallLeaderboard(handleResult);
+        else
+            LeaderboardService.FetchLeaderboard(requestedLevel, handleResult);
     }
 
     private void UpdateLeaderboardHeader()
     {
+        if (leaderboardLevel == 0)
+        {
+            if (leaderboardLevelLabel != null)
+                leaderboardLevelLabel.text = "GENEL SKOR (OVERALL)";
+            if (leaderboardSubtitle != null)
+                leaderboardSubtitle.text = $"TÜM BÖLÜMLER TOPLAM SKORU  •  SENİN SKORUN: {SaveManager.OverallScore:N0}";
+            return;
+        }
+
         if (leaderboardLevelLabel != null)
             leaderboardLevelLabel.text = "SEVİYE " + leaderboardLevel.ToString("00");
 
@@ -902,7 +1074,15 @@ public class MainMenuUI : MonoBehaviour
             LeaderboardService.Entry entry = result.entries[i];
             row.rank.text = row.index < 3 ? "" : "#" + entry.rank;
             row.name.text = entry.displayName;
-            row.time.text = LeaderboardService.FormatTime(entry.timeMs);
+            if (leaderboardLevel == 0)
+            {
+                int pts = entry.score > 0 ? entry.score : entry.timeMs;
+                row.time.text = $"{pts:N0} PUAN";
+            }
+            else
+            {
+                row.time.text = LeaderboardService.FormatTime(entry.timeMs);
+            }
             ApplyRowStyle(row, entry);
         }
 
@@ -945,6 +1125,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void OpenLevelSelect()
     {
+        CancelQuitConfirm();
         if (levelPanel == null) return;
         RefreshLevelCards();
         levelPanel.SetActive(true);
@@ -958,6 +1139,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void LoadTutorial()
     {
+        CancelQuitConfirm();
         Time.timeScale = 1f;
         PlayerInputState.InputBlocked = false;
         PlayerInputState.ResetTouchInput();

@@ -193,17 +193,10 @@ public static class SaveManager
         return result;
     }
 
-    /// <summary>Tamamlanma + süre + toplanabilir bonusu - ölüm cezası.</summary>
+    /// <summary>Tamamlanma + hız + normalize güneş + tam güneş/hatasız bonusu - ölüm cezası.</summary>
     public static int ComputeLevelScore(float timeSeconds, int sunsCollected, int totalSunsInLevel, int deaths)
     {
-        int baseScore = 1000;
-        int timeBonus = timeSeconds > 0f
-            ? Mathf.Max(0, Mathf.RoundToInt(1200f - timeSeconds * 10f))
-            : 0;
-        int sunBonus = Mathf.Max(0, sunsCollected) * 75;
-        int perfectBonus = totalSunsInLevel > 0 && sunsCollected >= totalSunsInLevel ? 300 : 0;
-        int deathPenalty = Mathf.Max(0, deaths) * 25;
-        return Mathf.Max(100, baseScore + timeBonus + sunBonus + perfectBonus - deathPenalty);
+        return ScoreCalculator.Calculate(timeSeconds, sunsCollected, totalSunsInLevel, deaths).totalScore;
     }
 
     /// <summary>İlerlemeyi sıfırlar, kullanıcı ayarlarını korur.</summary>

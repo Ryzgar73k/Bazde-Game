@@ -40,13 +40,16 @@ public class AudioResourceSync : AssetPostprocessor
 
         var importer = (AudioImporter)assetImporter;
         string fn = Path.GetFileName(norm).ToLowerInvariant();
-        bool isLongMusic = fn.Contains("starter") || fn.Contains("level12final");
+        string lower = norm.ToLowerInvariant();
+        bool isMusic = lower.Contains("/audio/music/") || fn.StartsWith("bgm_")
+            || fn.Contains("starter") || fn.Contains("level12final");
 
         var settings = importer.defaultSampleSettings;
         settings.compressionFormat = AudioCompressionFormat.Vorbis;
-        settings.quality = isLongMusic ? 0.65f : 0.72f;
-        settings.loadType = isLongMusic ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
-        settings.preloadAudioData = !isLongMusic;
+        settings.quality = isMusic ? 0.65f : 0.72f;
+        settings.loadType = isMusic ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+        settings.preloadAudioData = !isMusic;
         importer.defaultSampleSettings = settings;
+        importer.forceToMono = !isMusic;
     }
 }

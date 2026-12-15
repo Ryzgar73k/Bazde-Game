@@ -2686,86 +2686,11 @@ MonoBehaviour:
   rotationSpeed: 95
   customAxis: {x: 0, y: 1, z: 0}
   playerPushMultiplier: 0.35
+  pulseExpandAmount: 0.16
+  pulseDuration: 0.34
+  pulseCooldown: 0.22
   configVersion: 3
   standalonePivot: 1
---- !u!1001 &178563123
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 363976679}
-    m_Modifications:
-    - target: {fileID: 447065289112368524, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 43.350002
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 14.800001
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 42.15
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8717612492196576557, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Name
-      value: Checkpoint2_Island_KurdistanFlag
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
---- !u!4 &178563124 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-  m_PrefabInstance: {fileID: 178563123}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &183164339 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4093994970954740971, guid: 9f117d4add3e5bb408f27d391f3ff954, type: 3}
@@ -4566,6 +4491,11 @@ MonoBehaviour:
   gateGlowColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   gateLight: {fileID: 999058450}
   sparkParticleMaterial: {fileID: 2100000, guid: 1592db3868c76cf44a58b04ab60624d7, type: 2}
+  ringRadius: 1.65
+  ringTubeThickness: 0.28
+  ringColliderSegments: 12
+  passThroughLaunchSpeed: 11.5
+  passThroughUpLift: 2
 --- !u!65 &293507998
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5568,19 +5498,14 @@ Transform:
   - {fileID: 510985931}
   - {fileID: 305388540}
   - {fileID: 1219578382}
-  - {fileID: 1744540658}
   - {fileID: 618993139}
   - {fileID: 878563505}
-  - {fileID: 178563124}
   - {fileID: 2108153665}
   - {fileID: 460417843}
-  - {fileID: 502556282}
   - {fileID: 1096209484}
   - {fileID: 541646620}
-  - {fileID: 1693212137}
   - {fileID: 492315869}
   - {fileID: 280901674}
-  - {fileID: 1737784977}
   - {fileID: 2062579625}
   - {fileID: 931618184}
   - {fileID: 1818458077}
@@ -8148,84 +8073,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4, y: 1.0000007, z: 4}
   m_Center: {x: 0, y: 0.5, z: -0.00000011920929}
---- !u!1001 &502556281
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 363976679}
-    m_Modifications:
-    - target: {fileID: 447065289112368524, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 43.350002
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 16
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 88.55
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8717612492196576557, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Name
-      value: Checkpoint3_Island_KurdistanFlag
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
---- !u!4 &502556282 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-  m_PrefabInstance: {fileID: 502556281}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &505564675
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8329,6 +8176,11 @@ MonoBehaviour:
   gateGlowColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   gateLight: {fileID: 1154771896}
   sparkParticleMaterial: {fileID: 2100000, guid: 1592db3868c76cf44a58b04ab60624d7, type: 2}
+  ringRadius: 1.65
+  ringTubeThickness: 0.28
+  ringColliderSegments: 12
+  passThroughLaunchSpeed: 11.5
+  passThroughUpLift: 2
 --- !u!65 &505564679
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -10524,6 +10376,8 @@ MonoBehaviour:
   bounceHeight: 8.8
   bounceImmediatelyOnStep: 1
   detectionPadding: 0.35
+  allowSideEntryBounce: 1
+  sideEntryPadding: 0.22
   bounceSound: {fileID: 0}
   configVersion: 3
 --- !u!65 &612539599
@@ -10778,6 +10632,11 @@ MonoBehaviour:
   gateGlowColor: {r: 0.98, g: 0.2, b: 0.24, a: 1}
   gateLight: {fileID: 1045756249}
   sparkParticleMaterial: {fileID: 2100000, guid: 1592db3868c76cf44a58b04ab60624d7, type: 2}
+  ringRadius: 1.65
+  ringTubeThickness: 0.28
+  ringColliderSegments: 12
+  passThroughLaunchSpeed: 11.5
+  passThroughUpLift: 2
 --- !u!65 &623314401
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12382,6 +12241,11 @@ MonoBehaviour:
   gateGlowColor: {r: 1, g: 0.86, b: 0.18, a: 1}
   gateLight: {fileID: 816163868}
   sparkParticleMaterial: {fileID: 2100000, guid: 1592db3868c76cf44a58b04ab60624d7, type: 2}
+  ringRadius: 1.65
+  ringTubeThickness: 0.28
+  ringColliderSegments: 12
+  passThroughLaunchSpeed: 11.5
+  passThroughUpLift: 2
 --- !u!65 &679208536
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14067,6 +13931,8 @@ MonoBehaviour:
   bounceHeight: 8.8
   bounceImmediatelyOnStep: 1
   detectionPadding: 0.35
+  allowSideEntryBounce: 1
+  sideEntryPadding: 0.22
   bounceSound: {fileID: 0}
   configVersion: 3
 --- !u!65 &758931738
@@ -19324,6 +19190,11 @@ MonoBehaviour:
   gateGlowColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   gateLight: {fileID: 1087384540}
   sparkParticleMaterial: {fileID: 2100000, guid: 1592db3868c76cf44a58b04ab60624d7, type: 2}
+  ringRadius: 1.65
+  ringTubeThickness: 0.28
+  ringColliderSegments: 12
+  passThroughLaunchSpeed: 11.5
+  passThroughUpLift: 2
 --- !u!65 &1068015223
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -30368,84 +30239,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1692625206}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1001 &1693212136
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 363976679}
-    m_Modifications:
-    - target: {fileID: 447065289112368524, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -3.85
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 17.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 88.55
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8717612492196576557, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Name
-      value: Checkpoint4_Island_KurdistanFlag
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
---- !u!4 &1693212137 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-  m_PrefabInstance: {fileID: 1693212136}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1693369057
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31197,84 +30990,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1737451963}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1001 &1737784976
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 363976679}
-    m_Modifications:
-    - target: {fileID: 447065289112368524, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -3.85
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 20.4
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 148.15
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8717612492196576557, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Name
-      value: Checkpoint5_Island_KurdistanFlag
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
---- !u!4 &1737784977 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-  m_PrefabInstance: {fileID: 1737784976}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1737920166
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31487,84 +31202,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1739401969}
   m_Mesh: {fileID: 4300000, guid: f613c9ad6f259aa44bffdb479d904f15, type: 2}
---- !u!1001 &1744540657
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 363976679}
-    m_Modifications:
-    - target: {fileID: 447065289112368524, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.78
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 2.15
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.8000004
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 42.15
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8717612492196576557, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-      propertyPath: m_Name
-      value: Checkpoint1_Island_KurdistanFlag
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
---- !u!4 &1744540658 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2216279507218702667, guid: e25b4d2c7e3610e44be2b5ab5b34ce82, type: 3}
-  m_PrefabInstance: {fileID: 1744540657}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1749666597
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34060,6 +33697,11 @@ MonoBehaviour:
   gateGlowColor: {r: 0.16, g: 0.9, b: 0.38, a: 1}
   gateLight: {fileID: 288639620}
   sparkParticleMaterial: {fileID: 2100000, guid: 1592db3868c76cf44a58b04ab60624d7, type: 2}
+  ringRadius: 1.65
+  ringTubeThickness: 0.28
+  ringColliderSegments: 12
+  passThroughLaunchSpeed: 11.5
+  passThroughUpLift: 2
 --- !u!65 &1883850506
 BoxCollider:
   m_ObjectHideFlags: 0

@@ -114,7 +114,7 @@ public class PressureButton : MonoBehaviour
             if (target != null) target.Activate();
         }
 
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.CheckpointAudio, 0.90f, 0.03f);
+        GameAudioManager.PlaySfx(SoundId.PressureButtonPress, 1f);
 
         if (LevelHUD.Instance != null && !string.IsNullOrEmpty(toastMessage))
             LevelHUD.Instance.ShowToast(toastMessage);
@@ -134,6 +134,7 @@ public class PressureButton : MonoBehaviour
             indicatorLight.color = lightRestColor;
             indicatorLight.intensity = lightRestIntensity;
         }
+        GameAudioManager.PlaySfx(SoundId.PressureButtonRelease, 0.85f);
     }
 
     /// <summary>

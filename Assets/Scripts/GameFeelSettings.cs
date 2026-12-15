@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -13,7 +14,7 @@ public enum DeathCause
 }
 
 /// <summary>
-/// Sarsıntı, flaş azaltma, mobil titreşim ve SFX ses seviyesi için
+/// Sarsıntı, flaş azaltma, mobil titreşim, müzik ve SFX ses seviyesi için
 /// PlayerPrefs tabanlı merkezi erişilebilirlik ve his ayarları.
 /// </summary>
 public static class GameFeelSettings
@@ -22,12 +23,16 @@ public static class GameFeelSettings
     private const string KeyReduceFlash = "Bazde_ReduceFlash";
     private const string KeyHapticsEnabled = "Bazde_HapticsEnabled";
     private const string KeySfxVolume = "Bazde_SfxVolume";
+    private const string KeyMusicVolume = "Bazde_MusicVolume";
+
+    public static event Action OnAudioSettingsChanged;
 
     private static bool loaded;
     private static float shakeStrength = 1f;
     private static bool reduceFlash;
     private static bool hapticsEnabled = true;
     private static float sfxVolume = 0.85f;
+    private static float musicVolume = 0.70f;
 
     public static float ShakeStrength
     {
@@ -70,6 +75,19 @@ public static class GameFeelSettings
             EnsureLoaded();
             sfxVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(KeySfxVolume, sfxVolume);
+            OnAudioSettingsChanged?.Invoke();
+        }
+    }
+
+    public static float MusicVolume
+    {
+        get { EnsureLoaded(); return musicVolume; }
+        set
+        {
+            EnsureLoaded();
+            musicVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(KeyMusicVolume, musicVolume);
+            OnAudioSettingsChanged?.Invoke();
         }
     }
 
@@ -81,6 +99,15 @@ public static class GameFeelSettings
         get
         {
             float v = SfxVolume;
+            return v <= 0.0001f ? 0f : v * v;
+        }
+    }
+
+    public static float EffectiveMusicGain
+    {
+        get
+        {
+            float v = MusicVolume;
             return v <= 0.0001f ? 0f : v * v;
         }
     }
@@ -99,5 +126,6 @@ public static class GameFeelSettings
         reduceFlash = PlayerPrefs.GetInt(KeyReduceFlash, 0) != 0;
         hapticsEnabled = PlayerPrefs.GetInt(KeyHapticsEnabled, 1) != 0;
         sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(KeySfxVolume, 0.85f));
+        musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(KeyMusicVolume, 0.70f));
     }
 }

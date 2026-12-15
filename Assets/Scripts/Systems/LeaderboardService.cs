@@ -34,6 +34,7 @@ public static class LeaderboardService
         public int rank;
         public string displayName;
         public int timeMs;
+        public int score;
         public string entityId;
         public bool isLocalPlayer;
     }
@@ -122,6 +123,31 @@ public static class LeaderboardService
         Runner.StartCoroutine(SubmitRoutine(level, candidate));
     }
 
+    public static void SubmitLevelResult(
+        int level,
+        float timeSeconds,
+        int score,
+        int overallScore,
+        int suns,
+        int totalSuns,
+        int deaths)
+    {
+        if (level < 1 || level > LevelCatalog.LevelCount) return;
+        int timeMs = timeSeconds > 0f && !float.IsNaN(timeSeconds) && !float.IsInfinity(timeSeconds)
+            ? Mathf.RoundToInt(timeSeconds * 1000f)
+            : 0;
+        if (timeMs <= 0 && score <= 0) return;
+
+        if (inFlightLevels.ContainsKey(level)) return;
+        inFlightLevels[level] = timeMs;
+        Runner.StartCoroutine(SubmitFullRoutine(level, timeMs, score, overallScore, suns, totalSuns, deaths));
+    }
+
+    public static void FetchOverallLeaderboard(Action<Result> onCompleted)
+    {
+        Runner.StartCoroutine(FetchUrlRoutine(WorkerUrl + "/leaderboard?mode=overall&limit=20", onCompleted));
+    }
+
     /// <summary>İlk 10 listesini (ve varsa oyuncunun kendi satırını) çeker.</summary>
     public static void FetchLeaderboard(int level, Action<Result> onCompleted)
     {
@@ -197,11 +223,86 @@ public static class LeaderboardService
         if (success)
         {
             int submitted = PlayerPrefs.GetInt(SubmittedKeyPrefix + level, 0);
-            PlayerPrefs.SetInt(SubmittedKeyPrefix + level, Mathf.Max(submitted, timeMs));
+            int best = submitted > 0 ? Mathf.Min(submitted, timeMs) : timeMs;
+            PlayerPrefs.SetInt(SubmittedKeyPrefix + level, best);
             PlayerPrefs.DeleteKey(PendingKeyPrefix + level);
         }
 
         PlayerPrefs.Save();
+    }
+
+    private static IEnumerator SubmitFullRoutine(
+        int level, int timeMs, int score, int overallScore, int suns, int totalSuns, int deaths)
+    {
+        yield return EnsureLogin();
+
+        if (PlayFabLoginManager.IsLoggedIn && !string.IsNullOrEmpty(PlayFabLoginManager.EntityToken))
+        {
+            string url = WorkerUrl + "/submit?level=" + level;
+            string json = $"{{\"timeMs\":{timeMs},\"score\":{score},\"overallScore\":{overallScore},\"suns\":{suns},\"totalSuns\":{totalSuns},\"deaths\":{deaths}}}";
+
+            using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
+            {
+                request.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                request.SetRequestHeader("X-EntityToken", PlayFabLoginManager.EntityToken);
+                request.timeout = 20;
+
+                yield return request.SendWebRequest();
+
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    int submitted = PlayerPrefs.GetInt(SubmittedKeyPrefix + level, 0);
+                    if (timeMs > 0)
+                    {
+                        int best = submitted > 0 ? Mathf.Min(submitted, timeMs) : timeMs;
+                        PlayerPrefs.SetInt(SubmittedKeyPrefix + level, best);
+                    }
+                    PlayerPrefs.DeleteKey(PendingKeyPrefix + level);
+                    PlayerPrefs.Save();
+                }
+                else
+                {
+                    Debug.LogWarning($"[Liderlik] Seviye {level} tam skor gönderilemedi (HTTP {request.responseCode}): {request.downloadHandler.text}");
+                }
+            }
+        }
+
+        inFlightLevels.Remove(level);
+    }
+
+    private static IEnumerator FetchUrlRoutine(string url, Action<Result> onCompleted)
+    {
+        Result final = new Result();
+        yield return EnsureLogin();
+
+        if (!PlayFabLoginManager.IsLoggedIn || string.IsNullOrEmpty(PlayFabLoginManager.EntityToken))
+        {
+            final.error = "PlayFab girişi yapılamadı.";
+            onCompleted?.Invoke(final);
+            yield break;
+        }
+
+        using (UnityWebRequest request = UnityWebRequest.Get(url))
+        {
+            request.SetRequestHeader("X-EntityToken", PlayFabLoginManager.EntityToken);
+            request.timeout = 20;
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try { final = ParseLeaderboard(request.downloadHandler.text); }
+                catch (Exception ex) { final = new Result { success = false, error = "Sunucu yanıtı okunamadı: " + ex.Message }; }
+            }
+            else
+            {
+                final.success = false;
+                final.error = "Bağlantı hatası (HTTP " + request.responseCode + ")";
+            }
+        }
+
+        onCompleted?.Invoke(final);
     }
 
     private static IEnumerator FetchRoutine(int level, Action<Result> onCompleted)
@@ -318,6 +419,11 @@ public static class LeaderboardService
     {
         entry = null;
 
+        int parsedScore = 0;
+        JToken scoreToken = FindInObject(obj, "score");
+        if (scoreToken != null && TryGetDouble(scoreToken, out double scoreRaw) && scoreRaw > 0)
+            parsedScore = Mathf.RoundToInt((float)scoreRaw);
+
         JToken timeToken = null;
         string timeField = null;
         string[] timeNames = { "timeMs", "time", "scores", "score", "statValue", "duration", "value" };
@@ -326,7 +432,7 @@ public static class LeaderboardService
         {
             JToken token = FindInObject(obj, name);
             if (token is JArray array && array.Count > 0) token = array[0];
-            if (token != null && TryGetDouble(token, out _))
+            if (token != null && TryGetDouble(token, out double val) && val > 0)
             {
                 timeToken = token;
                 timeField = name;
@@ -334,11 +440,11 @@ public static class LeaderboardService
             }
         }
 
-        if (timeToken == null) return false;
-        if (!TryGetDouble(timeToken, out double raw)) return false;
-
-        int timeMs = NormalizeToMs(raw, timeField);
-        if (timeMs <= 0) return false;
+        if (timeToken == null && parsedScore <= 0) return false;
+        int timeMs = 0;
+        if (timeToken != null && TryGetDouble(timeToken, out double raw))
+            timeMs = NormalizeToMs(raw, timeField);
+        if (timeMs <= 0 && parsedScore <= 0) return false;
 
         string displayName = ReadString(obj, "displayName", "playerName", "username", "nickname", "name");
         if (string.IsNullOrEmpty(displayName))
@@ -367,6 +473,7 @@ public static class LeaderboardService
             rank = rank,
             displayName = displayName,
             timeMs = timeMs,
+            score = parsedScore,
             entityId = entityId
         };
         return true;

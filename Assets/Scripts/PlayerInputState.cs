@@ -20,6 +20,18 @@ public static class PlayerInputState
     // Pause / Victory gibi durumlarda tüm oyun girdilerini tek noktadan keser.
     public static bool InputBlocked;
 
+    // Tutorial aşamalı kontrol kilitleri (varsayılan hepsi açık; Tutorial dışına asla sızmaz).
+    public static bool TutorialAllowMove = true;
+    public static bool TutorialAllowLook = true;
+    public static bool TutorialAllowJump = true;
+
+    public static void ResetTutorialLocks()
+    {
+        TutorialAllowMove = true;
+        TutorialAllowLook = true;
+        TutorialAllowJump = true;
+    }
+
     // SaveManager'daki kamera hassasiyeti (0.4x - 2.0x). Varsayılan 1 = mevcut hissiyat.
     public static float LookSensitivity = 1f;
 
@@ -41,7 +53,7 @@ public static class PlayerInputState
     {
         get
         {
-            if (InputBlocked) return Vector2.zero;
+            if (InputBlocked || !TutorialAllowMove) return Vector2.zero;
 
             Vector2 v = TouchMove;
             var kb = Keyboard.current;
@@ -63,7 +75,7 @@ public static class PlayerInputState
 
     static Vector2 PeekOrConsumeLook(bool consumeTouch)
     {
-        if (InputBlocked)
+        if (InputBlocked || !TutorialAllowLook)
         {
             if (consumeTouch) TouchLookDelta = Vector2.zero;
             return Vector2.zero;
@@ -102,7 +114,7 @@ public static class PlayerInputState
     {
         get
         {
-            if (InputBlocked) return false;
+            if (InputBlocked || !TutorialAllowJump) return false;
             if (TouchJumpPressed) return true;
             var kb = Keyboard.current;
             if (kb != null && kb.spaceKey.wasPressedThisFrame) { LastJumpWasSmall = false; LastJumpFromTouch = false; return true; }
@@ -116,7 +128,7 @@ public static class PlayerInputState
     {
         get
         {
-            if (InputBlocked) return false;
+            if (InputBlocked || !TutorialAllowJump) return false;
             if (TouchJumpHeld) return true;
             var kb = Keyboard.current;
             if (kb != null && kb.spaceKey.isPressed) return true;

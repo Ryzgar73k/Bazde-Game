@@ -130,7 +130,7 @@ public class NewrozFireworksFinale : MonoBehaviour
         flash.intensity = 6.5f;
         StartCoroutine(FadeLight(flash, 0.55f));
 
-        ProceduralGameAudio.Play(null, ProceduralGameAudio.RespawnChimeClip, 0.32f, 0.18f);
+        GameAudioManager.PlaySfx(SoundId.FireworksPop, 0.85f);
     }
 
     private IEnumerator FadeLight(Light l, float duration)
