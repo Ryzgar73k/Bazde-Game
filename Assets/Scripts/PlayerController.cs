@@ -1598,7 +1598,7 @@ public class PlayerController : MonoBehaviour
         Vector3 rootOffset = transform.position - footPos;
         mantleTargetRot = Quaternion.LookRotation(intoWallDir, Vector3.up);
         float heightFrac = Mathf.InverseLerp(effectiveMinLedge, mantleMaxHeight, ledgeDelta);
-        mantleActiveDuration = Mathf.Lerp(0.28f, Mathf.Max(0.36f, mantleDuration), heightFrac);
+        mantleActiveDuration = Mathf.Lerp(0.46f, Mathf.Max(0.56f, mantleDuration), heightFrac);
 
         isMantleHandIKActive = ledgeDelta >= 0.45f;
         if (isMantleHandIKActive)
@@ -1687,6 +1687,12 @@ public class PlayerController : MonoBehaviour
                 EnsureAnimatorParamsCached();
                 if (hasMantleParam) animator.ResetTrigger(MantleTrigger);
                 SyncGroundedAndVerticalVelocity(true);
+                // Kapsul tirmanmayi bitirdiginde animasyon Mantle stateinde kalip yurumeye devam etmesin
+                if (animator.GetCurrentAnimatorStateInfo(0).IsName("Mantle") ||
+                    animator.GetNextAnimatorStateInfo(0).IsName("Mantle"))
+                {
+                    animator.CrossFadeInFixedTime("Locomotion", 0.08f, 0);
+                }
             }
             Physics.SyncTransforms();
         }

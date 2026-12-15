@@ -49,12 +49,14 @@ public class NewrozBoostGate : MonoBehaviour
 
     private static bool autoAttachRegistered;
     private static readonly Dictionary<PlayerController, BoostState> ActiveBoosts = new Dictionary<PlayerController, BoostState>();
+    private static Material fallbackSparkMaterial;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         autoAttachRegistered = false;
         ActiveBoosts.Clear();
+        fallbackSparkMaterial = null;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -508,11 +510,47 @@ public class NewrozBoostGate : MonoBehaviour
         colOverLife.color = new ParticleSystem.MinMaxGradient(fade);
 
         var rend = ps.GetComponent<ParticleSystemRenderer>();
-        if (sparkParticleMaterial != null)
-            rend.sharedMaterial = sparkParticleMaterial;
+        rend.sharedMaterial = sparkParticleMaterial != null ? sparkParticleMaterial : GetOrCreateSparkMaterial();
         rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         rend.receiveShadows = false;
 
         ps.Play();
+    }
+
+    private static Material GetOrCreateSparkMaterial()
+    {
+        if (fallbackSparkMaterial != null) return fallbackSparkMaterial;
+
+        // Build-safe: Resources altindaki URP Particles/Unlit materyalini veya Sprites/Default'u klonla
+        Material template = Resources.Load<Material>("Prefabs/WaterSplashParticle");
+        Shader s = template != null
+            ? template.shader
+            : (Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default"));
+
+        fallbackSparkMaterial = template != null ? new Material(template) : new Material(s);
+        fallbackSparkMaterial.name = "NewrozGateSparkRuntimeMat";
+        if (fallbackSparkMaterial.HasProperty("_BaseColor")) fallbackSparkMaterial.SetColor("_BaseColor", Color.white);
+        if (fallbackSparkMaterial.HasProperty("_Color")) fallbackSparkMaterial.SetColor("_Color", Color.white);
+
+        // Yumuşak yuvarlak parlama dokusu üret (pembe/kare parçacık görünmesin)
+        const int sz = 32;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float half = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = (x - half) / half;
+                float dy = (y - half) / half;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1f - dist);
+                a *= a;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply();
+        if (fallbackSparkMaterial.HasProperty("_BaseMap")) fallbackSparkMaterial.SetTexture("_BaseMap", tex);
+        if (fallbackSparkMaterial.HasProperty("_MainTex")) fallbackSparkMaterial.SetTexture("_MainTex", tex);
+        return fallbackSparkMaterial;
     }
 }

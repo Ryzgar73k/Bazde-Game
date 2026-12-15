@@ -718,10 +718,9 @@ MonoBehaviour:
   speed: -0.7
   localDirection: {x: 0, y: 0, z: 1}
   uvPerMeter: 0.2
-  forwardBeltTint: {r: 0.42, g: 1, b: 0.52, a: 1}
-  reverseBeltTint: {r: 1, g: 0.34, b: 0.32, a: 1}
-  sidewaysBeltTint: {r: 1, g: 0.84, b: 0.28, a: 1}
-  emissionStrength: 0.26
+  trimEdgeCollider: 1
+  edgeTrimLength: 0.58
+  edgeTrimWidth: 0.24
 --- !u!65 &46882589
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1228,7 +1227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ActivatedBridge
   activeOffset: {x: 0, y: 7.6, z: 0}
   moveSpeed: 6.5
-  holdDuration: 5
+  holdDuration: 11
   lowerSpeed: 16.9
   preLowerShakeDuration: 0.85
   preLowerShakeAmplitude: 0.09
@@ -8133,10 +8132,9 @@ MonoBehaviour:
   speed: 2
   localDirection: {x: 0, y: 0, z: -1}
   uvPerMeter: 0.2
-  forwardBeltTint: {r: 0.42, g: 1, b: 0.52, a: 1}
-  reverseBeltTint: {r: 1, g: 0.34, b: 0.32, a: 1}
-  sidewaysBeltTint: {r: 1, g: 0.84, b: 0.28, a: 1}
-  emissionStrength: 0.26
+  trimEdgeCollider: 1
+  edgeTrimLength: 0.58
+  edgeTrimWidth: 0.24
 --- !u!65 &804722648
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12913,7 +12911,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ActivatedBridge
   activeOffset: {x: 0, y: 8.6, z: 0}
   moveSpeed: 6.5
-  holdDuration: 5
+  holdDuration: 11
   lowerSpeed: 16.9
   preLowerShakeDuration: 0.85
   preLowerShakeAmplitude: 0.09

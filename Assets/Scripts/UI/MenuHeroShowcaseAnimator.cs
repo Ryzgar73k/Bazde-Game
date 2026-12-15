@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.Scripting;
 
@@ -33,6 +34,8 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     private float greetingTimer;
     private bool greetingFired;
     private float nextIdleTime;
+    private float lastTapWaveTime = -10f;
+    private Renderer[] cachedRenderers;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -52,6 +55,7 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         if (animator != null)
             CacheTriggers();
 
+        cachedRenderers = GetComponentsInChildren<Renderer>(true);
         greetingTimer = greetingDelay;
         nextIdleTime = Time.unscaledTime + Random.Range(idleMinInterval, idleMaxInterval);
     }
@@ -103,7 +107,85 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         }
 
         if (!isFalling)
+        {
             UpdateYaw(dt);
+            if (!isPanic)
+                CheckHeroTapToWave();
+        }
+    }
+
+    private void CheckHeroTapToWave()
+    {
+        if (animator == null || !hasWave) return;
+
+        bool pressed = false;
+        Vector2 screenPos = Vector2.zero;
+
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+        {
+            pressed = true;
+            screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
+        }
+        else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            pressed = true;
+            screenPos = Mouse.current.position.ReadValue();
+        }
+
+        if (!pressed) return;
+        if (Time.unscaledTime - lastTapWaveTime < 0.35f) return;
+
+        // UI butonlarına tıklamaları yoksay
+        if (EventSystem.current != null)
+        {
+            var ped = new PointerEventData(EventSystem.current) { position = screenPos };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            EventSystem.current.RaycastAll(ped, hits);
+            if (hits.Count > 0) return;
+        }
+
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        Ray ray = cam.ScreenPointToRay(screenPos);
+        if (!RayHitsHeroBounds(ray)) return;
+
+        lastTapWaveTime = Time.unscaledTime;
+        greetingFired = true;
+        nextIdleTime = Time.unscaledTime + Random.Range(idleMinInterval, idleMaxInterval);
+
+        if (hasLookAround) animator.ResetTrigger("LookAround");
+        if (hasCelebrate) animator.ResetTrigger("Celebrate");
+        animator.CrossFadeInFixedTime("Wave", 0.12f, 0, 0f);
+        GameAudioManager.PlayUi(SoundId.UiClick);
+    }
+
+    private bool RayHitsHeroBounds(Ray ray)
+    {
+        if (cachedRenderers == null || cachedRenderers.Length == 0)
+            cachedRenderers = GetComponentsInChildren<Renderer>(true);
+
+        bool hasBounds = false;
+        Bounds b = default;
+        for (int i = 0; i < cachedRenderers.Length; i++)
+        {
+            Renderer r = cachedRenderers[i];
+            if (r == null || !r.enabled) continue;
+            if (!hasBounds)
+            {
+                b = r.bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                b.Encapsulate(r.bounds);
+            }
+        }
+
+        if (!hasBounds) return false;
+        // Mobil dokunuş rahatlığı için kapsama kutusunu hafif genişlet
+        b.Expand(0.35f);
+        return b.IntersectRay(ray);
     }
 
     private void PlayRandomIdle()

@@ -35,17 +35,27 @@ public static class EvolutionCaptureTool
     public static void CaptureFromCommandLine()
     {
         string tag = "milestone";
+        string scenePath = "Assets/Scenes/Level1.unity";
+        string baseOutDir = Path.Combine(Directory.GetCurrentDirectory(), "EvolutionCaptures");
         string[] args = System.Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length - 1; i++)
         {
-            if (args[i] == "-evoTag") { tag = args[i + 1]; break; }
+            if (args[i] == "-evoTag") tag = args[i + 1];
+            else if (args[i] == "-evoScene") scenePath = args[i + 1];
+            else if (args[i] == "-evoOutDir") baseOutDir = args[i + 1];
         }
-        CaptureMilestoneFrames(tag);
+
+        if (!string.IsNullOrEmpty(scenePath) && File.Exists(scenePath))
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+
+        CaptureMilestoneFrames(tag, baseOutDir);
     }
 
-    public static void CaptureMilestoneFrames(string folderTag)
+    public static void CaptureMilestoneFrames(string folderTag, string baseOutDir = null)
     {
-        string outDir = Path.Combine(Directory.GetCurrentDirectory(), "EvolutionCaptures", folderTag);
+        if (string.IsNullOrEmpty(baseOutDir))
+            baseOutDir = Path.Combine(Directory.GetCurrentDirectory(), "EvolutionCaptures");
+        string outDir = Path.Combine(baseOutDir, folderTag);
         Directory.CreateDirectory(outDir);
 
         var camGO = new GameObject("EvolutionCaptureCamera");
