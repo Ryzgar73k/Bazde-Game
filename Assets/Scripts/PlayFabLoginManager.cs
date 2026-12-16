@@ -36,7 +36,7 @@ public class PlayFabLoginManager : MonoBehaviour
         get
         {
             string saved = PlayerPrefs.GetString(DisplayNameKey, "").Trim();
-            return string.IsNullOrEmpty(saved) ? "Oyuncu" : saved;
+            return string.IsNullOrEmpty(saved) ? Loc.T("Oyuncu") : saved;
         }
     }
 
@@ -138,12 +138,12 @@ public class PlayFabLoginManager : MonoBehaviour
         cleaned = (rawName ?? "").Trim();
         if (cleaned.Length < MinNameLength)
         {
-            error = $"Oyuncu adı en az {MinNameLength} karakter olmalı.";
+            error = Loc.F("Oyuncu adı en az {0} karakter olmalı.", MinNameLength);
             return false;
         }
         if (cleaned.Length > MaxNameLength)
         {
-            error = $"Oyuncu adı en fazla {MaxNameLength} karakter olabilir.";
+            error = Loc.F("Oyuncu adı en fazla {0} karakter olabilir.", MaxNameLength);
             return false;
         }
         for (int i = 0; i < cleaned.Length; i++)
@@ -152,7 +152,7 @@ public class PlayFabLoginManager : MonoBehaviour
             bool ok = char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == ' ';
             if (!ok)
             {
-                error = "Sadece harf, rakam, boşluk, '_' ve '-' kullanılabilir.";
+                error = Loc.T("Sadece harf, rakam, boşluk, '_' ve '-' kullanılabilir.");
                 return false;
             }
         }
@@ -178,7 +178,7 @@ public class PlayFabLoginManager : MonoBehaviour
             // Çevrimdışıysa yerel olarak kaydet ve giriş açılınca senkronize et
             SaveLocalDisplayName(cleaned, confirmed: true);
             Instance.Login();
-            onDone?.Invoke(true, "İsim kaydedildi (çevrimiçi olunca eşitlenecek).");
+            onDone?.Invoke(true, Loc.T("İsim kaydedildi (çevrimiçi olunca eşitlenecek)."));
             return;
         }
 
@@ -202,16 +202,16 @@ public class PlayFabLoginManager : MonoBehaviour
                 switch (err.Error)
                 {
                     case PlayFabErrorCode.NameNotAvailable:
-                        msg = "Bu isim başka bir oyuncu tarafından alınmış. Farklı bir ad dene.";
+                        msg = Loc.T("Bu isim başka bir oyuncu tarafından alınmış. Farklı bir ad dene.");
                         break;
                     case PlayFabErrorCode.ProfaneDisplayName:
-                        msg = "Lütfen uygun bir oyuncu adı seç.";
+                        msg = Loc.T("Lütfen uygun bir oyuncu adı seç.");
                         break;
                     case PlayFabErrorCode.InvalidParams:
-                        msg = "Geçersiz karakter veya uzunluk (3-16 karakter).";
+                        msg = Loc.T("Geçersiz karakter veya uzunluk (3-16 karakter).");
                         break;
                     default:
-                        msg = "Sunucuya kaydedilemedi. Bağlantını kontrol edip tekrar dene.";
+                        msg = Loc.T("Sunucuya kaydedilemedi. Bağlantını kontrol edip tekrar dene.");
                         break;
                 }
                 Debug.LogWarning("[PlayFabLoginManager] DisplayName güncellenemedi: " + err.GenerateErrorReport());

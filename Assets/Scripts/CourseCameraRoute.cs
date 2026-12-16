@@ -8,11 +8,18 @@ public sealed class CourseCameraRoute
     int lastPath = -1;
     int lastSegment = -1;
 
+    /// <summary>
+    /// Level 10 ve 11 labirentlerinde otomatik takip kamerası doğru yolu belli
+    /// etmemesi için kapalıdır; oyuncu kamerayı yalnızca elle yönlendirir.
+    /// </summary>
+    public bool AutoGuidanceEnabled { get; }
+
     static Vector2[] Line(params Vector2[] turns) => turns;
 
     public CourseCameraRoute(string scene, PressureButton[] switches)
     {
         buttons = switches ?? System.Array.Empty<PressureButton>();
+        AutoGuidanceEnabled = scene != "Level10" && scene != "Level11";
         Vector2 start = new(0,-2);
         // Points are in travel order. The maze spurs start at their shared junction.
         paths = scene switch

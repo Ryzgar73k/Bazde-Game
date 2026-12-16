@@ -89,7 +89,7 @@ public class SandboxController : MonoBehaviour
 
         player.canControl = true;
         player.Teleport(nearestSafe.position, nearestSafe.rotation, true);
-        LevelHUD.Instance?.ShowToast("GÜVENLİ BÖLGEDE DOĞULDU (R)", 1.3f, RuntimeUIFactory.Gold);
+        LevelHUD.Instance?.ShowToast(Loc.T("GÜVENLİ BÖLGEDE DOĞULDU (R)"), 1.3f, RuntimeUIFactory.Gold);
     }
 
     private void TeleportToStation(int index)
@@ -114,7 +114,7 @@ public class SandboxController : MonoBehaviour
 
         string label = (index < stationLabels.Count && !string.IsNullOrEmpty(stationLabels[index]))
             ? stationLabels[index]
-            : $"İSTASYON {index + 1}";
+            : Loc.F("İSTASYON {0}", index + 1);
         LevelHUD.Instance?.ShowToast(label, 1.5f, RuntimeUIFactory.Gold);
     }
 
@@ -143,7 +143,7 @@ public class SandboxController : MonoBehaviour
 
         RuntimeUIFactory.CreateLabel(
             "SandboxHint", strip,
-            "SANDBOX  •  [R] Yakın Güvenli Bölge  •  [1-6] İstasyonlara Işınlan",
+            Loc.T("SANDBOX  •  [R] Yakın Güvenli Bölge  •  [1-6] İstasyonlara Işınlan"),
             20, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(790f, 40f), Vector2.zero);
     }

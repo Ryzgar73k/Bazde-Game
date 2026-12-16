@@ -48,7 +48,7 @@ git clone https://github.com/Ryzgar73k/Bazde-Game.git
   - **Standart Boost Çemberleri (`NewrozBoostGate`):** Tüm dik ve eğimli (`hoop_*`, `hoop_angled_*`) çemberlere çalışma anında otomatik bağlanan 16 segmentli gövde collider, yalnızca iç delik tetikleyicisi ve URP kıvılcım patlaması.
   - **Zemin Engelleri & Halat Ağı:** `PressureButton`, `RotatingHazard` (testere), `TimedSpikeTrap` solid collider & `FootIK` desteği; `RopeNetPlatform` elastik görsel esneme; `ActivatedBridge` & `BlinkingPlatform` düşmeden/kaybolmadan önce uyarı titremesi; kararlı `Checkpoint` / `RespawnManager`.
 - **Skor, Kayıt ve Liderlik Tablosu:**
-  - `SaveManager` (JSON yerel kayıt: kilitli bölümler, en iyi süreler, toplanan güneşler, overall skor) ve `OverallScoreCalculator` (süre + toplanan güneş dengeli puanlama formülü).
+  - `SaveManager` (JSON yerel kayıt: kilitli bölümler, en iyi süreler, toplanan güneşler, genel toplam süre) ve `ScoreCalculator` (eksik güneş başına +10 sn cezalı, süre + toplanan güneş dengeli puanlama formülü).
 - **Android Build (`v0.7.3`):** `com.bazde.parkur`, `bundleVersion: 0.7.3`, `AndroidBundleVersionCode: 7`, `IL2CPP` + `ARM64`, `CompressWithLz4HC`, `ManagedStrippingLevel.Medium`, GitHub Releases (`v0.7.3` APK).
 
 ---
@@ -58,7 +58,7 @@ git clone https://github.com/Ryzgar73k/Bazde-Game.git
 | Dosya | Kapsam | Durum / Sorumlu |
 |---|---|---|
 | [`AUDIO_ASSET_GUIDE.md`](AUDIO_ASSET_GUIDE.md) | Tüm SFX ve müzik dosyaları için detaylı süre, format ve çeşitlendirme listesi (`GameAudioManager` altyapısı hazır) | **Sıradaki Görev** — Ses varlıklarının hazırlanıp eklenmesi |
-| [`PLAYFAB_WORKER_GUIDE.md`](PLAYFAB_WORKER_GUIDE.md) & [`Tools/CloudflareWorker/worker_overall_score.js`](Tools/CloudflareWorker/worker_overall_score.js) | PlayFab Overall Score & oyuncu adı liderlik tablosu Cloudflare Worker entegrasyonu | **Sıradaki Görev (Diğer ekip üyesi)** — Kurulum ve doğrulama |
+| [`PLAYFAB_WORKER_GUIDE.md`](PLAYFAB_WORKER_GUIDE.md) & [`Tools/CloudflareWorker/worker_overall_score.js`](Tools/CloudflareWorker/worker_overall_score.js) | PlayFab `Overall_Time` (toplam süre) & oyuncu adı liderlik tablosu Cloudflare Worker entegrasyonu | **Sıradaki Görev (Diğer ekip üyesi)** — Kurulum ve doğrulama |
 | [`LEVEL_AUDIT_REPORT.md`](LEVEL_AUDIT_REPORT.md) | 13 sahnenin mantık ve yerleşim denetim raporu | **Tamamlandı** (`Level5` `Gunes_11` düzeltildi; 13/13 sahne temiz) |
 | [`EVOLUTION_VIDEO_GUIDE.md`](EVOLUTION_VIDEO_GUIDE.md) | 9 GitHub kilometre taşından sabit açılı 1080p gelişim videosu & tüm bölümler tanıtım klibi | **Tamamlandı** (`EvolutionCaptureTool.cs` + `Tools/EvolutionVideo/`) |
 

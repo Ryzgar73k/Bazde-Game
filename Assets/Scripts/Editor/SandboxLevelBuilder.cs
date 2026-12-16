@@ -92,8 +92,6 @@ public static class SandboxLevelBuilder
         AddSafe("5_NE", "5: BUTON-KÖPRÜ & HAREKETLİ PLATFORMLAR", new Vector3(4.2f, 1.15f, 4.2f), 45f, ne);
         var br1 = KayKitLevelKit.PlaceActivatedBridge("green/platform_4x4x1_green", "SandboxBridge_1", new Vector3(9.5f, -5f, 7.5f), new Vector3(0f, 5f, 0f), 5.0f, ne);
         var br2 = KayKitLevelKit.PlaceActivatedBridge("green/platform_4x4x1_green", "SandboxBridge_2", new Vector3(14.5f, -5f, 7.5f), new Vector3(0f, 5f, 0f), 5.0f, ne);
-        if (br1 != null) br1.holdDuration = 12f;
-        if (br2 != null) br2.holdDuration = 12f;
         KayKitLevelKit.PlacePressureButton("SandboxButton", new Vector3(4.2f, 1.0f, 4.5f), new List<ActivatedBridge> { br1, br2 }, ne);
         KayKitLevelKit.PlaceBlinkingPlatform("yellow/platform_4x4x1_yellow", "SandboxBlink", new Vector3(9.5f, 0f, 13.5f), ne);
         KayKitLevelKit.PlaceMovingPlatform("blue/platform_4x4x1_blue", "SandboxMover", new Vector3(15.5f, 0f, 13.5f), new Vector3(0f, 0f, 5.0f), 2.2f, 0.5f, ne);

@@ -49,7 +49,7 @@ public class MainMenuUI : MonoBehaviour
         new System.Collections.Generic.Dictionary<int, LeaderboardService.Result>();
     private readonly System.Collections.Generic.Dictionary<int, float> leaderboardCacheTime =
         new System.Collections.Generic.Dictionary<int, float>();
-    private const float LeaderboardCacheSeconds = 60f;
+    private const float LeaderboardCacheSeconds = 180f;
     // İlk 3 oyuncu için ayrı renkler; ileride özel tasarıma geçmek için tek yer.
     private static readonly Color[] PodiumColors =
     {
@@ -77,6 +77,7 @@ public class MainMenuUI : MonoBehaviour
 
         SaveManager.OnProgressChanged += HandleProgressChanged;
         PlayFabLoginManager.OnDisplayNameChanged += HandleDisplayNameChanged;
+        Loc.OnLanguageChanged += HandleLanguageChanged;
         PlayFabLoginManager.EnsureInstance();
         RefreshSummary();
         RefreshLevelCards();
@@ -90,6 +91,14 @@ public class MainMenuUI : MonoBehaviour
     {
         SaveManager.OnProgressChanged -= HandleProgressChanged;
         PlayFabLoginManager.OnDisplayNameChanged -= HandleDisplayNameChanged;
+        Loc.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged()
+    {
+        SaveManager.Save();
+        // Menüde dil değişince arayüzü anında yeni dile çevirmek için sahneyi tazele.
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     private void HandleDisplayNameChanged(string _)
@@ -199,33 +208,33 @@ public class MainMenuUI : MonoBehaviour
         const float halfOffset = 155f; // (294 / 2) + 8px yarım boşluk -> toplam 604px
 
         Button continueButton = RuntimeUIFactory.CreateButton(
-            "ContinueButton", canvas.transform, "▶  Oyna (Seviye 1)", new Vector2(1f, 0.5f),
+            "ContinueButton", canvas.transform, Loc.T("▶  Oyna (Seviye 1)"), new Vector2(1f, 0.5f),
             new Vector2(btnW, 152f), new Vector2(stackX, 260f), UIButtonStyle.Primary,
             OnContinueClicked, 42);
         continueLabel = continueButton.GetComponentInChildren<Text>();
 
         RuntimeUIFactory.CreateButton(
-            "LevelSelectButton", canvas.transform, "Bölüm Seçimi", new Vector2(1f, 0.5f),
+            "LevelSelectButton", canvas.transform, Loc.T("Bölüm Seçimi"), new Vector2(1f, 0.5f),
             new Vector2(btnW, 124f), new Vector2(stackX, 100f), UIButtonStyle.Highlight,
             OpenLevelSelect, 36);
 
         RuntimeUIFactory.CreateButton(
-            "TutorialButton", canvas.transform, "Eğitim", new Vector2(1f, 0.5f),
+            "TutorialButton", canvas.transform, Loc.T("Eğitim"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -45f), UIButtonStyle.Secondary,
             LoadTutorial, 32);
 
         RuntimeUIFactory.CreateButton(
-            "LeaderboardButton", canvas.transform, "Liderlik", new Vector2(1f, 0.5f),
+            "LeaderboardButton", canvas.transform, Loc.T("Liderlik"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -45f), UIButtonStyle.Secondary,
             OpenLeaderboard, 32);
 
         RuntimeUIFactory.CreateButton(
-            "SettingsButton", canvas.transform, "Ayarlar", new Vector2(1f, 0.5f),
+            "SettingsButton", canvas.transform, Loc.T("Ayarlar"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -189f), UIButtonStyle.Secondary,
             OpenSettings, 32);
 
         Button quitBtn = RuntimeUIFactory.CreateButton(
-            "QuitButton", canvas.transform, "Çıkış", new Vector2(1f, 0.5f),
+            "QuitButton", canvas.transform, Loc.T("Çıkış"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -189f), UIButtonStyle.Danger,
             QuitGame, 32);
         quitLabel = quitBtn != null ? quitBtn.GetComponentInChildren<Text>() : null;
@@ -335,16 +344,22 @@ public class MainMenuUI : MonoBehaviour
         int highest = SaveManager.HighestUnlockedLevel;
         int collected = SaveManager.TotalSunsCollected;
         int available = SaveManager.TotalSunsAvailable;
-        int score = SaveManager.OverallScore;
+        float overallTime = SaveManager.OverallTimeSeconds;
 
         string suns = available > 0 ? collected + "/" + available : collected.ToString();
+        string overall = SaveManager.HasCompletedAllLevels && overallTime > 0f
+            ? Loc.F("GENEL SÜRE: {0}", LevelCatalog.FormatTime(overallTime))
+            : Loc.T("GENEL: TÜM LEVELLERİ BİTİR");
         if (summaryText != null)
-            summaryText.text = $"{highest}/{LevelCatalog.LevelCount} Bölüm    |    {suns} Güneş    |    {score:N0} Skor";
+            summaryText.text = Loc.F("{0}/{1} Bölüm    |    {2} Güneş    |    {3}",
+                highest, LevelCatalog.LevelCount, suns, overall);
 
         if (continueLabel != null)
         {
             bool fresh = SaveManager.CompletedLevelCount == 0 && highest <= 1;
-            continueLabel.text = fresh ? "▶  Oyna (Seviye 1)" : $"▶  Devam Et (Seviye {highest})";
+            continueLabel.text = fresh
+                ? Loc.T("▶  Oyna (Seviye 1)")
+                : Loc.F("▶  Devam Et (Seviye {0})", highest);
         }
     }
 
@@ -370,7 +385,7 @@ public class MainMenuUI : MonoBehaviour
             StopCoroutine(quitConfirmCoroutine);
             quitConfirmCoroutine = null;
         }
-        if (quitLabel != null) quitLabel.text = "Çıkış";
+        if (quitLabel != null) quitLabel.text = Loc.T("Çıkış");
         MenuQuitTrapSequence.SetArmedShake(false);
     }
 
@@ -393,7 +408,7 @@ public class MainMenuUI : MonoBehaviour
         if (!quitConfirmArmed)
         {
             quitConfirmArmed = true;
-            if (quitLabel != null) quitLabel.text = "Emin misin?";
+            if (quitLabel != null) quitLabel.text = Loc.T("Emin misin?");
             MenuQuitTrapSequence.SetArmedShake(true);
             GameAudioManager.PlaySfx(SoundId.UiBack);
             if (quitConfirmCoroutine != null) StopCoroutine(quitConfirmCoroutine);
@@ -436,11 +451,11 @@ public class MainMenuUI : MonoBehaviour
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "Bölüm Seçimi", 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            "Title", card, Loc.T("Bölüm Seçimi"), 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(640f, 54f), new Vector2(374f, -52f));
 
         RuntimeUIFactory.CreateLabel(
-            "Subtitle", card, "Bir bölüm seç ve Zagros macerasına devam et", 22,
+            "Subtitle", card, Loc.T("Bir bölüm seç ve Zagros macerasına devam et"), 22,
             RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(820f, 32f), new Vector2(464f, -98f));
 
@@ -459,7 +474,7 @@ public class MainMenuUI : MonoBehaviour
             levelCards.Add(CreateLevelCard(gridRect, level));
 
         RuntimeUIFactory.CreateButton(
-            "BackButton", card, "Geri", new Vector2(0.5f, 0f), new Vector2(380f, 70f),
+            "BackButton", card, Loc.T("Geri"), new Vector2(0.5f, 0f), new Vector2(380f, 70f),
             new Vector2(0f, 54f), UIButtonStyle.Secondary, CloseLevelSelect, 28);
 
         levelPanel = overlay.gameObject;
@@ -492,7 +507,7 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(120f, 48f), new Vector2(88f, -40f));
 
         Text status = RuntimeUIFactory.CreateLabel(
-            "Status", card, "Açık", 19, RuntimeUIFactory.Gold, TextAnchor.MiddleRight,
+            "Status", card, Loc.T("Açık"), 19, RuntimeUIFactory.Gold, TextAnchor.MiddleRight,
             new Vector2(1f, 1f), new Vector2(210f, 30f), new Vector2(-128f, -40f));
 
         Text theme = RuntimeUIFactory.CreateLabel(
@@ -506,11 +521,11 @@ public class MainMenuUI : MonoBehaviour
         theme.lineSpacing = 1.0f;
 
         Text bestTime = RuntimeUIFactory.CreateLabel(
-            "BestTime", card, "En İyi: --:--.-", 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            "BestTime", card, Loc.T("EN İYİ: --:--.-"), 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
             new Vector2(0f, 0f), new Vector2(342f, 28f), new Vector2(199f, 54f));
 
         Text sunScore = RuntimeUIFactory.CreateLabel(
-            "SunScore", card, "Güneş -  |  Skor -", 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            "SunScore", card, Loc.T("GÜNEŞ -  •  SKOR -"), 19, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
             new Vector2(0f, 0f), new Vector2(342f, 28f), new Vector2(199f, 26f));
 
         RectTransform badgeRect = RuntimeUIFactory.CreateRect(
@@ -549,20 +564,20 @@ public class MainMenuUI : MonoBehaviour
 
             view.number.color = unlocked ? RuntimeUIFactory.Gold : new Color(0.38f, 0.40f, 0.48f);
             view.theme.color = unlocked ? RuntimeUIFactory.TextLight : new Color(0.45f, 0.47f, 0.55f);
-            view.status.text = !unlocked ? "KİLİTLİ" : (save.completed ? "TAMAMLANDI" : "AÇIK");
+            view.status.text = !unlocked ? Loc.T("KİLİTLİ") : (save.completed ? Loc.T("TAMAMLANDI") : Loc.T("Açık"));
             view.status.color = !unlocked
                 ? new Color(0.78f, 0.34f, 0.34f)
                 : (save.completed ? RuntimeUIFactory.Green : RuntimeUIFactory.Gold);
 
             view.bestTime.text = save.HasBestTime
-                ? "EN İYİ: " + LevelCatalog.FormatTime(save.bestTimeSeconds)
-                : "EN İYİ: --:--.-";
+                ? Loc.F("EN İYİ: {0}", LevelCatalog.FormatTime(save.bestTimeSeconds))
+                : Loc.T("EN İYİ: --:--.-");
             view.bestTime.color = unlocked ? RuntimeUIFactory.TextMuted : new Color(0.34f, 0.36f, 0.44f);
 
             string suns = save.totalSunsInLevel > 0
-                ? $"GÜNEŞ {save.bestSunsCollected}/{save.totalSunsInLevel}"
-                : "GÜNEŞ -";
-            string score = save.bestScore > 0 ? $"SKOR {save.bestScore}" : "SKOR -";
+                ? Loc.F("GÜNEŞ {0}/{1}", save.bestSunsCollected, save.totalSunsInLevel)
+                : Loc.T("GÜNEŞ -");
+            string score = save.bestScore > 0 ? Loc.F("SKOR {0}", save.bestScore) : Loc.T("SKOR -");
             view.sunScore.text = suns + "  •  " + score;
             view.sunScore.color = unlocked ? RuntimeUIFactory.TextMuted : new Color(0.34f, 0.36f, 0.44f);
 
@@ -664,14 +679,15 @@ public class MainMenuUI : MonoBehaviour
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "Liderlik Tablosu", 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            "Title", card, Loc.T("Liderlik Tablosu"), 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(640f, 54f), new Vector2(374f, -52f));
 
         RuntimeUIFactory.CreateButton(
-            "OverallLeaderboardButton", card, "★ Genel Skor",
+            "OverallLeaderboardButton", card, Loc.T("★ Genel Sıralama"),
             new Vector2(1f, 1f), new Vector2(300f, 64f), new Vector2(-204f, -56f),
             UIButtonStyle.Highlight, () =>
             {
+                LeaderboardService.CancelPendingBackgroundFetches();
                 leaderboardLevel = 0;
                 if (leaderboardGridView != null) leaderboardGridView.SetActive(false);
                 if (leaderboardDetailView != null) leaderboardDetailView.SetActive(true);
@@ -683,7 +699,7 @@ public class MainMenuUI : MonoBehaviour
             "GridView", card, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
         RuntimeUIFactory.CreateLabel(
-            "GridSubtitle", gridView, "Bir bölüm seç ve ilk 10 oyuncuyu gör", 21,
+            "GridSubtitle", gridView, Loc.T("Bir bölüm seç ve ilk 10 oyuncuyu gör"), 21,
             RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(820f, 30f), new Vector2(464f, -98f));
 
@@ -715,8 +731,11 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(-240f, -138f), UIButtonStyle.Secondary, () => ChangeLeaderboardLevel(-1), 26);
 
         leaderboardLevelLabel = RuntimeUIFactory.CreateLabel(
-            "LevelLabel", detail, "SEVİYE 01", 30, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(360f, 52f), new Vector2(0f, -138f));
+            "LevelLabel", detail, Loc.F("SEVİYE {0:00}", 1), 30, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(400f, 52f), new Vector2(0f, -138f));
+        leaderboardLevelLabel.resizeTextForBestFit = true;
+        leaderboardLevelLabel.resizeTextMinSize = 18;
+        leaderboardLevelLabel.resizeTextMaxSize = 30;
 
         RuntimeUIFactory.CreateButton(
             "NextLevelButton", detail, "▶", new Vector2(0.5f, 1f), new Vector2(68f, 52f),
@@ -735,11 +754,11 @@ public class MainMenuUI : MonoBehaviour
         RuntimeUIFactory.CreateSubCard(ownBox, 0.96f, false);
 
         RuntimeUIFactory.CreateLabel(
-            "OwnRankTitle", ownBox, "SENİN DERECEN", 16, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            "OwnRankTitle", ownBox, Loc.T("SENİN DERECEN"), 16, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(420f, 24f), new Vector2(232f, -16f));
 
         leaderboardOwnText = RuntimeUIFactory.CreateLabel(
-            "OwnRankValue", ownBox, "Sıralama: -   •   Süre: --:--.--", 20, RuntimeUIFactory.TextLight,
+            "OwnRankValue", ownBox, Loc.T("Sıralama: -   •   Süre: --:--.--"), 20, RuntimeUIFactory.TextLight,
             TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(870f, 28f), new Vector2(457f, 18f));
 
         leaderboardStatus = RuntimeUIFactory.CreateLabel(
@@ -748,11 +767,11 @@ public class MainMenuUI : MonoBehaviour
 
         // ---------- Ortak alt butonlar ----------
         RuntimeUIFactory.CreateButton(
-            "RefreshButton", card, "YENİLE", new Vector2(0.5f, 0f), new Vector2(290f, 60f),
+            "RefreshButton", card, Loc.T("YENİLE"), new Vector2(0.5f, 0f), new Vector2(290f, 60f),
             new Vector2(-164f, 54f), UIButtonStyle.Secondary, () => RefreshLeaderboard(true), 23);
 
         RuntimeUIFactory.CreateButton(
-            "BackButton", card, "GERİ", new Vector2(0.5f, 0f), new Vector2(290f, 60f),
+            "BackButton", card, Loc.T("Geri"), new Vector2(0.5f, 0f), new Vector2(290f, 60f),
             new Vector2(164f, 54f), UIButtonStyle.Secondary, LeaderboardBack, 23);
 
         leaderboardGridView = gridView.gameObject;
@@ -865,6 +884,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void CloseLeaderboard()
     {
+        LeaderboardService.CancelPendingBackgroundFetches();
         if (leaderboardPanel != null)
             leaderboardPanel.SetActive(false);
     }
@@ -888,6 +908,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void OpenLeaderboardLevel(int level)
     {
+        LeaderboardService.CancelPendingBackgroundFetches();
         leaderboardLevel = Mathf.Clamp(level, 1, LevelCatalog.LevelCount);
         leaderboardGridView.SetActive(false);
         leaderboardDetailView.SetActive(true);
@@ -919,13 +940,16 @@ public class MainMenuUI : MonoBehaviour
             int requested = level;
             LeaderboardService.FetchLeaderboard(requested, result =>
             {
-                leaderboardCache[requested] = result;
-                leaderboardCacheTime[requested] = Time.unscaledTime;
+                if (result != null && result.success)
+                {
+                    leaderboardCache[requested] = result;
+                    leaderboardCacheTime[requested] = Time.unscaledTime;
+                }
 
                 if (leaderboardPanel == null || !leaderboardPanel.activeSelf) return;
                 if (requested - 1 < leaderboardCards.Count)
                     ApplyWinnerToCard(leaderboardCards[requested - 1], result);
-            });
+            }, highPriority: false);
         }
     }
 
@@ -951,7 +975,7 @@ public class MainMenuUI : MonoBehaviour
         }
         else
         {
-            card.winner.text = result != null && result.success ? "HENÜZ BİRİNCİ YOK" : "---";
+            card.winner.text = result != null && result.success ? Loc.T("HENÜZ BİRİNCİ YOK") : "---";
             card.winner.color = RuntimeUIFactory.TextMuted;
             card.time.text = "";
         }
@@ -972,6 +996,20 @@ public class MainMenuUI : MonoBehaviour
 
         UpdateLeaderboardHeader();
 
+        // Genel sıralama (overall): tüm bölümler bitmeden oyuncu sıralamaya girmez.
+        if (leaderboardLevel == 0 && !SaveManager.HasCompletedAllLevels)
+        {
+            for (int i = 0; i < leaderboardRows.Count; i++)
+                leaderboardRows[i].root.SetActive(false);
+            SetOwnRank("-", "-");
+            if (leaderboardStatus != null)
+            {
+                leaderboardStatus.text = Loc.T("Bütün levelleri bitir, sonra sıralamaya gir.");
+                leaderboardStatus.color = RuntimeUIFactory.Gold;
+            }
+            return;
+        }
+
         if (!force
             && leaderboardCache.TryGetValue(leaderboardLevel, out LeaderboardService.Result cached)
             && Time.unscaledTime - leaderboardCacheTime[leaderboardLevel] < LeaderboardCacheSeconds)
@@ -985,8 +1023,11 @@ public class MainMenuUI : MonoBehaviour
         int requestedLevel = leaderboardLevel;
         System.Action<LeaderboardService.Result> handleResult = result =>
         {
-            leaderboardCache[requestedLevel] = result;
-            leaderboardCacheTime[requestedLevel] = Time.unscaledTime;
+            if (result != null && result.success)
+            {
+                leaderboardCache[requestedLevel] = result;
+                leaderboardCacheTime[requestedLevel] = Time.unscaledTime;
+            }
 
             // Panel kapandıysa veya başka seviyeye geçildiyse UI'ya dokunma.
             if (leaderboardPanel == null || !leaderboardPanel.activeSelf || requestedLevel != leaderboardLevel
@@ -997,9 +1038,9 @@ public class MainMenuUI : MonoBehaviour
         };
 
         if (requestedLevel == 0)
-            LeaderboardService.FetchOverallLeaderboard(handleResult);
+            LeaderboardService.FetchOverallLeaderboard(handleResult, highPriority: true);
         else
-            LeaderboardService.FetchLeaderboard(requestedLevel, handleResult);
+            LeaderboardService.FetchLeaderboard(requestedLevel, handleResult, highPriority: true);
     }
 
     private void UpdateLeaderboardHeader()
@@ -1007,14 +1048,19 @@ public class MainMenuUI : MonoBehaviour
         if (leaderboardLevel == 0)
         {
             if (leaderboardLevelLabel != null)
-                leaderboardLevelLabel.text = "GENEL SKOR (OVERALL)";
+                leaderboardLevelLabel.text = Loc.T("GENEL SIRALAMA (TOPLAM SÜRE)");
             if (leaderboardSubtitle != null)
-                leaderboardSubtitle.text = $"TÜM BÖLÜMLER TOPLAM SKORU  •  SENİN SKORUN: {SaveManager.OverallScore:N0}";
+            {
+                float overallTime = SaveManager.OverallTimeSeconds;
+                leaderboardSubtitle.text = SaveManager.HasCompletedAllLevels && overallTime > 0f
+                    ? Loc.F("TÜM BÖLÜMLER TOPLAM SÜRESİ  •  SENİN TOPLAM SÜREN: {0}", LevelCatalog.FormatTime(overallTime))
+                    : Loc.T("Bütün levelleri bitir, sonra sıralamaya gir!");
+            }
             return;
         }
 
         if (leaderboardLevelLabel != null)
-            leaderboardLevelLabel.text = "SEVİYE " + leaderboardLevel.ToString("00");
+            leaderboardLevelLabel.text = Loc.F("SEVİYE {0:00}", leaderboardLevel);
 
         if (leaderboardSubtitle != null)
             leaderboardSubtitle.text =
@@ -1025,7 +1071,7 @@ public class MainMenuUI : MonoBehaviour
     {
         if (leaderboardStatus != null)
         {
-            leaderboardStatus.text = "Liderlik tablosu yükleniyor...";
+            leaderboardStatus.text = Loc.T("Liderlik tablosu yükleniyor...");
             leaderboardStatus.color = RuntimeUIFactory.TextMuted;
         }
 
@@ -1041,11 +1087,11 @@ public class MainMenuUI : MonoBehaviour
         {
             string message = result != null && !string.IsNullOrEmpty(result.error)
                 ? result.error
-                : "Liderlik tablosu alınamadı.";
+                : Loc.T("Liderlik tablosu alınamadı.");
 
             if (leaderboardStatus != null)
             {
-                leaderboardStatus.text = message + "  •  Oyun oynanmaya devam eder.";
+                leaderboardStatus.text = message;
                 leaderboardStatus.color = new Color(1f, 0.58f, 0.58f);
             }
 
@@ -1059,8 +1105,8 @@ public class MainMenuUI : MonoBehaviour
         if (leaderboardStatus != null)
         {
             leaderboardStatus.text = result.entries.Count == 0
-                ? "Bu bölümde henüz skor yok. İlk sen ol!"
-                : "İlk " + result.entries.Count + " oyuncu gösteriliyor.";
+                ? Loc.T("Bu bölümde henüz skor yok. İlk sen ol!")
+                : Loc.F("İlk {0} oyuncu gösteriliyor.", result.entries.Count);
             leaderboardStatus.color = RuntimeUIFactory.TextMuted;
         }
 
@@ -1076,8 +1122,9 @@ public class MainMenuUI : MonoBehaviour
             row.name.text = entry.displayName;
             if (leaderboardLevel == 0)
             {
-                int pts = entry.score > 0 ? entry.score : entry.timeMs;
-                row.time.text = $"{pts:N0} PUAN";
+                // Genel sıralama toplam süreye göre (düşük olan iyi) sıralanır.
+                int overallMs = entry.timeMs > 0 ? entry.timeMs : entry.score;
+                row.time.text = LeaderboardService.FormatTime(overallMs);
             }
             else
             {
@@ -1090,15 +1137,25 @@ public class MainMenuUI : MonoBehaviour
         {
             SetOwnRank("#" + result.localPlayer.rank, LeaderboardService.FormatTime(result.localPlayer.timeMs));
         }
+        else if (leaderboardLevel == 0)
+        {
+            float overallTime = SaveManager.OverallTimeSeconds;
+            string localOverall = overallTime > 0f
+                ? LevelCatalog.FormatTime(overallTime)
+                : "-";
+            SetOwnRank(Loc.T("İlk 10 dışında"), localOverall + " (yerel)");
+        }
         else
         {
             // Worker şu an yalnızca ilk 10'u döndürüyor; oyuncu ilk 10'da değilse
             // sunucudaki sırası bu API'den bilinemez (uydurmuyoruz).
             LevelSaveData saved = SaveManager.GetLevel(leaderboardLevel);
-            string localBest = saved.HasBestTime
-                ? LeaderboardService.FormatTime(Mathf.RoundToInt(saved.bestTimeSeconds * 1000f))
-                : "-";
-            SetOwnRank("İlk 10 dışında", localBest + " (yerel)");
+            string localBest = saved.HasBestEffectiveTime
+                ? LeaderboardService.FormatTime(Mathf.RoundToInt(saved.bestEffectiveTimeSeconds * 1000f))
+                : (saved.HasBestTime
+                    ? LeaderboardService.FormatTime(Mathf.RoundToInt(saved.bestTimeSeconds * 1000f))
+                    : "-");
+            SetOwnRank(Loc.T("İlk 10 dışında"), localBest + " (yerel)");
         }
     }
 
@@ -1120,7 +1177,7 @@ public class MainMenuUI : MonoBehaviour
     private void SetOwnRank(string rank, string time)
     {
         if (leaderboardOwnText != null)
-            leaderboardOwnText.text = "Sıralama: " + rank + "   •   Süre: " + time;
+            leaderboardOwnText.text = Loc.F("Sıralama: {0}   •   Süre: {1}", rank, time);
     }
 
     private void OpenLevelSelect()

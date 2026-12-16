@@ -39,6 +39,6 @@ public class TutorialHint : MonoBehaviour
 
         shown = true;
         if (LevelHUD.Instance != null && !string.IsNullOrEmpty(message))
-            LevelHUD.Instance.ShowToast(message, duration);
+            LevelHUD.Instance.ShowToast(Loc.T(message), duration);
     }
 }

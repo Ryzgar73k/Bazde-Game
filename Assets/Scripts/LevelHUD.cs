@@ -27,6 +27,7 @@ public class LevelHUD : MonoBehaviour
     private int totalCheckpoints;
     private int activeCheckpointIndex;
     private float elapsedTime;
+    private bool isTutorialMode;
 
     private GameObject canvasGO;
     private RectTransform canvasRect;
@@ -66,6 +67,10 @@ public class LevelHUD : MonoBehaviour
 
         if (string.IsNullOrEmpty(levelLabel))
             levelLabel = SceneManager.GetActiveScene().name.ToUpperInvariant();
+        levelLabel = Loc.LevelLabel(levelLabel);
+
+        // Eğitim bölümünde süre, can/ölüm ve güneş sayacı gösterilmez; amaç sadece oyunu tanıtmak.
+        isTutorialMode = LevelCatalog.IsTutorialScene(SceneManager.GetActiveScene().name);
 
         BuildUI();
         RefreshText();
@@ -89,12 +94,15 @@ public class LevelHUD : MonoBehaviour
             return;
         }
 
-        elapsedTime += Time.deltaTime;
-        if (timerText != null)
+        if (!isTutorialMode)
         {
-            int min = Mathf.FloorToInt(elapsedTime / 60f);
-            float sec = elapsedTime % 60f;
-            timerText.text = string.Format("{0:00}:{1:00.0}", min, sec);
+            elapsedTime += Time.deltaTime;
+            if (timerText != null)
+            {
+                int min = Mathf.FloorToInt(elapsedTime / 60f);
+                float sec = elapsedTime % 60f;
+                timerText.text = string.Format("{0:00}:{1:00.0}", min, sec);
+            }
         }
 
         // Sağ üstteki 21 köşeli Kürdistan güneşi canlı şekilde yavaşça döner
@@ -123,7 +131,7 @@ public class LevelHUD : MonoBehaviour
         if (cp == null) return;
         activeCheckpointIndex = Mathf.Max(activeCheckpointIndex, cp.checkpointIndex);
         RefreshText();
-        ShowToast($"Checkpoint {cp.checkpointIndex}", 1.4f, DefaultToastColor);
+        ShowToast(Loc.F("Checkpoint {0}", cp.checkpointIndex), 1.4f, DefaultToastColor);
     }
 
     private void HandlePlayerDied(PlayerController _, DeathCause cause, Vector3 __)
@@ -132,7 +140,7 @@ public class LevelHUD : MonoBehaviour
         RefreshText();
 
         if (cause == DeathCause.SpikeTrap)
-            ShowToast("Diken Tuzağı!", 1.0f, DeathToastColor);
+            ShowToast(Loc.T("Diken Tuzağı!"), 1.0f, DeathToastColor);
     }
 
     public void SetHudVisible(bool visible)
@@ -302,6 +310,13 @@ public class LevelHUD : MonoBehaviour
 
         canvasRect = canvasGO.GetComponent<RectTransform>();
 
+        if (isTutorialMode)
+        {
+            // Eğitimde yalnızca bilgilendirme toast'ı (düğme/köprü geri bildirimi) kurulur.
+            BuildToast();
+            return;
+        }
+
         // ------------------------------------------------------------------
         // SOL ÜST (Kutusuz): Kalplerin hemen altında bölüm adı & checkpoint
         // ------------------------------------------------------------------
@@ -349,6 +364,11 @@ public class LevelHUD : MonoBehaviour
             "Collectibles", sunBadgeRect, "0/0", 36, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
             new Vector2(0f, 0.5f), new Vector2(140f, 48f), new Vector2(142f, 0f));
 
+        BuildToast();
+    }
+
+    private void BuildToast()
+    {
         // ------------------------------------------------------------------
         // ÜST ORTA ALTINDA HAFİF BİLDİRİM (Sadece Checkpoint / Tuzak — Güneş yok!)
         // ------------------------------------------------------------------

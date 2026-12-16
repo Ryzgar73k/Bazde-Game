@@ -26,16 +26,16 @@ public static class PlayerNameModalUI
             new Vector2(0.5f, 1f), new Vector2(60f, 60f), new Vector2(0f, -52f));
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "OYUNCU ADINI BELİRLE", 38, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
+            "Title", card, Loc.T("OYUNCU ADINI BELİRLE"), 38, RuntimeUIFactory.Gold, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(740f, 50f), new Vector2(0f, -112f));
 
         RuntimeUIFactory.CreateLabel(
-            "Subtitle", card, "Liderlik tablosunda bu isimle görüneceksin (3–16 karakter)", 19,
+            "Subtitle", card, Loc.T("Liderlik tablosunda bu isimle görüneceksin (3–16 karakter)"), 19,
             RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(740f, 32f), new Vector2(0f, -154f));
 
         InputField input = RuntimeUIFactory.CreateInputField(
-            "NameInput", card, "Örn: ZagrosKartali",
+            "NameInput", card, Loc.T("Örn: ZagrosKartali"),
             new Vector2(0.5f, 1f), new Vector2(620f, 68f), new Vector2(0f, -222f),
             PlayFabLoginManager.MaxNameLength, 26);
 
@@ -51,13 +51,13 @@ public static class PlayerNameModalUI
         float saveW = allowCancel ? 290f : 360f;
 
         saveBtn = RuntimeUIFactory.CreateButton(
-            "SaveNameButton", card, "KAYDET",
+            "SaveNameButton", card, Loc.T("KAYDET"),
             new Vector2(0.5f, 0f), new Vector2(saveW, 68f), new Vector2(saveX, 72f),
             UIButtonStyle.Highlight, () =>
             {
                 if (saveBtn != null) saveBtn.interactable = false;
                 feedback.color = RuntimeUIFactory.Gold;
-                feedback.text = "Kaydediliyor...";
+                feedback.text = Loc.T("Kaydediliyor...");
 
                 PlayFabLoginManager.SetDisplayName(input.text, (ok, msg) =>
                 {
@@ -72,7 +72,7 @@ public static class PlayerNameModalUI
                     else
                     {
                         feedback.color = new Color(1f, 0.45f, 0.45f);
-                        feedback.text = msg ?? "İsim kaydedilemedi.";
+                        feedback.text = msg ?? Loc.T("İsim kaydedilemedi.");
                         if (saveBtn != null) saveBtn.interactable = true;
                     }
                 });
@@ -81,7 +81,7 @@ public static class PlayerNameModalUI
         if (allowCancel)
         {
             RuntimeUIFactory.CreateButton(
-                "CancelNameButton", card, "VAZGEÇ",
+                "CancelNameButton", card, Loc.T("VAZGEÇ"),
                 new Vector2(0.5f, 0f), new Vector2(290f, 68f), new Vector2(158f, 72f),
                 UIButtonStyle.Secondary, () =>
                 {

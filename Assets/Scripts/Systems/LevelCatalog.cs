@@ -9,6 +9,13 @@ public static class LevelCatalog
     public const int LevelCount = 12;
     public const string MainMenuSceneName = "MainMenu";
     public const string FirstLevelSceneName = "Level1";
+    public const string TutorialSceneName = "Tutorial";
+
+    /// <summary>Eğitim bölümü mü? Eğitimde can, süre, skor gibi rekabet öğeleri gösterilmez.</summary>
+    public static bool IsTutorialScene(string sceneName)
+    {
+        return string.Equals(sceneName, TutorialSceneName, System.StringComparison.OrdinalIgnoreCase);
+    }
 
     // 0 elemanı kullanılmaz; indeks = bölüm numarası.
     private static readonly string[] ThemeNames =
@@ -35,8 +42,8 @@ public static class LevelCatalog
 
     public static string GetThemeName(int levelIndex)
     {
-        if (levelIndex < 1 || levelIndex > LevelCount) return "Bilinmeyen Bölüm";
-        return ThemeNames[levelIndex];
+        if (levelIndex < 1 || levelIndex > LevelCount) return Loc.T("Bilinmeyen Bölüm");
+        return Loc.T(ThemeNames[levelIndex]);
     }
 
     /// <summary>"Level5" gibi bir sahne adından 1..10 arası bölüm numarası çıkarır.</summary>

@@ -16,23 +16,23 @@ public static class SettingsPanelUI
             "SettingsOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.74f), false, true);
 
-        const float cardHeight = 770f;
+        const float cardHeight = 850f;
         RectTransform card = RuntimeUIFactory.CreateRect(
             "SettingsCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(1640f, cardHeight), Vector2.zero);
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "Ayarlar", 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            "Title", card, Loc.T("Ayarlar"), 46, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(540f, 54f), new Vector2(335f, -52f));
 
         RuntimeUIFactory.CreateLabel(
-            "Subtitle", card, "Ses, kamera ve dokunmatik kontroller", 21, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
+            "Subtitle", card, Loc.T("Ses, kamera ve dokunmatik kontroller"), 21, RuntimeUIFactory.TextMuted, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(680f, 30f), new Vector2(405f, -96f));
 
         RectTransform divider = RuntimeUIFactory.CreateRect(
             "Divider", card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(2f, 430f), new Vector2(0f, -10f));
+            new Vector2(2f, 500f), new Vector2(0f, -10f));
         RuntimeUIFactory.CreateImage(divider, new Color(1f, 1f, 1f, 0.14f), false, false);
 
         const float leftColumnX = -388f;
@@ -42,13 +42,14 @@ public static class SettingsPanelUI
         const float row1Y = -318f;
         const float row2Y = -410f;
         const float row3Y = -502f;
+        const float row4Y = -594f;
 
         RuntimeUIFactory.CreateLabel(
-            "LeftSectionHeader", card, "Ses Ayarları", 26, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            "LeftSectionHeader", card, Loc.T("Ses Ayarları"), 26, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
             new Vector2(0.5f, 1f), new Vector2(680f, 40f), new Vector2(leftColumnX, sectionHeaderY));
 
         RuntimeUIFactory.CreateLabel(
-            "RightSectionHeader", card, "Kontrol Ayarları", 26, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
+            "RightSectionHeader", card, Loc.T("Kontrol Ayarları"), 26, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
             new Vector2(0.5f, 1f), new Vector2(680f, 40f), new Vector2(rightColumnX, sectionHeaderY));
 
         void AddSliderRow(float columnCenterX, string label, float min, float max, float value, float y,
@@ -103,17 +104,17 @@ public static class SettingsPanelUI
 
         // --- Sol kolon: ses ayarları ---
         RuntimeUIFactory.CreateLabel(
-            "MuteLabel", card, "Ses Durumu", 24, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
+            "MuteLabel", card, Loc.T("Ses Durumu"), 24, RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
             new Vector2(0.5f, 1f), new Vector2(260f, 44f), new Vector2(leftColumnX - 210f, row0Y));
 
         Button muteButton = RuntimeUIFactory.CreateButton(
-            "MuteButton", card, "Ses Açık", new Vector2(0.5f, 1f), new Vector2(386f, 66f),
+            "MuteButton", card, Loc.T("Ses Açık"), new Vector2(0.5f, 1f), new Vector2(386f, 66f),
             new Vector2(leftColumnX + 148f, row0Y), RuntimeUIFactory.Green, null, 24);
 
         void RefreshMuteButton()
         {
             bool muted = SaveManager.Settings.isMuted;
-            RuntimeUIFactory.SetButtonLabel(muteButton, muted ? "Ses Kapalı" : "Ses Açık");
+            RuntimeUIFactory.SetButtonLabel(muteButton, muted ? Loc.T("Ses Kapalı") : Loc.T("Ses Açık"));
             RuntimeUIFactory.SetButtonStyle(
                 muteButton,
                 muted ? UIButtonStyle.Danger : UIButtonStyle.Primary);
@@ -126,39 +127,44 @@ public static class SettingsPanelUI
         });
         RefreshMuteButton();
 
-        AddSliderRow(leftColumnX, "Genel Ses", 0f, 1f, SaveManager.Settings.masterVolume, row1Y,
+        AddSliderRow(leftColumnX, Loc.T("Genel Ses"), 0f, 1f, SaveManager.Settings.masterVolume, row1Y,
             LevelCatalog.FormatPercent, v => SaveManager.SetMasterVolume(v, false));
 
-        AddSliderRow(leftColumnX, "Efekt Sesi", 0f, 1f, SaveManager.Settings.sfxVolume, row2Y,
+        AddSliderRow(leftColumnX, Loc.T("Efekt Sesi"), 0f, 1f, SaveManager.Settings.sfxVolume, row2Y,
             LevelCatalog.FormatPercent, v => SaveManager.SetSfxVolume(v, false));
 
-        AddSliderRow(leftColumnX, "Müzik", 0f, 1f, SaveManager.Settings.musicVolume, row3Y,
+        AddSliderRow(leftColumnX, Loc.T("Müzik"), 0f, 1f, SaveManager.Settings.musicVolume, row3Y,
             LevelCatalog.FormatPercent, v => SaveManager.SetMusicVolume(v, false));
 
         // --- Sağ kolon: kontrol ayarları ---
-        AddSliderRow(rightColumnX, "Hassasiyet", 0.4f, 2f, SaveManager.Settings.cameraSensitivity, row0Y,
+        AddSliderRow(rightColumnX, Loc.T("Hassasiyet"), 0.4f, 2f, SaveManager.Settings.cameraSensitivity, row0Y,
             v => v.ToString("0.00") + "x", v => SaveManager.SetCameraSensitivity(v, false));
 
-        AddChoiceRow(rightColumnX, "Kamera Takibi",
-            new[] { "Otomatik", "Manuel" },
+        AddChoiceRow(rightColumnX, Loc.T("Kamera Takibi"),
+            new[] { Loc.T("Otomatik"), Loc.T("Manuel") },
             () => ControlSettings.AutoCamera ? 0 : 1,
             i => ControlSettings.AutoCamera = i == 0, row1Y);
 
-        AddChoiceRow(rightColumnX, "Zıplama Modu",
-            new[] { "Tek Buton", "İki Buton" },
+        AddChoiceRow(rightColumnX, Loc.T("Zıplama Modu"),
+            new[] { Loc.T("Tek Buton"), Loc.T("İki Buton") },
             () => (int)ControlSettings.JumpMode,
             i => ControlSettings.JumpMode = (JumpControlMode)i, row2Y);
 
-        AddChoiceRow(rightColumnX, "Joystick Modu",
-            new[] { "Sabit", "Dinamik" },
+        AddChoiceRow(rightColumnX, Loc.T("Joystick Modu"),
+            new[] { Loc.T("Sabit"), Loc.T("Dinamik") },
             () => (int)ControlSettings.JoystickMode,
             i => ControlSettings.JoystickMode = (JoystickControlMode)i, row3Y);
+
+        AddChoiceRow(rightColumnX, Loc.T("Dil"),
+            new[] { Loc.T("Kürtçe"), Loc.T("Türkçe") },
+            () => Loc.CurrentLanguage == Loc.Language.Turkish ? 1 : 0,
+            i => Loc.CurrentLanguage = i == 1 ? Loc.Language.Turkish : Loc.Language.Kurdish, row4Y);
 
         // --- Alt butonlar ---
         if (allowResetProgress)
         {
             Button resetButton = RuntimeUIFactory.CreateButton(
-                "ResetProgressButton", card, "İlerlemeyi Sıfırla", new Vector2(0.5f, 0f), new Vector2(400f, 72f),
+                "ResetProgressButton", card, Loc.T("İlerlemeyi Sıfırla"), new Vector2(0.5f, 0f), new Vector2(400f, 72f),
                 new Vector2(-224f, 72f), RuntimeUIFactory.Red, null, 25);
             RuntimeUIFactory.SetButtonStyle(resetButton, UIButtonStyle.Danger);
 
@@ -177,13 +183,13 @@ public static class SettingsPanelUI
         if (allowResetProgress)
         {
             closeButton = RuntimeUIFactory.CreateButton(
-                "CloseButton", card, "Kapat", new Vector2(0.5f, 0f), new Vector2(400f, 72f),
+                "CloseButton", card, Loc.T("Kapat"), new Vector2(0.5f, 0f), new Vector2(400f, 72f),
                 new Vector2(224f, 72f), RuntimeUIFactory.ButtonDark, () => Close(), 27);
         }
         else
         {
             closeButton = RuntimeUIFactory.CreateButton(
-                "CloseButton", card, "Kapat", new Vector2(0.5f, 0f), new Vector2(420f, 72f),
+                "CloseButton", card, Loc.T("Kapat"), new Vector2(0.5f, 0f), new Vector2(420f, 72f),
                 new Vector2(0f, 72f), RuntimeUIFactory.ButtonDark, () => Close(), 27);
         }
         RuntimeUIFactory.SetButtonStyle(closeButton, UIButtonStyle.Highlight);
@@ -206,17 +212,17 @@ public static class SettingsPanelUI
         RuntimeUIFactory.CreateImage(card, new Color(0.10f, 0.11f, 0.17f, 0.99f), true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "ConfirmTitle", card, "İLERLEMEYİ SIFIRLA", 34, RuntimeUIFactory.Red, TextAnchor.MiddleCenter,
+            "ConfirmTitle", card, Loc.T("İLERLEMEYİ SIFIRLA"), 34, RuntimeUIFactory.Red, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(700f, 60f), new Vector2(0f, -54f));
 
         RuntimeUIFactory.CreateLabel(
             "ConfirmMessage", card,
-            "Tüm seviye kilitleri, en iyi süreler ve skorlar silinecek.\nEmin misin?",
+            Loc.T("Tüm seviye kilitleri, en iyi süreler ve skorlar silinecek.\nEmin misin?"),
             22, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(700f, 100f), new Vector2(0f, 30f));
 
         Button confirmYes = RuntimeUIFactory.CreateButton(
-            "ConfirmYes", card, "EVET, SIFIRLA", new Vector2(0.5f, 0.5f), new Vector2(310f, 66f),
+            "ConfirmYes", card, Loc.T("EVET, SIFIRLA"), new Vector2(0.5f, 0.5f), new Vector2(310f, 66f),
             new Vector2(-175f, -100f), RuntimeUIFactory.Red, () =>
             {
                 SaveManager.ResetProgress();
@@ -226,7 +232,7 @@ public static class SettingsPanelUI
         RuntimeUIFactory.SetButtonStyle(confirmYes, UIButtonStyle.Danger);
 
         Button confirmNo = RuntimeUIFactory.CreateButton(
-            "ConfirmNo", card, "VAZGEÇ", new Vector2(0.5f, 0.5f), new Vector2(310f, 66f),
+            "ConfirmNo", card, Loc.T("VAZGEÇ"), new Vector2(0.5f, 0.5f), new Vector2(310f, 66f),
             new Vector2(175f, -100f), RuntimeUIFactory.ButtonDark, () =>
             {
                 if (overlay != null)

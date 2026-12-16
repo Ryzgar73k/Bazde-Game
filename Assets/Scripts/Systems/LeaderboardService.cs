@@ -13,8 +13,10 @@ using UnityEngine.Networking;
 /// kullanılır. Böylece HUD'da görünen süre ile gönderilen süre aynı kaynaktan gelir.
 ///
 /// Worker adresi: https://parkour-score-api.usaykk73.workers.dev
-///   POST /submit?level=N       (X-EntityToken + {"timeMs": ...})
-///   GET  /leaderboard?level=N  (X-EntityToken)
+///   POST /submit?level=N  (X-EntityToken + {"timeMs":..,"score":..,"overallTimeMs":..})
+///     Tüm süreler milisaniyedir; Level_*_Time ve Overall_Time istatistikleri ms tutar.
+///   GET  /leaderboard?level=N&mode=time|score|overall  (X-EntityToken)
+///     mode=overall -> Overall_Time (tüm bölümler tamamlanınca gönderilen toplam süre, ms)
 /// </summary>
 public static class LeaderboardService
 {
@@ -37,6 +39,7 @@ public static class LeaderboardService
         public int score;
         public string entityId;
         public bool isLocalPlayer;
+        public bool flaggedLocalPlayer;
     }
 
     /// <summary>Bir liderlik tablosu sorgusunun sonucu.</summary>
@@ -52,6 +55,21 @@ public static class LeaderboardService
 
     private static readonly Dictionary<int, int> inFlightLevels = new Dictionary<int, int>();
     private static LeaderboardServiceRunner runner;
+
+    // PlayFab /Server/GetLeaderboard istek limitine (API usage limits [400]) takılmamak için
+    // tüm tablo çekimleri tek kuyruk üzerinden sırayla ve aralıklı gönderilir.
+    private class QueuedFetch
+    {
+        public string url;
+        public bool highPriority;
+        public readonly List<Action<Result>> callbacks = new List<Action<Result>>();
+    }
+
+    private static readonly List<QueuedFetch> fetchQueue = new List<QueuedFetch>();
+    private static QueuedFetch activeFetch;
+    private static bool fetchWorkerRunning;
+    private const float MinDelayBetweenFetches = 0.45f;
+    private const float RateLimitRetryDelay = 2.0f;
 
     private static LeaderboardServiceRunner Runner
     {
@@ -93,20 +111,26 @@ public static class LeaderboardService
         if (level < 1 || level > LevelCatalog.LevelCount) return;
         if (timeSeconds <= 0f || float.IsNaN(timeSeconds) || float.IsInfinity(timeSeconds)) return;
 
-        int timeMs = Mathf.RoundToInt(timeSeconds * 1000f);
+        LevelSaveData saved = SaveManager.GetLevel(level);
+        // Bölüm süresi eksik güneş cezası (+10 sn/güneş) uygulanmış haliyle sıralanır.
+        float effective = ScoreCalculator.GetEffectiveTime(
+            timeSeconds, saved.bestSunsCollected, saved.totalSunsInLevel);
+        if (effective <= 0f) effective = timeSeconds;
+        int timeMs = Mathf.RoundToInt(effective * 1000f);
         if (timeMs <= 0) return;
 
         string submittedKey = SubmittedKeyPrefix + level;
         string pendingKey = PendingKeyPrefix + level;
 
-        // Aday = bu koşu, bekleyen gönderim ve kayıtlı en iyi sürenin en iyisi.
+        // Aday = bu koşu, bekleyen gönderim ve kayıtlı en iyi cezalı sürenin en iyisi.
         int candidate = timeMs;
 
         int pending = PlayerPrefs.GetInt(pendingKey, 0);
         if (pending > 0) candidate = Mathf.Min(candidate, pending);
 
-        LevelSaveData saved = SaveManager.GetLevel(level);
-        if (saved.HasBestTime)
+        if (saved.HasBestEffectiveTime)
+            candidate = Mathf.Min(candidate, Mathf.RoundToInt(saved.bestEffectiveTimeSeconds * 1000f));
+        else if (saved.HasBestTime)
             candidate = Mathf.Min(candidate, Mathf.RoundToInt(saved.bestTimeSeconds * 1000f));
 
         int submitted = PlayerPrefs.GetInt(submittedKey, 0);
@@ -125,39 +149,141 @@ public static class LeaderboardService
 
     public static void SubmitLevelResult(
         int level,
-        float timeSeconds,
+        float effectiveTimeSeconds,
         int score,
-        int overallScore,
+        int overallTimeMs,
         int suns,
         int totalSuns,
         int deaths)
     {
         if (level < 1 || level > LevelCatalog.LevelCount) return;
-        int timeMs = timeSeconds > 0f && !float.IsNaN(timeSeconds) && !float.IsInfinity(timeSeconds)
-            ? Mathf.RoundToInt(timeSeconds * 1000f)
+        // effectiveTimeSeconds eksik güneş cezası (+10 sn/güneş) uygulanmış süredir.
+        int timeMs = effectiveTimeSeconds > 0f && !float.IsNaN(effectiveTimeSeconds) && !float.IsInfinity(effectiveTimeSeconds)
+            ? Mathf.RoundToInt(effectiveTimeSeconds * 1000f)
             : 0;
         if (timeMs <= 0 && score <= 0) return;
+        // Genel (overall) süre yalnızca 12 bölümün tamamı bitmişse gönderilir.
+        if (overallTimeMs < 0 || !SaveManager.HasCompletedAllLevels) overallTimeMs = 0;
+        if (overallTimeMs == 0 && SaveManager.HasCompletedAllLevels)
+        {
+            float overall = SaveManager.OverallTimeSeconds;
+            if (overall > 0f) overallTimeMs = Mathf.RoundToInt(overall * 1000f);
+        }
 
         if (inFlightLevels.ContainsKey(level)) return;
         inFlightLevels[level] = timeMs;
-        Runner.StartCoroutine(SubmitFullRoutine(level, timeMs, score, overallScore, suns, totalSuns, deaths));
+        Runner.StartCoroutine(SubmitFullRoutine(level, timeMs, score, overallTimeMs, suns, totalSuns, deaths));
     }
 
-    public static void FetchOverallLeaderboard(Action<Result> onCompleted)
+    public static void FetchOverallLeaderboard(Action<Result> onCompleted, bool highPriority = true)
     {
-        Runner.StartCoroutine(FetchUrlRoutine(WorkerUrl + "/leaderboard?mode=overall&limit=20", onCompleted));
+        EnqueueFetch(WorkerUrl + "/leaderboard?mode=overall&limit=20", onCompleted, highPriority);
     }
 
     /// <summary>İlk 10 listesini (ve varsa oyuncunun kendi satırını) çeker.</summary>
-    public static void FetchLeaderboard(int level, Action<Result> onCompleted)
+    public static void FetchLeaderboard(int level, Action<Result> onCompleted, bool highPriority = false)
     {
         if (level < 1 || level > LevelCatalog.LevelCount)
         {
-            onCompleted?.Invoke(new Result { success = false, error = "Geçersiz bölüm numarası." });
+            onCompleted?.Invoke(new Result { success = false, error = Loc.T("Geçersiz bölüm numarası.") });
             return;
         }
 
-        Runner.StartCoroutine(FetchRoutine(level, onCompleted));
+        EnqueueFetch(WorkerUrl + "/leaderboard?level=" + level, onCompleted, highPriority);
+    }
+
+    /// <summary>
+    /// Henüz başlamamış arka plan (düşük öncelikli) kart isteklerini kuyruktan çıkarır.
+    /// Panel kapatıldığında veya belirli bir seviyeye girildiğinde gereksiz PlayFab isteğini önler.
+    /// </summary>
+    public static void CancelPendingBackgroundFetches()
+    {
+        for (int i = fetchQueue.Count - 1; i >= 0; i--)
+        {
+            if (!fetchQueue[i].highPriority)
+                fetchQueue.RemoveAt(i);
+        }
+    }
+
+    private static void EnqueueFetch(string url, Action<Result> onCompleted, bool highPriority)
+    {
+        // Aynı URL zaten işleniyorsa veya kuyruktaysa ikinci HTTP isteği atma; callback'i ekle.
+        if (activeFetch != null && activeFetch.url == url)
+        {
+            if (onCompleted != null) activeFetch.callbacks.Add(onCompleted);
+            return;
+        }
+
+        for (int i = 0; i < fetchQueue.Count; i++)
+        {
+            if (fetchQueue[i].url == url)
+            {
+                if (onCompleted != null) fetchQueue[i].callbacks.Add(onCompleted);
+                if (highPriority && !fetchQueue[i].highPriority)
+                {
+                    QueuedFetch existing = fetchQueue[i];
+                    existing.highPriority = true;
+                    fetchQueue.RemoveAt(i);
+                    fetchQueue.Insert(0, existing);
+                }
+                return;
+            }
+        }
+
+        var item = new QueuedFetch { url = url, highPriority = highPriority };
+        if (onCompleted != null) item.callbacks.Add(onCompleted);
+
+        if (highPriority)
+            fetchQueue.Insert(0, item);
+        else
+            fetchQueue.Add(item);
+
+        if (!fetchWorkerRunning)
+        {
+            fetchWorkerRunning = true;
+            Runner.StartCoroutine(ProcessFetchQueue());
+        }
+    }
+
+    private static IEnumerator ProcessFetchQueue()
+    {
+        while (fetchQueue.Count > 0)
+        {
+            QueuedFetch item = fetchQueue[0];
+            fetchQueue.RemoveAt(0);
+            activeFetch = item;
+
+            Result result = null;
+            yield return ExecuteFetchOnce(item.url, r => result = r);
+
+            // PlayFab anlık limitine (API usage limits) takıldıysa kısa süre bekleyip 1 kez daha dene.
+            if (result != null && !result.success && IsRateLimitError(result.error))
+            {
+                yield return new WaitForSecondsRealtime(RateLimitRetryDelay);
+                yield return ExecuteFetchOnce(item.url, r => result = r);
+            }
+
+            activeFetch = null;
+
+            for (int i = 0; i < item.callbacks.Count; i++)
+            {
+                try { item.callbacks[i]?.Invoke(result); }
+                catch (Exception ex) { Debug.LogException(ex); }
+            }
+
+            if (fetchQueue.Count > 0)
+                yield return new WaitForSecondsRealtime(MinDelayBetweenFetches);
+        }
+
+        fetchWorkerRunning = false;
+    }
+
+    private static bool IsRateLimitError(string error)
+    {
+        if (string.IsNullOrEmpty(error)) return false;
+        return error.IndexOf("API usage limits", StringComparison.OrdinalIgnoreCase) >= 0
+            || error.IndexOf("istek limiti", StringComparison.OrdinalIgnoreCase) >= 0
+            || error.IndexOf("HTTP 429", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     // ------------------------------------------------------------ İç işleyiş
@@ -232,14 +358,14 @@ public static class LeaderboardService
     }
 
     private static IEnumerator SubmitFullRoutine(
-        int level, int timeMs, int score, int overallScore, int suns, int totalSuns, int deaths)
+        int level, int timeMs, int score, int overallTimeMs, int suns, int totalSuns, int deaths)
     {
         yield return EnsureLogin();
 
         if (PlayFabLoginManager.IsLoggedIn && !string.IsNullOrEmpty(PlayFabLoginManager.EntityToken))
         {
             string url = WorkerUrl + "/submit?level=" + level;
-            string json = $"{{\"timeMs\":{timeMs},\"score\":{score},\"overallScore\":{overallScore},\"suns\":{suns},\"totalSuns\":{totalSuns},\"deaths\":{deaths}}}";
+            string json = $"{{\"timeMs\":{timeMs},\"score\":{score},\"overallTimeMs\":{overallTimeMs},\"suns\":{suns},\"totalSuns\":{totalSuns},\"deaths\":{deaths}}}";
 
             using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
             {
@@ -272,14 +398,14 @@ public static class LeaderboardService
         inFlightLevels.Remove(level);
     }
 
-    private static IEnumerator FetchUrlRoutine(string url, Action<Result> onCompleted)
+    private static IEnumerator ExecuteFetchOnce(string url, Action<Result> onCompleted)
     {
         Result final = new Result();
         yield return EnsureLogin();
 
         if (!PlayFabLoginManager.IsLoggedIn || string.IsNullOrEmpty(PlayFabLoginManager.EntityToken))
         {
-            final.error = "PlayFab girişi yapılamadı.";
+            final.error = Loc.T("PlayFab girişi yapılamadı.");
             onCompleted?.Invoke(final);
             yield break;
         }
@@ -293,64 +419,43 @@ public static class LeaderboardService
             if (request.result == UnityWebRequest.Result.Success)
             {
                 try { final = ParseLeaderboard(request.downloadHandler.text); }
-                catch (Exception ex) { final = new Result { success = false, error = "Sunucu yanıtı okunamadı: " + ex.Message }; }
+                catch (Exception ex) { final = new Result { success = false, error = Loc.F("Sunucu yanıtı okunamadı: {0}", ex.Message) }; }
             }
             else
             {
                 final.success = false;
-                final.error = "Bağlantı hatası (HTTP " + request.responseCode + ")";
+                final.error = BuildHttpError(request);
+                Debug.LogWarning("[Liderlik] Tablo alınamadı: " + request.downloadHandler.text);
             }
         }
 
         onCompleted?.Invoke(final);
     }
 
-    private static IEnumerator FetchRoutine(int level, Action<Result> onCompleted)
+    private static string BuildHttpError(UnityWebRequest request)
     {
-        Result final = new Result();
-
-        yield return EnsureLogin();
-
-        if (!PlayFabLoginManager.IsLoggedIn || string.IsNullOrEmpty(PlayFabLoginManager.EntityToken))
+        string detail = null;
+        try
         {
-            final.error = "PlayFab girişi yapılamadı.";
-            onCompleted?.Invoke(final);
-            yield break;
-        }
-
-        string url = WorkerUrl + "/leaderboard?level=" + level;
-
-        using (UnityWebRequest request = UnityWebRequest.Get(url))
-        {
-            request.SetRequestHeader("X-EntityToken", PlayFabLoginManager.EntityToken);
-            request.timeout = 20;
-
-            yield return request.SendWebRequest();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            string text = request.downloadHandler != null ? request.downloadHandler.text : null;
+            if (!string.IsNullOrEmpty(text))
             {
-                try
-                {
-                    final = ParseLeaderboard(request.downloadHandler.text);
-                }
-                catch (Exception exception)
-                {
-                    final = new Result
-                    {
-                        success = false,
-                        error = "Sunucu yanıtı okunamadı: " + exception.Message
-                    };
-                }
-            }
-            else
-            {
-                final.success = false;
-                final.error = "Bağlantı hatası (HTTP " + request.responseCode + ")";
-                Debug.LogWarning("[Liderlik] Tablo alınamadı: " + request.downloadHandler.text);
+                JToken root = JToken.Parse(text);
+                JToken err = FindInObject(root as JObject, "error", "message");
+                if (err != null) detail = err.ToString();
             }
         }
+        catch { /* gövde JSON değilse yalnızca HTTP kodu gösterilir */ }
 
-        onCompleted?.Invoke(final);
+        if (!string.IsNullOrEmpty(detail) && detail.IndexOf("env vars missing", StringComparison.OrdinalIgnoreCase) >= 0)
+            return Loc.T("Sunucu yapılandırması eksik: Worker'da PLAYFAB_TITLE_ID / PLAYFAB_SECRET_KEY tanımlı değil.");
+
+        if (!string.IsNullOrEmpty(detail) && detail.IndexOf("API usage limits", StringComparison.OrdinalIgnoreCase) >= 0)
+            return Loc.T("Sunucu istek limiti geçici olarak doldu. Birkaç saniye sonra Yenile'ye bas.");
+
+        return string.IsNullOrEmpty(detail)
+            ? Loc.F("Bağlantı hatası (HTTP {0})", request.responseCode)
+            : Loc.F("Sunucu hatası (HTTP {0}): {1}", request.responseCode, detail);
     }
 
     /// <summary>
@@ -369,7 +474,7 @@ public static class LeaderboardService
         if (successToken != null && successToken.Type == JTokenType.Boolean && !successToken.Value<bool>())
         {
             JToken message = FindInObject(root as JObject, "message", "error");
-            result.error = message != null ? message.ToString() : "Bilinmeyen sunucu hatası.";
+            result.error = message != null ? message.ToString() : Loc.T("Bilinmeyen sunucu hatası.");
             return result;
         }
 
@@ -381,12 +486,15 @@ public static class LeaderboardService
             entries.RemoveRange(MaxEntries, entries.Count - MaxEntries);
 
         string localId = PlayFabLoginManager.EntityId;
+        string localPlayFabId = PlayFabLoginManager.PlayFabId;
         for (int i = 0; i < entries.Count; i++)
         {
             Entry entry = entries[i];
             if (entry.rank <= 0) entry.rank = i + 1;
-            entry.isLocalPlayer = !string.IsNullOrEmpty(localId) && entry.entityId == localId;
-            if (entry.isLocalPlayer) result.localPlayer = entry;
+            bool matchesId = (!string.IsNullOrEmpty(localId) && entry.entityId == localId)
+                || (!string.IsNullOrEmpty(localPlayFabId) && entry.entityId == localPlayFabId);
+            if (matchesId || entry.flaggedLocalPlayer) entry.isLocalPlayer = true;
+            if (entry.isLocalPlayer && result.localPlayer == null) result.localPlayer = entry;
         }
 
         result.entries = entries;
@@ -453,7 +561,7 @@ public static class LeaderboardService
             if (profileToken is JObject profile)
                 displayName = ReadString(profile, "DisplayName", "displayName", "name");
         }
-        if (string.IsNullOrEmpty(displayName)) displayName = "Oyuncu";
+        if (string.IsNullOrEmpty(displayName)) displayName = Loc.T("Oyuncu");
 
         string entityId = ReadString(obj, "Id", "EntityId", "entityId");
         if (string.IsNullOrEmpty(entityId))
@@ -468,13 +576,19 @@ public static class LeaderboardService
         if (rankToken != null && TryGetDouble(rankToken, out double rankValue))
             rank = Mathf.RoundToInt((float)rankValue);
 
+        bool flaggedLocal = false;
+        JToken localToken = FindInObject(obj, "isLocalPlayer");
+        if (localToken != null && localToken.Type == JTokenType.Boolean)
+            flaggedLocal = localToken.Value<bool>();
+
         entry = new Entry
         {
             rank = rank,
             displayName = displayName,
             timeMs = timeMs,
             score = parsedScore,
-            entityId = entityId
+            entityId = entityId,
+            flaggedLocalPlayer = flaggedLocal
         };
         return true;
     }

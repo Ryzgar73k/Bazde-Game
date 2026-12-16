@@ -7,19 +7,12 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Mevcut bölüm sahnelerindeki mekanik düzeltmelerini tek seferde uygular:
 ///  - Zamanlı diken tuzaklarının kenarlara basılmasını engelleyen tam karo tetikleyicisi.
-///  - Yukarı çıkan köprülerin bir süre sonra otomatik geri inmesi.
+///  - Köprülerin kalıcı olarak açık kalması (zamanlı iniş/kaybolma kaldırıldı).
 ///  - Labirent bölümlerine yoğun sis (LabyrinthFog).
 /// Menü: Tools/Parkur/Mekanik Düzeltmelerini Uygula
 /// </summary>
 public static class BazdeLevelMechanicsPatch
 {
-    /// <summary>Köprünün açık konumda kalma süresi (saniye).</summary>
-    private const float BridgeHoldSeconds = 5f;
-    /// <summary>İniş hızı = yükselme hızının bu katı (daha hızlı iner).</summary>
-    private const float BridgeLowerSpeedMultiplier = 2.6f;
-    /// <summary>İndikten sonra köprünün görünmez kaldığı süre.</summary>
-    private const float BridgeVanishSeconds = 1.6f;
-
     private static readonly string[] LevelScenePaths =
     {
         "Assets/Scenes/Level1.unity",
@@ -73,27 +66,23 @@ public static class BazdeLevelMechanicsPatch
 
                     bool touched = false;
 
-                    if (!Mathf.Approximately(bridge.holdDuration, BridgeHoldSeconds))
+                    // Tüm köprüler bir kez açıldıktan sonra kalıcı olarak açık kalır;
+                    // zamanlı iniş/kaybolma yoktur.
+                    if (bridge.holdDuration > 0.01f)
                     {
-                        bridge.holdDuration = BridgeHoldSeconds;
+                        bridge.holdDuration = 0f;
                         touched = true;
                     }
 
-                    // Hızlı iniş: varsayılan moveSpeed'in katı.
-                    float wanted = bridge.moveSpeed * BridgeLowerSpeedMultiplier;
-                    if (bridge.lowerSpeed < wanted - 0.01f)
+                    if (bridge.lowerSpeed > 0.01f)
                     {
-                        bridge.lowerSpeed = wanted;
+                        bridge.lowerSpeed = 0f;
                         touched = true;
                     }
 
-                    // Kürdistan bayrağı tören köprüsü (Level12) görsel bir gösteri;
-                    // yok olduğunda tören bozulur, o yüzden ona dokunmuyoruz.
-                    bool isCeremonial = bridge.name.IndexOf("Flag", System.StringComparison.OrdinalIgnoreCase) >= 0;
-
-                    if (bridge.vanishDuration <= 0f && !isCeremonial)
+                    if (bridge.vanishDuration > 0.01f)
                     {
-                        bridge.vanishDuration = BridgeVanishSeconds;
+                        bridge.vanishDuration = 0f;
                         touched = true;
                     }
 
