@@ -28,6 +28,8 @@ public class VictoryUI : MonoBehaviour
     private CanvasGroup canvasGroup;
     private GameObject darkOverlayGO;
     private RectTransform cardTransform;
+    private GameObject scoreBoxGO;
+    private GameObject timeBoxGO;
     private Text titleText;
     private Text subtitleText;
     private Text timerText;
@@ -89,6 +91,7 @@ public class VictoryUI : MonoBehaviour
 
         string activeSceneName = SceneManager.GetActiveScene().name;
         LevelCatalog.TryParseLevelNumber(activeSceneName, out int activeLevel);
+        bool isTutorial = LevelCatalog.IsTutorialScene(activeSceneName);
         bool isGrandFinale = activeLevel == LevelCatalog.LevelCount;
         currentIsGrandFinale = isGrandFinale;
 
@@ -102,30 +105,52 @@ public class VictoryUI : MonoBehaviour
         if (finaleRibbonGO != null)
             finaleRibbonGO.SetActive(isGrandFinale);
 
+        if (timeBoxGO != null) timeBoxGO.SetActive(!isTutorial);
+        if (scoreBoxGO != null)
+        {
+            scoreBoxGO.SetActive(true);
+            // Eğitimde süre kutusu gizlenince mesaj kutusunu yatayda ortala.
+            var scoreBoxRT = scoreBoxGO.GetComponent<RectTransform>();
+            if (scoreBoxRT != null && isTutorial)
+                scoreBoxRT.anchoredPosition = new Vector2(0f, scoreBoxRT.anchoredPosition.y);
+        }
+
         if (titleText != null)
         {
-            titleText.text = isGrandFinale ? "BÜYÜK ZAFER! NEWROZ PÎROZ BE!" : "TEBRİKLER!";
+            titleText.text = isTutorial
+                ? Loc.T("EĞİTİM TAMAMLANDI!")
+                : (isGrandFinale ? Loc.T("BÜYÜK ZAFER! NEWROZ PÎROZ BE!") : Loc.T("TEBRİKLER!"));
             // Uzun final başlığı 44 punto ile kutuya sığmıyor.
             titleText.fontSize = isGrandFinale ? 32 : 44;
         }
 
-        if (isGrandFinale)
+        if (isTutorial)
         {
             if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = LevelCatalog.FirstLevelSceneName;
-            if (nextButtonText != null) nextButtonText.text = "BAŞA DÖN (SEVİYE 1)";
+            if (nextButtonText != null) nextButtonText.text = Loc.T("1. SEVİYE'YE BAŞLA");
+        }
+        else if (isGrandFinale)
+        {
+            if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = LevelCatalog.FirstLevelSceneName;
+            if (nextButtonText != null) nextButtonText.text = Loc.T("BAŞA DÖN (SEVİYE 1)");
         }
         else if (activeLevel >= 1 && activeLevel < LevelCatalog.LevelCount)
         {
             int nextLvl = activeLevel + 1;
             if (string.IsNullOrEmpty(cachedNextScene)) cachedNextScene = LevelCatalog.GetSceneName(nextLvl);
-            if (nextButtonText != null) nextButtonText.text = $"SONRAKİ SEVİYE (SEVİYE {nextLvl})";
+            if (nextButtonText != null) nextButtonText.text = Loc.F("SONRAKİ SEVİYE (SEVİYE {0})", nextLvl);
         }
         else
         {
-            if (nextButtonText != null) nextButtonText.text = "SONRAKİ SEVİYE";
+            if (nextButtonText != null) nextButtonText.text = Loc.T("SONRAKİ SEVİYE");
         }
 
-        if (subtitleText != null)
+        if (subtitleText != null && isTutorial)
+        {
+            // Eğitimde süre/skor/ölüm özeti yok; sadece teşvik edici mesaj.
+            subtitleText.text = Loc.T("Artık oyunu biliyorsun!\nMacera 1. Seviyede başlıyor.");
+        }
+        else if (subtitleText != null)
         {
             var hud = LevelHUD.Instance;
             if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
@@ -133,16 +158,22 @@ public class VictoryUI : MonoBehaviour
             int suns = hud != null ? hud.CollectedSuns : 0;
             int totalSuns = hud != null ? hud.TotalSuns : 0;
             var breakdown = ScoreCalculator.Calculate(completionTime, suns, totalSuns, deaths);
-            string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
-            string sunSummary = totalSuns > 0 ? $"Güneş: {suns}/{totalSuns}  •  " : "";
+            string deathSummary = deaths == 0 ? Loc.T("Hatasız!") : Loc.F("Düşüş: {0}", deaths);
+            string sunSummary = totalSuns > 0 ? Loc.F("Güneş: {0}/{1}  •  ", suns, totalSuns) : "";
+
+            float overallTime = SaveManager.OverallTimeSeconds;
+            string overallSummary = SaveManager.HasCompletedAllLevels && overallTime > 0f
+                ? LevelCatalog.FormatTime(overallTime)
+                : Loc.T("Tüm levelleri bitir!");
 
             var counter = GetComponent<UIScoreCounter>();
             if (counter == null) counter = gameObject.AddComponent<UIScoreCounter>();
             counter.AnimateTo(
                 subtitleText,
                 breakdown.totalScore,
-                "★ SKOR: ",
-                $"  •  GENEL: {SaveManager.OverallScore:N0}\n{sunSummary}{deathSummary}  •  {ScoreCalculator.FormatBreakdownSummary(breakdown)}",
+                Loc.T("★ SKOR: "),
+                Loc.F("  •  GENEL SÜRE: {0}\n{1}{2}  •  {3}",
+                    overallSummary, sunSummary, deathSummary, ScoreCalculator.FormatBreakdownSummary(breakdown)),
                 0.90f);
         }
 
@@ -159,7 +190,13 @@ public class VictoryUI : MonoBehaviour
         bool isNewRecord;
         float bestTime;
 
-        if (completion.valid)
+        if (isTutorial)
+        {
+            // Eğitimde rekor/süre tutulmaz.
+            isNewRecord = false;
+            bestTime = 0f;
+        }
+        else if (completion.valid)
         {
             // Kayıt sistemi en iyi süreyi zaten güncelledi.
             isNewRecord = completion.newBestTime;
@@ -178,18 +215,18 @@ public class VictoryUI : MonoBehaviour
             }
         }
 
-        if (recordText != null)
+        if (recordText != null && !isTutorial)
         {
             if (isNewRecord)
             {
-                recordText.text = "★ YENİ REKOR! ★";
+                recordText.text = Loc.T("★ YENİ REKOR! ★");
                 recordText.color = goldColor;
             }
             else
             {
                 int bMin = Mathf.FloorToInt(bestTime / 60f);
                 float bSec = bestTime % 60f;
-                recordText.text = string.Format("En İyi Süre: {0:00}:{1:00.00}", bMin, bSec);
+                recordText.text = string.Format(Loc.T("En İyi Süre: {0:00}:{1:00.00}"), bMin, bSec);
                 recordText.color = new Color(0.75f, 0.8f, 0.88f, 1f);
             }
         }
@@ -199,11 +236,11 @@ public class VictoryUI : MonoBehaviour
             var hud = LevelHUD.Instance;
             if (hud == null) hud = Object.FindAnyObjectByType<LevelHUD>();
             int deaths = RespawnManager.Instance != null ? RespawnManager.Instance.DeathCount : (hud != null ? hud.DeathCount : 0);
-            string deathSummary = deaths == 0 ? "Hatasız!" : $"Düşüş: {deaths}";
-            string sunPart = (hud != null && hud.TotalSuns > 0) ? $"Güneş: {hud.CollectedSuns}/{hud.TotalSuns}  •  " : "";
-            string recPart = isNewRecord ? "★ YENİ REKOR!" : (recordText != null ? recordText.text : "");
+            string deathSummary = deaths == 0 ? Loc.T("Hatasız!") : Loc.F("Düşüş: {0}", deaths);
+            string sunPart = (hud != null && hud.TotalSuns > 0) ? Loc.F("Güneş: {0}/{1}  •  ", hud.CollectedSuns, hud.TotalSuns) : "";
+            string recPart = isNewRecord ? Loc.T("★ YENİ REKOR!") : (recordText != null ? recordText.text : "");
             if (finaleTitleText != null)
-                finaleTitleText.text = "BÜYÜK ZAFER! NEWROZ PÎROZ BE!";
+                finaleTitleText.text = Loc.T("BÜYÜK ZAFER! NEWROZ PÎROZ BE!");
             if (finaleSummaryText != null)
                 finaleSummaryText.text = $"{formattedTime}  •  {recPart}  •  {sunPart}{deathSummary}";
         }
@@ -255,14 +292,15 @@ public class VictoryUI : MonoBehaviour
         RuntimeUIFactory.CreateLabel("Stars", cardTransform, "★  ★  ★", 34, goldColor, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(600, 40), new Vector2(0, -48));
 
-        titleText = RuntimeUIFactory.CreateLabel("Title", cardTransform, "TEBRİKLER!", 44, goldColor, TextAnchor.MiddleCenter,
+        titleText = RuntimeUIFactory.CreateLabel("Title", cardTransform, Loc.T("TEBRİKLER!"), 44, goldColor, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(820, 54), new Vector2(0, -98));
 
         // Orta yatay 2-sütun alanı: Sol = Skor & Detay, Sağ = Süre & Rekor
         var scoreBoxRT = RuntimeUIFactory.CreateRect("ScoreBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(430, 178), new Vector2(-225, -242));
         RuntimeUIFactory.CreateSubCard(scoreBoxRT, 0.96f, false);
+        scoreBoxGO = scoreBoxRT.gameObject;
 
-        subtitleText = RuntimeUIFactory.CreateLabel("SubTitle", scoreBoxRT, "SEVİYE BAŞARIYLA TAMAMLANDI", 20,
+        subtitleText = RuntimeUIFactory.CreateLabel("SubTitle", scoreBoxRT, Loc.T("SEVİYE BAŞARIYLA TAMAMLANDI"), 20,
             RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(390, 146), Vector2.zero);
         subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
         subtitleText.verticalOverflow = VerticalWrapMode.Truncate;
@@ -273,23 +311,24 @@ public class VictoryUI : MonoBehaviour
 
         var timeBoxRT = RuntimeUIFactory.CreateRect("TimeBox", cardTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(410, 178), new Vector2(215, -242));
         RuntimeUIFactory.CreateSubCard(timeBoxRT, 0.96f, false);
+        timeBoxGO = timeBoxRT.gameObject;
 
-        RuntimeUIFactory.CreateLabel("TimeLabel", timeBoxRT, "TAMAMLANMA SÜRESİ", 16,
+        RuntimeUIFactory.CreateLabel("TimeLabel", timeBoxRT, Loc.T("TAMAMLANMA SÜRESİ"), 16,
             RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(360, 26), new Vector2(0, -28));
 
         timerText = RuntimeUIFactory.CreateLabel("TimeValue", timeBoxRT, "00:00.00", 46, timerColor, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(360, 56), new Vector2(0, 0));
 
-        recordText = RuntimeUIFactory.CreateLabel("RecordLabel", timeBoxRT, "En İyi: --:--.--", 18, goldColor, TextAnchor.MiddleCenter,
+        recordText = RuntimeUIFactory.CreateLabel("RecordLabel", timeBoxRT, Loc.T("En İyi: --:--.--"), 18, goldColor, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0f), new Vector2(360, 26), new Vector2(0, 28));
 
         // Alt yatay buton satırı (3 buton ferah yan yana)
-        var nextBtnRT = CreateActionButton("NextButton", cardTransform, "SONRAKİ SEVİYE", new Vector2(-276, -412), UIButtonStyle.Primary, OnNextLevelClicked, 320f);
+        var nextBtnRT = CreateActionButton("NextButton", cardTransform, Loc.T("SONRAKİ SEVİYE"), new Vector2(-276, -412), UIButtonStyle.Primary, OnNextLevelClicked, 320f);
         standardNextButton = nextBtnRT.GetComponent<Button>();
         nextButtonText = nextBtnRT.GetComponentInChildren<Text>();
 
-        CreateActionButton("RestartButton", cardTransform, "TEKRAR OYNA", new Vector2(48, -412), UIButtonStyle.Secondary, OnRestartClicked, 276f);
-        CreateActionButton("MenuButton", cardTransform, "ANA MENÜ", new Vector2(326, -412), UIButtonStyle.Secondary, OnMainMenuClicked, 232f);
+        CreateActionButton("RestartButton", cardTransform, Loc.T("TEKRAR OYNA"), new Vector2(48, -412), UIButtonStyle.Secondary, OnRestartClicked, 276f);
+        CreateActionButton("MenuButton", cardTransform, Loc.T("ANA MENÜ"), new Vector2(326, -412), UIButtonStyle.Secondary, OnMainMenuClicked, 232f);
 
         BuildFinaleBottomBar();
     }
@@ -329,7 +368,7 @@ public class VictoryUI : MonoBehaviour
 
         var titleRT = RuntimeUIFactory.CreateRect("FinaleTitle", headerRow,
             new Vector2(0f, 0f), new Vector2(0.46f, 1f), Vector2.zero, Vector2.zero);
-        finaleTitleText = RuntimeUIFactory.CreateText(titleRT, "BÜYÜK ZAFER! NEWROZ PÎROZ BE!", 28, goldColor, TextAnchor.MiddleLeft);
+        finaleTitleText = RuntimeUIFactory.CreateText(titleRT, Loc.T("BÜYÜK ZAFER! NEWROZ PÎROZ BE!"), 28, goldColor, TextAnchor.MiddleLeft);
 
         var summaryRT = RuntimeUIFactory.CreateRect("FinaleSummary", headerRow,
             new Vector2(0.47f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
@@ -347,16 +386,16 @@ public class VictoryUI : MonoBehaviour
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = true;
 
-        finaleNextButton = CreateRowButton("FinaleNextButton", btnRow, "BAŞA DÖN (SEVİYE 1)", UIButtonStyle.Primary, OnNextLevelClicked, 22);
-        CreateRowButton("FinaleRestartButton", btnRow, "TEKRAR OYNA", UIButtonStyle.Secondary, OnRestartClicked, 22);
-        CreateRowButton("FinaleMenuButton", btnRow, "ANA MENÜ", UIButtonStyle.Secondary, OnMainMenuClicked, 22);
-        CreateRowButton("FinaleHideButton", btnRow, "PANELİ GİZLE", UIButtonStyle.Secondary, OnHideFinaleBarClicked, 22);
+        finaleNextButton = CreateRowButton("FinaleNextButton", btnRow, Loc.T("BAŞA DÖN (SEVİYE 1)"), UIButtonStyle.Primary, OnNextLevelClicked, 22);
+        CreateRowButton("FinaleRestartButton", btnRow, Loc.T("TEKRAR OYNA"), UIButtonStyle.Secondary, OnRestartClicked, 22);
+        CreateRowButton("FinaleMenuButton", btnRow, Loc.T("ANA MENÜ"), UIButtonStyle.Secondary, OnMainMenuClicked, 22);
+        CreateRowButton("FinaleHideButton", btnRow, Loc.T("PANELİ GİZLE"), UIButtonStyle.Secondary, OnHideFinaleBarClicked, 22);
 
         // Panel gizlendiğinde sağ altta açılan küçük göster butonu
         finaleShowButton = RuntimeUIFactory.CreateButton(
             "FinaleShowButton",
             safeAreaTransform,
-            "PANELİ GÖSTER",
+            Loc.T("PANELİ GÖSTER"),
             new Vector2(1f, 0f),
             new Vector2(236f, 54f),
             new Vector2(-24f, 20f),

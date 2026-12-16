@@ -8,7 +8,11 @@ Bu rehber, yeni skor sisteminin (PlayFab Statistics + Cloudflare Worker + Bazde-
 
 ## 1. PlayFab Game Manager — Statistics / Leaderboards
 
-### 1.1 Zorunlu istatistik: `Overall_Score`
+### 1.1 Zorunlu istatistik: `Overall_Time`
+
+Genel (overall) sıralama artık skor değil, oyuncunun tüm 12 bölümü
+tamamladığı en iyi **toplam cezalı süredir** (milisaniye). Daha düşük değer daha iyi sıralamadır.
+Yalnızca tüm bölümler bitince gönderilir.
 
 1. [PlayFab Game Manager](https://developer.playfab.com) → ilgili **Title**'ı seçin.
 2. Sol menüden **Engage → Leaderboards** (yeni arayüzde *Statistics* sekmesi) bölümüne gidin.
@@ -17,14 +21,20 @@ Bu rehber, yeni skor sisteminin (PlayFab Statistics + Cloudflare Worker + Bazde-
 
 | Alan | Değer |
 |---|---|
-| **Name** | `Overall_Score` |
-| **Aggregation** | `Max` |
+| **Name** | `Overall_Time` |
+| **Aggregation** | `Min` |
 | **Reset** | `Manual` |
 | **Entity Type** | `title_player_account` |
 
 5. **Save** ile kaydedin.
 
-> **Neden `Max` + `Manual`?** Skor yalnızca arttığında güncellenir (en iyi tur korunur) ve sezon/sıfırlama kararı tamamen size bırakılır. Otomatik reset, oyuncuların rekorlarını istemeden siler.
+> **Neden `Min` + `Manual`?** Süre yarışında düşük süre daha iyidir; PlayFab yalnızca daha iyi
+> (küçük) toplam süreyi saklar. Reset manueldir, sezon kararı size kalır.
+
+Ayrıca bölüm süre tabloları (`Level_01_Time` … `Level_12_Time`) da **Aggregation = Min**
+olmalıdır. Gönderilen `Level_NN_Time` değeri eksik güneş cezası (+10 sn/güneş) uygulanmış süredir.
+
+> Eski `Overall_Score` istatistiği kullanımdan kalktı; yeni sıralama `Overall_Time` üzerinden yürür.
 
 ### 1.2 Opsiyonel: `Level_01_Score` … `Level_12_Score`
 
@@ -41,8 +51,8 @@ Bölüm bazlı lider tabloları istiyorsanız aynı adımları 12 kez tekrarlay�
 
 ### 1.3 Doğrulama
 
-- **Players → Statistics** ekranından bir test oyuncusunun `Overall_Score` değerini manuel olarak set edip Leaderboard'da göründüğünü kontrol edin.
-- İstatistik adlarında büyük/küçük harf duyarlılığı vardır: `overall_score` ≠ `Overall_Score`.
+- **Players → Statistics** ekranından bir test oyuncusunun `Overall_Time` değerini manuel olarak set edip Leaderboard'da göründüğünü kontrol edin.
+- İstatistik adlarında büyük/küçük harf duyarlılığı vardır: `overall_time` ≠ `Overall_Time`.
 
 ---
 
@@ -88,9 +98,13 @@ Skor, **hız** ile **toplama** arasında denge kurar: çok hızlı ama eksik top
 
 ### 3.1 Formül
 
+**Eksik güneş cezası:** Toplanmayan her güneş için süreye **+10 saniye** eklenir
+(`cezalı_süre = gerçek_süre + eksik_güneş × 10`). Hem skor hem de bölüm/genel liderlik
+tabloları bu cezalı süreyi kullanır.
+
 ```
 Score = 1000                                  (Base)
-      + max(0, 2400 - 20 × süre_saniye)       (Hız bonusu, 0–2400)
+      + max(0, 2400 - 20 × cezalı_süre_saniye) (Hız bonusu, 0–2400)
       + 2400 × (toplanan_güneş / toplam_güneş) (Güneş bonusu, normalize)
       + 600  (tüm güneşler toplandıysa)        (All-Suns Bonus)
       + 250  (hiç ölmediyse)                   (No-Death Bonus)
@@ -164,12 +178,14 @@ Ham PlayFab **Entity ID (GUID)** hiçbir zaman oyuncuya gösterilmez. Görünen 
 
 ## 5. Hızlı Kontrol Listesi
 
-- [ ] `Overall_Score` istatistiği `Max` / `Manual` olarak oluşturuldu.
+- [ ] `Overall_Time` istatistiği `Min` / `Manual` olarak oluşturuldu.
+- [ ] `Level_01_Time` … `Level_12_Time` istatistikleri `Min` / `Manual` (cezalı süre gönderilir).
+- [ ] Worker kodu güncellendi ve yeniden deploy edildi (`Overall_Time` + `overallTimeMs`).
 - [ ] (Opsiyonel) `Level_01_Score` … `Level_12_Score` oluşturuldu.
 - [ ] `parkour-score-api` Worker deploy edildi.
 - [ ] `PLAYFAB_TITLE_ID` + `PLAYFAB_SECRET_KEY` (Secret) tanımlı ve yeniden deploy edildi.
 - [ ] Worker loglarında auth hatası yok.
-- [ ] Unity `ScoreApiUrl` doğru Worker URL'sine işaret ediyor.
+- [ ] Unity `WorkerUrl` doğru Worker URL'sine işaret ediyor.
 - [ ] İlk açılışta DisplayName modal'ı çalışıyor, MainMenu'den düzenlenebiliyor.
 - [ ] Leaderboard'da ham Entity GUID görünmüyor.
 

@@ -178,7 +178,7 @@ public class PressureButton : MonoBehaviour
         GameAudioManager.PlaySfx(SoundId.PressureButtonPress, 1f);
 
         if (LevelHUD.Instance != null && !string.IsNullOrEmpty(toastMessage))
-            LevelHUD.Instance.ShowToast(toastMessage);
+            LevelHUD.Instance.ShowToast(Loc.T(toastMessage));
     }
 
     /// <summary>Butonu görsel olarak eski hâline döndürür ve yeniden basılabilir yapar.</summary>

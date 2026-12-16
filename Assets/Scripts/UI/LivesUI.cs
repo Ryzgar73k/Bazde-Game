@@ -22,6 +22,13 @@ public class LivesUI : MonoBehaviour
 
     void Start()
     {
+        // Eğitim bölümünde can göstergesi olmaz.
+        if (LevelCatalog.IsTutorialScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name))
+        {
+            Destroy(this);
+            return;
+        }
+
         rm = RespawnManager.Instance != null ? RespawnManager.Instance : GetComponent<RespawnManager>();
         if (rm == null) { Destroy(this); return; }
 
@@ -164,7 +171,7 @@ public class LivesUI : MonoBehaviour
         RuntimeUIFactory.CreateImage(panel, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", panel, "CANLARIN BİTTİ!", 46, RuntimeUIFactory.Red, TextAnchor.MiddleCenter,
+            "Title", panel, Loc.T("CANLARIN BİTTİ!"), 46, RuntimeUIFactory.Red, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(740f, 78f), new Vector2(0f, -64f));
 
         infoText = RuntimeUIFactory.CreateLabel(
@@ -172,12 +179,12 @@ public class LivesUI : MonoBehaviour
             new Vector2(0.5f, 1f), new Vector2(720f, 72f), new Vector2(0f, -142f));
 
         adButton = RuntimeUIFactory.CreateButton(
-            "ReklamIzle", panel, "REKLAM İZLE (+2 CAN)\nSon checkpoint'ten devam",
+            "ReklamIzle", panel, Loc.T("REKLAM İZLE (+2 CAN)\nSon checkpoint'ten devam"),
             new Vector2(0.5f, 1f), new Vector2(600f, 92f), new Vector2(0f, -254f),
             UIButtonStyle.Primary, OnWatchAdClicked, 24);
 
         RuntimeUIFactory.CreateButton(
-            "Restart", panel, "BÖLÜMÜ BAŞTAN OYNA",
+            "Restart", panel, Loc.T("BÖLÜMÜ BAŞTAN OYNA"),
             new Vector2(0.5f, 1f), new Vector2(600f, 76f), new Vector2(0f, -366f),
             UIButtonStyle.Danger, OnRestartClicked, 24);
 
@@ -190,7 +197,7 @@ public class LivesUI : MonoBehaviour
         GameAudioManager.SetMusicDuck(true);
         GameAudioManager.PlaySfx(SoundId.GameOver);
         int reward = rm != null ? rm.continueRewardLives : 2;
-        infoText.text = $"Reklam izleyerek {reward} can kazan ve son checkpoint'ten devam et\nya da bölümü baştan oyna.";
+        infoText.text = Loc.F("Reklam izleyerek {0} can kazan ve son checkpoint'ten devam et\nya da bölümü baştan oyna.", reward);
         adButton.interactable = true;
         gameOverCanvas.SetActive(true);
     }
@@ -209,7 +216,7 @@ public class LivesUI : MonoBehaviour
             }
             else
             {
-                infoText.text = "Reklam şu an hazır değil. Daha sonra tekrar dene\nveya bölümü baştan oyna.";
+                infoText.text = Loc.T("Reklam şu an hazır değil. Daha sonra tekrar dene\nveya bölümü baştan oyna.");
                 adButton.interactable = true;
             }
         });

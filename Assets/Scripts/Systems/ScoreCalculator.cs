@@ -1,16 +1,15 @@
 using UnityEngine;
 
 /// <summary>
-/// Bazde-Game adil ve dengeli bölüm skoru + Overall Skor hesaplayıcısı.
+/// Bazde-Game adil ve dengeli bölüm skoru hesaplayıcısı.
 ///
 /// Denge prensibi:
+/// - Eksik toplanan her güneş, süreye +10 saniye ceza ekler (süre daha kötü sayılır).
 /// - Hız puanı saniye başına 20 puan değerindedir (maks. 2400 puan).
 /// - Tüm güneşleri toplamak bölümdeki güneş sayısından (8..16) bağımsız olarak
 ///   2400 puan + 600 Tam Güneş Bonusu = 3000 puan kazandırır.
-/// - Örnek:
-///     * 0 güneş, 30 sn, 0 ölüm  -> 1000 + 1800 +    0 +   0 + 250 = 3050
-///     * Tüm güneş, 45 sn, 0 ölüm -> 1000 + 1500 + 2400 + 600 + 250 = 5750 (net önde!)
-///     * Tüm güneş, 38 sn, 0 ölüm -> 1000 + 1640 + 2400 + 600 + 250 = 5890 (daha hızlı olan kazanır!)
+/// - Genel (overall) sıralama skor değil, tüm bölümlerin en iyi cezalı sürelerinin
+///   toplamıdır (daha düşük süre daha iyi sıralama).
 /// </summary>
 public static class ScoreCalculator
 {
@@ -25,6 +24,9 @@ public static class ScoreCalculator
     public const int MaxDeathPenalty = 300;
     public const int MinimumLevelScore = 100;
 
+    /// <summary>Toplanmayan her güneş için süreye eklenen ceza (saniye).</summary>
+    public const float MissingSunTimePenaltySeconds = 10f;
+
     public struct ScoreBreakdown
     {
         public int baseScore;
@@ -36,8 +38,25 @@ public static class ScoreCalculator
         public int totalScore;
         public int sunsCollected;
         public int totalSuns;
+        public int missingSuns;
         public float timeSeconds;
+        public float effectiveTimeSeconds;
         public int deaths;
+    }
+
+    /// <summary>
+    /// Eksik güneş cezası uygulanmış süre: gerçek süre + (eksik güneş × 10 sn).
+    /// Skor, bölüm liderlik tablosu ve genel toplam süre bu cezalı süreyi kullanır.
+    /// </summary>
+    public static float GetEffectiveTime(float timeSeconds, int sunsCollected, int totalSunsInLevel)
+    {
+        if (timeSeconds <= 0f || float.IsNaN(timeSeconds) || float.IsInfinity(timeSeconds))
+            return 0f;
+
+        int safeTotal = Mathf.Max(0, totalSunsInLevel);
+        int safeSuns = safeTotal > 0 ? Mathf.Clamp(sunsCollected, 0, safeTotal) : Mathf.Max(0, sunsCollected);
+        int missing = safeTotal > 0 ? Mathf.Max(0, safeTotal - safeSuns) : 0;
+        return timeSeconds + missing * MissingSunTimePenaltySeconds;
     }
 
     public static ScoreBreakdown Calculate(float timeSeconds, int sunsCollected, int totalSunsInLevel, int deaths)
@@ -47,9 +66,11 @@ public static class ScoreCalculator
             ? Mathf.Clamp(sunsCollected, 0, safeTotalSuns)
             : Mathf.Max(0, sunsCollected);
         int safeDeaths = Mathf.Max(0, deaths);
+        int missingSuns = safeTotalSuns > 0 ? Mathf.Max(0, safeTotalSuns - safeSuns) : 0;
+        float effectiveTime = GetEffectiveTime(timeSeconds, safeSuns, safeTotalSuns);
 
-        int speed = timeSeconds > 0f
-            ? Mathf.RoundToInt(Mathf.Clamp(MaxSpeedPoints - timeSeconds * PointsLostPerSecond, 0f, MaxSpeedPoints))
+        int speed = effectiveTime > 0f
+            ? Mathf.RoundToInt(Mathf.Clamp(MaxSpeedPoints - effectiveTime * PointsLostPerSecond, 0f, MaxSpeedPoints))
             : 0;
 
         int sunPts = safeTotalSuns > 0
@@ -75,15 +96,23 @@ public static class ScoreCalculator
             totalScore = total,
             sunsCollected = safeSuns,
             totalSuns = safeTotalSuns,
+            missingSuns = missingSuns,
             timeSeconds = timeSeconds,
+            effectiveTimeSeconds = effectiveTime,
             deaths = safeDeaths
         };
     }
 
     public static string FormatBreakdownSummary(ScoreBreakdown b)
     {
-        string bonus = b.allSunsBonus > 0 ? $" + Tam Güneş {b.allSunsBonus}" : "";
-        string clean = b.noDeathBonus > 0 ? $" + Hatasız {b.noDeathBonus}" : (b.deathPenalty > 0 ? $" - Ölüm {b.deathPenalty}" : "");
-        return $"Taban {b.baseScore} + Hız {b.speedScore} + Güneş {b.sunScore}{bonus}{clean}";
+        string bonus = b.allSunsBonus > 0 ? Loc.F(" + Tam Güneş {0}", b.allSunsBonus) : "";
+        string clean = b.noDeathBonus > 0
+            ? Loc.F(" + Hatasız {0}", b.noDeathBonus)
+            : (b.deathPenalty > 0 ? Loc.F(" - Ölüm {0}", b.deathPenalty) : "");
+        string sunPenalty = b.missingSuns > 0
+            ? Loc.F("  •  Eksik Güneş: +{0} sn", Mathf.RoundToInt(b.missingSuns * MissingSunTimePenaltySeconds))
+            : "";
+        return Loc.F("Taban {0} + Hız {1} + Güneş {2}{3}{4}{5}",
+            b.baseScore, b.speedScore, b.sunScore, bonus, clean, sunPenalty);
     }
 }

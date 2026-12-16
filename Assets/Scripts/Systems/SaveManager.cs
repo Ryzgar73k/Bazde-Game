@@ -107,6 +107,36 @@ public static class SaveManager
         }
     }
 
+    public static bool HasCompletedAllLevels => CompletedLevelCount >= LevelCatalog.LevelCount;
+
+    /// <summary>
+    /// Genel (overall) sıralama ölçütü: tüm bölümler tamamlandıysa her bölümün
+    /// eksik güneş cezası uygulanmış en iyi sürelerinin toplamı (saniye).
+    /// Tüm bölümler bitmediyse -1 döner (genel sıralamaya girilmez).
+    /// Daha düşük değer daha iyi sıralamadır.
+    /// </summary>
+    public static float OverallTimeSeconds
+    {
+        get
+        {
+            EnsureLoaded();
+            if (!HasCompletedAllLevels) return -1f;
+
+            float total = 0f;
+            for (int i = 0; i < LevelCatalog.LevelCount; i++)
+            {
+                LevelSaveData level = data.levels[i];
+                if (level == null) return -1f;
+                float t = level.HasBestEffectiveTime
+                    ? level.bestEffectiveTimeSeconds
+                    : (level.HasBestTime ? level.bestTimeSeconds : -1f);
+                if (t <= 0f) return -1f;
+                total += t;
+            }
+            return total;
+        }
+    }
+
     public static bool IsLevelUnlocked(int levelIndex)
     {
         EnsureLoaded();
@@ -170,6 +200,13 @@ public static class SaveManager
         if (safeTotal > 0)
             level.totalSunsInLevel = Mathf.Max(level.totalSunsInLevel, safeTotal);
         level.bestSunsCollected = Mathf.Max(level.bestSunsCollected, safeSuns);
+
+        // Eksik güneş cezası: her eksik güneş süreye +10 sn ekler.
+        float effectiveTime = ScoreCalculator.GetEffectiveTime(timeSeconds, safeSuns, level.totalSunsInLevel);
+        result.effectiveTime = effectiveTime;
+        if (effectiveTime > 0f && (!level.HasBestEffectiveTime || effectiveTime < level.bestEffectiveTimeSeconds - 0.0001f))
+            level.bestEffectiveTimeSeconds = effectiveTime;
+        result.bestEffectiveTime = level.bestEffectiveTimeSeconds;
 
         int score = ComputeLevelScore(timeSeconds, safeSuns, level.totalSunsInLevel, deaths);
         result.score = score;
@@ -371,6 +408,7 @@ public static class SaveManager
                 unlocked = i == 1,
                 completed = false,
                 bestTimeSeconds = -1f,
+                bestEffectiveTimeSeconds = -1f,
                 bestSunsCollected = 0,
                 totalSunsInLevel = 0,
                 bestScore = 0
@@ -392,6 +430,7 @@ public static class SaveManager
             if (level.HasBestTime) continue;
 
             level.bestTimeSeconds = legacyBest;
+            level.bestEffectiveTimeSeconds = legacyBest;
             level.completed = true;
             level.unlocked = true;
 
@@ -416,7 +455,8 @@ public static class SaveManager
             {
                 levelIndex = data.levels.Count + 1,
                 unlocked = data.levels.Count == 0,
-                bestTimeSeconds = -1f
+                bestTimeSeconds = -1f,
+                bestEffectiveTimeSeconds = -1f
             });
         }
 
@@ -449,6 +489,17 @@ public static class SaveManager
 
             if (float.IsNaN(level.bestTimeSeconds) || float.IsInfinity(level.bestTimeSeconds))
                 level.bestTimeSeconds = -1f;
+
+            if (float.IsNaN(level.bestEffectiveTimeSeconds) || float.IsInfinity(level.bestEffectiveTimeSeconds))
+                level.bestEffectiveTimeSeconds = -1f;
+
+            // Eski kayıtlarda cezalı süre yoksa en iyi süre + eksik güneş cezasından türet.
+            if (level.completed && level.bestEffectiveTimeSeconds <= 0f && level.HasBestTime)
+            {
+                float migrated = ScoreCalculator.GetEffectiveTime(
+                    level.bestTimeSeconds, level.bestSunsCollected, level.totalSunsInLevel);
+                level.bestEffectiveTimeSeconds = migrated > 0f ? migrated : level.bestTimeSeconds;
+            }
 
             bool unlocked = i == 0
                 || level.unlocked

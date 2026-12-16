@@ -64,11 +64,13 @@ public class PauseMenuUI : MonoBehaviour
         PlayerInputState.ResetTouchInput();
 
         BuildUI();
+        Loc.OnLanguageChanged += HandleLanguageChanged;
     }
 
     private void OnDestroy()
     {
         if (!isPrimary) return;
+        Loc.OnLanguageChanged -= HandleLanguageChanged;
 
         if (Instance == this) Instance = null;
         isPaused = false;
@@ -202,6 +204,16 @@ public class PauseMenuUI : MonoBehaviour
         settingsGO = null;
     }
 
+    private void HandleLanguageChanged()
+    {
+        // Açık arayüzü yeni dilde yeniden kur (duraklatma durumu korunur).
+        if (canvas != null) Destroy(canvas.gameObject);
+        settingsGO = null;
+        BuildUI();
+        if (panelGO != null) panelGO.SetActive(isPaused);
+        if (pauseButtonGO != null) pauseButtonGO.SetActive(!isPaused);
+    }
+
     private void BuildUI()
     {
         RuntimeUIFactory.EnsureEventSystem();
@@ -253,38 +265,38 @@ public class PauseMenuUI : MonoBehaviour
         RuntimeUIFactory.CreateImage(card, RuntimeUIFactory.PanelColor, true, true);
 
         RuntimeUIFactory.CreateLabel(
-            "Title", card, "Duraklatıldı", 48, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            "Title", card, Loc.T("Duraklatıldı"), 48, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(820f, 60f), new Vector2(0f, -56f));
 
         LevelCatalog.TryParseLevelNumber(SceneManager.GetActiveScene().name, out int levelNumber);
         string subtitle = levelNumber > 0
-            ? $"Seviye {levelNumber}  |  {LevelCatalog.GetThemeName(levelNumber)}"
-            : "Oyun Duraklatıldı";
+            ? Loc.F("Seviye {0}  |  {1}", levelNumber, LevelCatalog.GetThemeName(levelNumber))
+            : Loc.T("Oyun Duraklatıldı");
         RuntimeUIFactory.CreateLabel(
             "Subtitle", card, subtitle, 22, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(820f, 34f), new Vector2(0f, -108f));
 
         // Row 1 — Primary CTA (tam genişlik).
         RuntimeUIFactory.CreateButton(
-            "ResumeButton", card, "▶  Devam Et", new Vector2(0.5f, 1f), new Vector2(780f, 92f),
+            "ResumeButton", card, Loc.T("▶  Devam Et"), new Vector2(0.5f, 1f), new Vector2(780f, 92f),
             new Vector2(0f, -214f), UIButtonStyle.Primary, () => Resume(), 34);
 
         // Row 2 — 2 sütunlu ikili (24px boşluk, her biri 378x78).
         RuntimeUIFactory.CreateButton(
-            "RestartButton", card, "Yeniden Başlat", new Vector2(0.5f, 1f), new Vector2(378f, 78f),
+            "RestartButton", card, Loc.T("Yeniden Başlat"), new Vector2(0.5f, 1f), new Vector2(378f, 78f),
             new Vector2(-201f, -320f), UIButtonStyle.Secondary, () => RestartLevel(), 27);
 
         RuntimeUIFactory.CreateButton(
-            "SettingsButton", card, "Ayarlar", new Vector2(0.5f, 1f), new Vector2(378f, 78f),
+            "SettingsButton", card, Loc.T("Ayarlar"), new Vector2(0.5f, 1f), new Vector2(378f, 78f),
             new Vector2(201f, -320f), UIButtonStyle.Secondary, () => OpenSettings(), 27);
 
         // Row 3 — Danger.
         RuntimeUIFactory.CreateButton(
-            "MainMenuButton", card, "Ana Menü", new Vector2(0.5f, 1f), new Vector2(480f, 74f),
+            "MainMenuButton", card, Loc.T("Ana Menü"), new Vector2(0.5f, 1f), new Vector2(480f, 74f),
             new Vector2(0f, -420f), UIButtonStyle.Danger, () => GoToMainMenu(), 27);
 
         RuntimeUIFactory.CreateLabel(
-            "Hint", card, "ESC / Geri: Devam Et", 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
+            "Hint", card, Loc.T("ESC / Geri: Devam Et"), 18, RuntimeUIFactory.TextMuted, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0f), new Vector2(760f, 30f), new Vector2(0f, 36f));
 
         panelGO = overlay.gameObject;

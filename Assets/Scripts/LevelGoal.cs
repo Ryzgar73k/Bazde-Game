@@ -27,6 +27,7 @@ public class LevelGoal : MonoBehaviour
     public float LevelElapsedTime { get; private set; }
 
     private bool timerRunning = true;
+    private bool isTutorialScene;
     private Collider goalCollider;
 
     void Awake()
@@ -42,8 +43,9 @@ public class LevelGoal : MonoBehaviour
 
     void Start()
     {
+        isTutorialScene = LevelCatalog.IsTutorialScene(gameObject.scene.name);
         LevelElapsedTime = 0f;
-        timerRunning = true;
+        timerRunning = !isTutorialScene;
         IsFinished = false;
     }
 
@@ -79,11 +81,6 @@ public class LevelGoal : MonoBehaviour
 
         bool isGrandFinale = LevelCatalog.TryParseLevelNumber(gameObject.scene.name, out int activeLevel)
             && activeLevel == LevelCatalog.LevelCount;
-
-        // Mevcut süre sistemi (LevelElapsedTime) burada durdu; aynı gerçek süreyi
-        // PlayFab liderlik tablosuna gönder. Yeni bir kronometre kullanılmaz.
-        if (activeLevel >= 1)
-            LeaderboardService.SubmitLevelTime(activeLevel, LevelElapsedTime);
 
         var victoryFlags = Object.FindObjectsByType<HoistableFlag>();
         Transform summitFlagTransform = null;
@@ -183,11 +180,16 @@ public class LevelGoal : MonoBehaviour
         var completion = SaveManager.CompleteLevel(levelIndex, LevelElapsedTime, sunsCollected, totalSuns, deaths);
         if (completion.valid)
         {
+            // Bölüm liderlik tablosuna eksik güneş cezası uygulanmış süre gönderilir.
+            // Genel (overall) süre yalnızca tüm bölümler bittiğinde gönderilir.
+            float overallTime = SaveManager.OverallTimeSeconds;
+            int overallTimeMs = overallTime > 0f ? Mathf.RoundToInt(overallTime * 1000f) : 0;
+
             LeaderboardService.SubmitLevelResult(
                 levelIndex,
-                LevelElapsedTime,
+                completion.bestEffectiveTime > 0f ? completion.bestEffectiveTime : completion.effectiveTime,
                 completion.score,
-                SaveManager.OverallScore,
+                overallTimeMs,
                 sunsCollected,
                 totalSuns,
                 deaths);

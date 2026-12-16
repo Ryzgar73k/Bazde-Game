@@ -65,6 +65,7 @@ public class RespawnManager : MonoBehaviour
     private bool isRespawning;
     private bool hasPlayedFallWhoosh;
     private DeathFeedbackController feedbackController;
+    private bool isTutorialScene;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -83,8 +84,10 @@ public class RespawnManager : MonoBehaviour
             }
         }
         Instance = this;
+        isTutorialScene = LevelCatalog.IsTutorialScene(gameObject.scene.name);
         Lives = Mathf.Max(1, maxLives);
-        if (GetComponent<LivesUI>() == null) gameObject.AddComponent<LivesUI>();
+        // Eğitim bölümünde can sistemi yoktur; kalp göstergesi ve oyun sonu ekranı kurulmaz.
+        if (!isTutorialScene && GetComponent<LivesUI>() == null) gameObject.AddComponent<LivesUI>();
 
         feedbackController = GetComponent<DeathFeedbackController>();
         if (feedbackController == null)
@@ -189,8 +192,11 @@ public class RespawnManager : MonoBehaviour
             return;
 
         DeathCount++;
-        Lives = Mathf.Max(0, Lives - 1);
-        OnLivesChanged?.Invoke(Lives, maxLives);
+        if (!isTutorialScene)
+        {
+            Lives = Mathf.Max(0, Lives - 1);
+            OnLivesChanged?.Invoke(Lives, maxLives);
+        }
         Vector3 deathPos = target.transform.position;
         isRespawning = true;
         target.canControl = false;

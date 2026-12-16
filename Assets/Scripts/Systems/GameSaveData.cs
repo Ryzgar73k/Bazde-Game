@@ -22,6 +22,14 @@ public class LevelSaveData
     /// <summary>Bölümdeki toplam güneş sayısı.</summary>
     public int totalSunsInLevel;
 
+    /// <summary>
+    /// Eksik güneş cezası (+10 sn/güneş) uygulanmış en iyi süre (saniye).
+    /// Bölüm liderlik tablosu ve genel toplam süre bu değeri kullanır.
+    /// </summary>
+    public float bestEffectiveTimeSeconds = -1f;
+
+    public bool HasBestEffectiveTime => bestEffectiveTimeSeconds > 0f;
+
     /// <summary>Bölüm için hesaplanan en iyi genişletilebilir skor.</summary>
     public int bestScore;
 
@@ -61,4 +69,8 @@ public struct LevelCompletionResult
     public float bestTime;
     public int score;
     public int bestScore;
+    /// <summary>Bu koşunun eksik güneş cezası uygulanmış süresi.</summary>
+    public float effectiveTime;
+    /// <summary>Bölümün cezalı en iyi süresi.</summary>
+    public float bestEffectiveTime;
 }

@@ -440,7 +440,7 @@ public class TutorialFlowController : MonoBehaviour
 
         int idx = (int)currentStage + 1;
         if (stageBadgeText != null)
-            stageBadgeText.text = $"EĞİTİM  •  AŞAMA {idx}/6";
+            stageBadgeText.text = Loc.F("EĞİTİM  •  AŞAMA {0}/6", idx);
 
         bool singleJump = ControlSettings.UsesSingleJumpButton;
         bool autoCam = ControlSettings.AutoCamera;
@@ -449,35 +449,35 @@ public class TutorialFlowController : MonoBehaviour
         switch (currentStage)
         {
             case Stage.Move:
-                titleText.text = "1. HAREKET ETME";
+                titleText.text = Loc.T("1. HAREKET ETME");
                 bodyText.text = ControlSettings.UsesDynamicJoystick
-                    ? "Ekranın SOL yarısına dokunup sürükleyerek (veya WASD) ileri yürü."
-                    : "Sol alttaki GÜNEŞ JOYSTICK'ini iterek (veya WASD) ileri yürü.";
+                    ? Loc.T("Ekranın SOL yarısına dokunup sürükleyerek (veya WASD) ileri yürü.")
+                    : Loc.T("Sol alttaki GÜNEŞ JOYSTICK'ini iterek (veya WASD) ileri yürü.");
                 targetRect = mobileControls != null ? mobileControls.JoystickRect : null;
                 spotlightVisible = true;
                 break;
 
             case Stage.Camera:
-                titleText.text = "2. KAMERA KONTROLÜ";
+                titleText.text = Loc.T("2. KAMERA KONTROLÜ");
                 if (autoCam)
                 {
-                    bodyText.text = "Kamera OTOMATİK modda yolu takip eder. Sağ ekrandan sürükleyerek etrafına bakabilir veya Ayarlar'dan Manuel moda geçebilirsin.";
+                    bodyText.text = Loc.T("Kamera OTOMATİK modda yolu takip eder. Sağ ekrandan sürükleyerek etrafına bakabilir veya Ayarlar'dan Manuel moda geçebilirsin.");
                     targetRect = mobileControls != null ? mobileControls.LookAreaRect : null;
                     spotlightVisible = false;
                 }
                 else
                 {
-                    bodyText.text = "Ekranın SAĞ yarısını sürükleyerek (veya fareyle) kamerayı çevir.";
+                    bodyText.text = Loc.T("Ekranın SAĞ yarısını sürükleyerek (veya fareyle) kamerayı çevir.");
                     targetRect = mobileControls != null ? mobileControls.LookAreaRect : null;
                     spotlightVisible = true;
                 }
                 break;
 
             case Stage.ShortJump:
-                titleText.text = "3. KISA ZIPLAMA";
+                titleText.text = Loc.T("3. KISA ZIPLAMA");
                 bodyText.text = singleJump
-                    ? "Tek Zıplama tuşuna KISA dokunarak (veya Space'e hafif basıp) alçak engelden atla!"
-                    : "KÜÇÜK ZIPLAMA tuşuna basarak alçak engelin üzerinden atla!";
+                    ? Loc.T("Tek Zıplama tuşuna KISA dokunarak (veya Space'e hafif basıp) alçak engelden atla!")
+                    : Loc.T("KÜÇÜK ZIPLAMA tuşuna basarak alçak engelin üzerinden atla!");
                 targetRect = mobileControls != null
                     ? (singleJump ? mobileControls.BigJumpRect : mobileControls.SmallJumpRect)
                     : null;
@@ -485,23 +485,23 @@ public class TutorialFlowController : MonoBehaviour
                 break;
 
             case Stage.LongJump:
-                titleText.text = "4. UZUN / YÜKSEK ZIPLAMA";
+                titleText.text = Loc.T("4. UZUN / YÜKSEK ZIPLAMA");
                 bodyText.text = singleJump
-                    ? "Zıplama tuşuna BASILI TUTARAK (veya Space basılı) geniş boşluğu aş!"
-                    : "BÜYÜK ZIPLAMA tuşuna basarak yüksek ve geniş boşluğu aş!";
+                    ? Loc.T("Zıplama tuşuna BASILI TUTARAK (veya Space basılı) geniş boşluğu aş!")
+                    : Loc.T("BÜYÜK ZIPLAMA tuşuna basarak yüksek ve geniş boşluğu aş!");
                 targetRect = mobileControls != null ? mobileControls.BigJumpRect : null;
                 spotlightVisible = true;
                 break;
 
             case Stage.Interactables:
-                titleText.text = "5. BAYRAK, DİKEN VE KÖPRÜ";
-                bodyText.text = "Güneşleri topla, bayrağa dokun, dikenler inince geç ve YEŞİL DÜĞMEYE basıp köprüyü aç!";
+                titleText.text = Loc.T("5. BAYRAK, DİKEN VE KÖPRÜ");
+                bodyText.text = Loc.T("Güneşleri topla, bayrağa dokun, dikenler inince geç ve YEŞİL DÜĞMEYE basıp köprüyü aç!");
                 spotlightVisible = false;
                 break;
 
             case Stage.Finish:
-                titleText.text = "6. ZİRVEYE ULAŞ!";
-                bodyText.text = "Köprüden geç, son güneşi kap ve bitiş kapısından 1. Seviyeye başla!";
+                titleText.text = Loc.T("6. ZİRVEYE ULAŞ!");
+                bodyText.text = Loc.T("Köprüden geç, son güneşi kap ve bitiş kapısından 1. Seviyeye başla!");
                 spotlightVisible = false;
                 break;
         }
@@ -521,8 +521,8 @@ public class TutorialFlowController : MonoBehaviour
             case Stage.Move:
                 if (spotlightVisible && (PlayerInputState.Move.sqrMagnitude > 0.04f || movedDist > 0.6f))
                     spotlightVisible = false;
-                // Oyuncu altın işaretçiye (z=5.2) gerçekten ulaşınca bir sonraki aşamaya geç
-                if (pos.z >= 4.4f || movedDist >= 5.8f)
+                // Oyuncu biraz ilerler ilerlemez kısa zıplama aşamasına daha erken geç
+                if (pos.z >= 3.2f || movedDist >= 4.0f)
                     EnterStage(Stage.Camera);
                 break;
 
@@ -537,8 +537,8 @@ public class TutorialFlowController : MonoBehaviour
 
                 // Manuel kamerada gerçekten kamerayı çevirmeden ilerleme açılmaz!
                 bool camDone = ControlSettings.AutoCamera
-                    ? (elapsed > 2.0f || yawDelta > 12f)
-                    : yawDelta >= 16f;
+                    ? (elapsed > 0.8f || yawDelta > 8f)
+                    : yawDelta >= 10f;
                 if (camDone)
                 {
                     PlayerInputState.TutorialAllowMove = true;
@@ -555,7 +555,7 @@ public class TutorialFlowController : MonoBehaviour
                     if (lastCompletedJumpHoldTime >= 0f && lastCompletedJumpHoldTime <= 0.24f)
                         playerHasJumpedInStage = true;
                     else if (lastCompletedJumpHoldTime > 0.24f && bodyText != null)
-                        bodyText.text = "Çok uzun bastın — kısa zıplamak için sadece KISA dokunup bırak!";
+                        bodyText.text = Loc.T("Çok uzun bastın — kısa zıplamak için sadece KISA dokunup bırak!");
                 }
                 else if (PlayerInputState.JumpHeld || !player.IsGrounded)
                 {
@@ -581,7 +581,7 @@ public class TutorialFlowController : MonoBehaviour
                     if (currentJumpHoldTime >= 0.16f || lastCompletedJumpHoldTime >= 0.16f)
                         playerHasJumpedInStage = true;
                     else if (lastCompletedJumpHoldTime >= 0f && lastCompletedJumpHoldTime < 0.16f && bodyText != null)
-                        bodyText.text = "Daha uzağa zıplamak için tuşa biraz daha BASILI TUT!";
+                        bodyText.text = Loc.T("Daha uzağa zıplamak için tuşa biraz daha BASILI TUT!");
                 }
                 else if (PlayerInputState.JumpHeld || !player.IsGrounded)
                 {
@@ -779,14 +779,14 @@ public class TutorialFlowController : MonoBehaviour
         RefreshProgressDots((int)currentStage);
 
         stageBadgeText = RuntimeUIFactory.CreateLabel(
-            "StageBadge", bannerCard, "EĞİTİM  •  AŞAMA 1/6", 22, RuntimeUIFactory.Gold,
+            "StageBadge", bannerCard, Loc.F("EĞİTİM  •  AŞAMA {0}/6", 1), 22, RuntimeUIFactory.Gold,
             TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(820f, 30f), new Vector2(0f, -36f));
         var badgeOutline = stageBadgeText.gameObject.AddComponent<Outline>();
         badgeOutline.effectColor = new Color(0.03f, 0.06f, 0.12f, 0.92f);
         badgeOutline.effectDistance = new Vector2(1.8f, -1.8f);
 
         titleText = RuntimeUIFactory.CreateLabel(
-            "StageTitle", bannerCard, "1. HAREKET ETME", 44, Color.white,
+            "StageTitle", bannerCard, Loc.T("1. HAREKET ETME"), 44, Color.white,
             TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(1060f, 52f), new Vector2(0f, -76f));
         var titleOutline = titleText.gameObject.AddComponent<Outline>();
         titleOutline.effectColor = new Color(0.03f, 0.06f, 0.12f, 0.95f);
@@ -813,7 +813,7 @@ public class TutorialFlowController : MonoBehaviour
 
         // Sağ üstte Pause/Güneş satırının ALTINDA çakışmasız "Eğitimi Geç →" butonu
         RuntimeUIFactory.CreateButton(
-            "SkipTutorialButton", overlayCanvas.transform, "Eğitimi Geç →",
+            "SkipTutorialButton", overlayCanvas.transform, Loc.T("Eğitimi Geç →"),
             new Vector2(1f, 1f), new Vector2(244f, 58f), new Vector2(-190f, -142f),
             UIButtonStyle.Secondary, () =>
             {

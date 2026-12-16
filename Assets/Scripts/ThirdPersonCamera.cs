@@ -262,7 +262,7 @@ public class ThirdPersonCamera : MonoBehaviour
         turnVelocity = manualLookRemaining = 0f;
         assistedDistance = distance;
         route?.Reset();
-        if (route == null || !target || !ControlSettings.AutoCamera) return;
+        if (route == null || !route.AutoGuidanceEnabled || !target || !ControlSettings.AutoCamera) return;
         if (route.TryHeading(target.position, out float heading))
         {
             yaw = targetYaw = heading;
@@ -273,7 +273,7 @@ public class ThirdPersonCamera : MonoBehaviour
     void UpdateLook(float dt, bool falling)
     {
         var look = PlayerInputState.ConsumeLook();
-        bool guided = ControlSettings.AutoCamera && route != null;
+        bool guided = ControlSettings.AutoCamera && route != null && route.AutoGuidanceEnabled;
         bool manual = PlayerInputState.TouchLookHeld || look.sqrMagnitude > .0001f;
         if (manual)
             manualLookRemaining = manualLookDelay;

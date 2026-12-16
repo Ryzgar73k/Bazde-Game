@@ -79,8 +79,6 @@ public static class TutorialLevelBuilder
             new Vector3(0f, -4.5f, 65.5f), new Vector3(0f, 6.0f, 0f), 5.0f, s5);
         var bridge2 = KayKitLevelKit.PlaceActivatedBridge("green/platform_4x4x1_green", "TutorialBridge_2",
             new Vector3(0f, -4.5f, 71.5f), new Vector3(0f, 6.0f, 0f), 5.0f, s5);
-        if (bridge1 != null) { bridge1.holdDuration = 12f; bridge1.lowerSpeed = 5f; }
-        if (bridge2 != null) { bridge2.holdDuration = 12f; bridge2.lowerSpeed = 5f; }
 
         KayKitLevelKit.PlacePressureButton("TutorialButton", new Vector3(2.2f, 2.50f, 58.5f),
             new System.Collections.Generic.List<ActivatedBridge> { bridge1, bridge2 }, s5);
