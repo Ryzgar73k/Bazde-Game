@@ -41,8 +41,8 @@ public static class Loc
     private static readonly Dictionary<string, string> ku = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // ---------------- Ana Menü & Navigasyon ----------------
-        { "▶  Oyna (Seviye 1)", "▶  Bilîze (Asta 1)" },
-        { "▶  Devam Et (Seviye {0})", "▶  Berdewam bike (Asta {0})" },
+        { "Oyna (Seviye 1)", "Bilîze (Asta 1)" },
+        { "Devam Et (Seviye {0})", "Berdewam bike (Asta {0})" },
         { "Bölüm Seçimi", "Hilbijartina Beşan" },
         { "Eğitim", "Perwerde" },
         { "Liderlik", "Rêzgirtin" },

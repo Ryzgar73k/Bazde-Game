@@ -489,6 +489,55 @@ public static class RuntimeUIFactory
     }
 
     /// <summary>
+    /// Butonun yazısının soluna küçük bir simge ekler ve yazı + simgeyi birlikte ortalar.
+    /// Simge rengi varsayılan olarak buton yazısının rengiyle eşleşir.
+    /// </summary>
+    public static Image AddButtonIcon(
+        Button button,
+        string spriteName,
+        float iconSize = 32f,
+        float gap = 12f,
+        float horizontalPadding = 26f,
+        Color? tint = null)
+    {
+        if (button == null) return null;
+        Sprite sprite = LoadUiSprite(spriteName);
+        if (sprite == null) return null;
+
+        Transform labelTransform = button.transform.Find("Label");
+        Text label = labelTransform != null
+            ? labelTransform.GetComponent<Text>()
+            : button.GetComponentInChildren<Text>();
+        if (label == null) return null;
+
+        RectTransform buttonRect = button.GetComponent<RectTransform>();
+        RectTransform labelRect = label.rectTransform;
+        float buttonWidth = buttonRect != null && buttonRect.sizeDelta.x > 0f
+            ? buttonRect.sizeDelta.x
+            : 300f;
+
+        float availableTextWidth = Mathf.Max(40f, buttonWidth - horizontalPadding * 2f - iconSize - gap);
+        float textWidth = Mathf.Min(Mathf.Max(0f, label.preferredWidth), availableTextWidth);
+        float groupWidth = iconSize + gap + textWidth;
+        float startX = Mathf.Max(horizontalPadding, (buttonWidth - groupWidth) * 0.5f);
+
+        RectTransform iconRect = CreateRect(
+            "Icon", button.transform,
+            new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+            new Vector2(iconSize, iconSize),
+            new Vector2(startX + iconSize * 0.5f, 1f));
+        var icon = iconRect.gameObject.AddComponent<Image>();
+        icon.sprite = sprite;
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        icon.color = tint ?? label.color;
+
+        labelRect.offsetMin = new Vector2(startX + iconSize + gap, labelRect.offsetMin.y);
+        labelRect.offsetMax = new Vector2(-startX, labelRect.offsetMax.y);
+        return icon;
+    }
+
+    /// <summary>
     /// Var olan bir butonun sprite'ını, rengini ve metin efektlerini stile göre günceller.
     /// </summary>
     public static void SetButtonStyle(Button button, UIButtonStyle style)

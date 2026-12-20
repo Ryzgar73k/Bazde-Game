@@ -208,35 +208,41 @@ public class MainMenuUI : MonoBehaviour
         const float halfOffset = 155f; // (294 / 2) + 8px yarım boşluk -> toplam 604px
 
         Button continueButton = RuntimeUIFactory.CreateButton(
-            "ContinueButton", canvas.transform, Loc.T("▶  Oyna (Seviye 1)"), new Vector2(1f, 0.5f),
+            "ContinueButton", canvas.transform, Loc.T("Oyna (Seviye 1)"), new Vector2(1f, 0.5f),
             new Vector2(btnW, 152f), new Vector2(stackX, 260f), UIButtonStyle.Primary,
             OnContinueClicked, 42);
+        RuntimeUIFactory.AddButtonIcon(continueButton, "ui_icon_play", 42f, 16f, 34f);
         continueLabel = continueButton.GetComponentInChildren<Text>();
 
-        RuntimeUIFactory.CreateButton(
+        Button levelSelectButton = RuntimeUIFactory.CreateButton(
             "LevelSelectButton", canvas.transform, Loc.T("Bölüm Seçimi"), new Vector2(1f, 0.5f),
             new Vector2(btnW, 124f), new Vector2(stackX, 100f), UIButtonStyle.Highlight,
             OpenLevelSelect, 36);
+        RuntimeUIFactory.AddButtonIcon(levelSelectButton, "ui_icon_levels", 34f, 14f, 30f);
 
-        RuntimeUIFactory.CreateButton(
+        Button tutorialButton = RuntimeUIFactory.CreateButton(
             "TutorialButton", canvas.transform, Loc.T("Eğitim"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -45f), UIButtonStyle.Secondary,
             LoadTutorial, 32);
+        RuntimeUIFactory.AddButtonIcon(tutorialButton, "ui_icon_tutorial", 32f, 10f, 20f);
 
-        RuntimeUIFactory.CreateButton(
+        Button leaderboardButton = RuntimeUIFactory.CreateButton(
             "LeaderboardButton", canvas.transform, Loc.T("Liderlik"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -45f), UIButtonStyle.Secondary,
             OpenLeaderboard, 32);
+        RuntimeUIFactory.AddButtonIcon(leaderboardButton, "ui_icon_trophy", 32f, 10f, 20f);
 
-        RuntimeUIFactory.CreateButton(
+        Button settingsButton = RuntimeUIFactory.CreateButton(
             "SettingsButton", canvas.transform, Loc.T("Ayarlar"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX - halfOffset, -189f), UIButtonStyle.Secondary,
             OpenSettings, 32);
+        RuntimeUIFactory.AddButtonIcon(settingsButton, "ui_icon_settings", 32f, 10f, 20f);
 
         Button quitBtn = RuntimeUIFactory.CreateButton(
             "QuitButton", canvas.transform, Loc.T("Çıkış"), new Vector2(1f, 0.5f),
             new Vector2(halfW, 122f), new Vector2(stackX + halfOffset, -189f), UIButtonStyle.Danger,
             QuitGame, 32);
+        RuntimeUIFactory.AddButtonIcon(quitBtn, "ui_icon_quit", 32f, 10f, 20f);
         quitLabel = quitBtn != null ? quitBtn.GetComponentInChildren<Text>() : null;
 
         // ---------- SAĞ ALT: İlerleme Özeti (Menü bloğunun hemen altında, eşit ritimde, boşluksuz) ----------
@@ -358,8 +364,8 @@ public class MainMenuUI : MonoBehaviour
         {
             bool fresh = SaveManager.CompletedLevelCount == 0 && highest <= 1;
             continueLabel.text = fresh
-                ? Loc.T("▶  Oyna (Seviye 1)")
-                : Loc.F("▶  Devam Et (Seviye {0})", highest);
+                ? Loc.T("Oyna (Seviye 1)")
+                : Loc.F("Devam Et (Seviye {0})", highest);
         }
     }
 
