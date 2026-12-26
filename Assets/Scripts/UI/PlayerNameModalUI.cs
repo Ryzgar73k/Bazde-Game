@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -15,6 +16,7 @@ public static class PlayerNameModalUI
         RectTransform overlay = RuntimeUIFactory.CreateRect(
             "PlayerNameOverlay", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RuntimeUIFactory.CreateImage(overlay, new Color(0f, 0f, 0f, 0.78f), false, true);
+        overlay.SetAsLastSibling();
 
         RectTransform card = RuntimeUIFactory.CreateRect(
             "PlayerNameCard", overlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -50,12 +52,20 @@ public static class PlayerNameModalUI
         float saveX = allowCancel ? -158f : 0f;
         float saveW = allowCancel ? 290f : 360f;
 
+        bool isSaving = false;
+        void UpdateSaveInteractable()
+        {
+            if (saveBtn != null)
+                saveBtn.interactable = !isSaving && !string.IsNullOrWhiteSpace(input.text);
+        }
+
         saveBtn = RuntimeUIFactory.CreateButton(
             "SaveNameButton", card, Loc.T("KAYDET"),
             new Vector2(0.5f, 0f), new Vector2(saveW, 68f), new Vector2(saveX, 72f),
             UIButtonStyle.Highlight, () =>
             {
-                if (saveBtn != null) saveBtn.interactable = false;
+                isSaving = true;
+                UpdateSaveInteractable();
                 feedback.color = RuntimeUIFactory.Gold;
                 feedback.text = Loc.T("Kaydediliyor...");
 
@@ -71,12 +81,16 @@ public static class PlayerNameModalUI
                     }
                     else
                     {
+                        isSaving = false;
                         feedback.color = new Color(1f, 0.45f, 0.45f);
                         feedback.text = msg ?? Loc.T("İsim kaydedilemedi.");
-                        if (saveBtn != null) saveBtn.interactable = true;
+                        UpdateSaveInteractable();
                     }
                 });
             }, 26);
+
+        input.onValueChanged.AddListener(_ => UpdateSaveInteractable());
+        UpdateSaveInteractable();
 
         if (allowCancel)
         {
@@ -91,7 +105,11 @@ public static class PlayerNameModalUI
                 }, 26);
         }
 
-        input.ActivateInputField();
+        // İlk açılışta mobil klavye otomatik çıkmasın; kullanıcı isim kutusuna dokununca açılsın.
+        input.DeactivateInputField();
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+
         return overlay.gameObject;
     }
 }

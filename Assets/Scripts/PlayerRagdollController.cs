@@ -45,6 +45,17 @@ public class PlayerRagdollController : MonoBehaviour
         EnsureInitialized();
     }
 
+    public void RebindToCurrentAnimator()
+    {
+        if (IsRagdollActive)
+            DeactivateAndReset();
+        bones.Clear();
+        hipsTransform = null;
+        animator = null;
+        initialized = false;
+        EnsureInitialized();
+    }
+
     public void EnsureInitialized()
     {
         if (initialized) return;

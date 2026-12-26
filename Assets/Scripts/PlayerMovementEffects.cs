@@ -112,7 +112,13 @@ public class PlayerMovementEffects : MonoBehaviour
             }
         }
 
-        GameAudioManager.PlaySfx(SoundId.Footstep, footstepVolume);
+        float pitch=1;
+        if(Physics.Raycast(footPos+Vector3.up*.18f,Vector3.down,out var floor,.45f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){
+            string surface=floor.collider.name.ToLowerInvariant();
+            if(surface.Contains("wood") || surface.Contains("bridge") || surface.Contains("plank")) pitch=.79f;
+            else if(surface.Contains("metal") || surface.Contains("conveyor") || floor.collider.GetComponentInParent<MovingPlatform>()) pitch=1.22f;
+        }
+        GameAudioManager.PlaySfx(SoundId.Footstep, footstepVolume,pitch+Random.Range(-.04f,.04f));
     }
 
     private void HandleJumped(Vector3 _)

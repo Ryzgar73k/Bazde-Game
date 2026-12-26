@@ -35,6 +35,27 @@ public class MenuHeroNameplateTracker : MonoBehaviour
         UpdatePositionNow();
     }
 
+    public void RebindHero(GameObject heroGO, float verticalOffset)
+    {
+        headBoneVerticalOffset = verticalOffset;
+        heroTarget = heroGO != null ? heroGO.transform : null;
+        headBone = null;
+        if (heroGO != null)
+        {
+            var anim = heroGO.GetComponentInChildren<Animator>(true);
+            if (anim != null && anim.isHuman)
+                headBone = anim.GetBoneTransform(HumanBodyBones.Head);
+        }
+        UpdatePositionNow();
+    }
+
+    public static void RefreshAllTargets(GameObject heroGO, float verticalOffset)
+    {
+        var trackers = FindObjectsByType<MenuHeroNameplateTracker>(FindObjectsSortMode.None);
+        for (int i = 0; i < trackers.Length; i++)
+            trackers[i].RebindHero(heroGO, verticalOffset);
+    }
+
     public void UpdatePositionNow()
     {
         if (rectTransform == null) rectTransform = GetComponent<RectTransform>();

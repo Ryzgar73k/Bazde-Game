@@ -493,6 +493,7 @@ public class GameAudioManager : MonoBehaviour
                 break;
         }
 
+        if(!clip)return TrailMusic.Get(track);
         musicCache[track] = clip;
         return clip;
     }

@@ -16,8 +16,8 @@ MonoBehaviour:
   DeveloperSecretKey: 
   ProductionEnvironmentUrl: 
   RequestType: 2
-  DisableDeviceInfo: 0
-  DisableFocusTimeCollection: 0
+  DisableDeviceInfo: 1
+  DisableFocusTimeCollection: 1
   RequestTimeout: 2000
   RequestKeepAlive: 1
   CompressResponses: 0

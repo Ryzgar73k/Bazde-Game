@@ -53,6 +53,17 @@ public static class Loc
         { "GENEL SÜRE: {0}", "DEMA GIŞTÎ: {0}" },
         { "GENEL: TÜM LEVELLERİ BİTİR", "GIŞTÎ: HEMÛ ASTAN BIXILÎSÎNE" },
 
+        // ---------------- Karakter Seçimi ----------------
+        { "KARAKTERİNİ SEÇ", "KARAKTERÊ XWE HILBIJÊRE" },
+        { "Ryzgar veya Berfyn ile Zagros macerasına başla", "Bi Ryzgar an Berfyn re dest bi serpêhatiya Zagrosê bike" },
+        { "Zagros Savaşçısı", "Şervanê Zagrosê" },
+        { "Güneşin Kızı", "Keça Rojê" },
+        { "SEÇİLİ", "HILBIJARTÎ" },
+        { "SEÇ VE BAŞLA", "HILBIJÊRE Û DEST PÊ BIKE" },
+        { "SEÇ", "HILBIJÊRE" },
+        { "Karakter", "Karakter" },
+        { "Hız  •  Zıplama  •  Yetenekler: Her iki karakterde tamamen aynı", "Lez  •  Bazdan  •  Şiyan: Li her du karakteran jî bi temamî wekhev" },
+
         // ---------------- Bölüm Seçimi ----------------
         { "Bir bölüm seç ve Zagros macerasına devam et", "Beşekê hilbijêre û serpêhatiya Zagrosê bidomîne" },
         { "Geri", "Paşve" },

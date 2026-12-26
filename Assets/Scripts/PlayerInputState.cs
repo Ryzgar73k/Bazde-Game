@@ -90,7 +90,8 @@ public static class PlayerInputState
         {
             var mouse = Mouse.current;
             // PC Editöründe doğrudan fare hareketiyle bakış (herhangi bir tuşa basmadan serbest dönüş)
-            if (mouse != null) v += mouse.delta.ReadValue() * 0.15f;
+            if (mouse != null && !TouchLookHeld && (Cursor.lockState == CursorLockMode.Locked || mouse.rightButton.isPressed))
+                v += Vector2.ClampMagnitude(mouse.delta.ReadValue(),130f)*.15f;
         }
         var gp = Gamepad.current;
         if (gp != null) v += gp.rightStick.ReadValue() * 150f * Time.deltaTime;

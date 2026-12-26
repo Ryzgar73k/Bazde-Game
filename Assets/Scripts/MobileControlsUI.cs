@@ -144,12 +144,13 @@ public class MobileControlsUI : MonoBehaviour
         joystickBgImage = joyBgImg;
 
         // 2. SAĞ BÜYÜK ZIPLAMA BUTONU (Hilavêtin - Tam / Yüksek Zıplama, daha içe doğru)
-        Sprite bigJumpSprite = LoadMobileSprite(BigJumpSpritePath);
+        Sprite bigJumpSprite = TrailOptions.Arrow(true);
         var bigJump = CreateImageButton("BigJumpButton", canvasGO.transform, bigJumpSprite, "Hilavêtin", new Vector2(-315, 365), new Vector2(245, 245));
         var bigJumpHb = bigJump.gameObject.AddComponent<HoldButton>();
         bigJumpHb.pressScale = 0.92f;
         bigJumpHb.onDown = () =>
         {
+            TrailOptions.Tap();
             PlayerInputState.LastJumpFromTouch = true;
             PlayerInputState.LastJumpWasSmall = false;
             PlayerInputState.TouchJumpPressed = true;
@@ -159,12 +160,13 @@ public class MobileControlsUI : MonoBehaviour
         bigJumpRect = bigJump;
 
         // 3. SAĞ KÜÇÜK ZIPLAMA BUTONU (Hilavêtin - Kısa / Alçak Zıplama, büyük butonun sol altında)
-        Sprite smallJumpSprite = LoadMobileSprite(SmallJumpSpritePath);
+        Sprite smallJumpSprite = TrailOptions.Arrow(false);
         var smallJump = CreateImageButton("SmallJumpButton", canvasGO.transform, smallJumpSprite, "Hilavêtin", new Vector2(-470, 225), new Vector2(128, 128));
         var smallJumpHb = smallJump.gameObject.AddComponent<HoldButton>();
         smallJumpHb.pressScale = 0.90f;
         smallJumpHb.onDown = () =>
         {
+            TrailOptions.Tap();
             PlayerInputState.LastJumpFromTouch = true;
             PlayerInputState.LastJumpWasSmall = true;
             PlayerInputState.TouchJumpPressed = true;
@@ -172,8 +174,43 @@ public class MobileControlsUI : MonoBehaviour
         };
         smallJumpHb.onUp = () => PlayerInputState.TouchJumpHeld = false;
         smallJumpRect = smallJump;
+        TrailScenery.Ensure();
+        layoutRoot = (RectTransform)canvasGO.transform;
+        ApplyLayout();
 
         ApplyControlSettings();
+    }
+
+    RectTransform layoutRoot;
+    Rect lastSafe;
+    int revision = -1;
+    void LateUpdate()
+    {
+        if(layoutRoot && (lastSafe != Screen.safeArea || revision != TrailOptions.Revision)) ApplyLayout();
+    }
+
+    void ApplyLayout()
+    {
+        lastSafe = Screen.safeArea;
+        revision = TrailOptions.Revision;
+        float scale = TrailOptions.Size;
+        float units = 1f / Mathf.Max(.01f, layoutRoot.GetComponent<Canvas>().scaleFactor);
+        float bottom = lastSafe.yMin * units + TrailOptions.Height;
+        float inset = TrailOptions.Inset;
+        float x = lastSafe.xMin * units + inset;
+        float right = (Screen.width - lastSafe.xMax) * units + inset;
+        joystick.homeAnchoredPosition = new Vector2(x + 234*scale, bottom + 227*scale);
+        joystick.background.anchoredPosition = joystick.homeAnchoredPosition;
+        joystick.background.sizeDelta = Vector2.one * (276 * scale);
+        joystick.handle.sizeDelta = Vector2.one * (124 * scale);
+        joystick.radius = 98 * scale;
+        joystickBgImage.color = new Color(1,1,1,TrailOptions.Alpha * .56f);
+        bigJumpRect.sizeDelta = Vector2.one * (209*scale);
+        smallJumpRect.sizeDelta = Vector2.one * (158*scale);
+        bigJumpRect.anchoredPosition = new Vector2(-right - 184*scale, bottom + 265*scale);
+        smallJumpRect.anchoredPosition = new Vector2(-right - 358*scale, bottom + 139*scale);
+        foreach (var rect in new[]{smallJumpRect,bigJumpRect,joystick.handle})
+            rect.GetComponent<Image>().color = new Color(1,1,1,TrailOptions.Alpha);
     }
 
     static Sprite LoadMobileSprite(string resourcePath)

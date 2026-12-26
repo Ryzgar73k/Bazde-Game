@@ -46,6 +46,7 @@ public class LevelGoal : MonoBehaviour
         isTutorialScene = LevelCatalog.IsTutorialScene(gameObject.scene.name);
         LevelElapsedTime = 0f;
         timerRunning = !isTutorialScene;
+        if(!isTutorialScene) gameObject.AddComponent<TrailRun>();
         IsFinished = false;
     }
 
@@ -178,6 +179,7 @@ public class LevelGoal : MonoBehaviour
             deaths = Mathf.Max(deaths, RespawnManager.Instance.DeathCount);
 
         var completion = SaveManager.CompleteLevel(levelIndex, LevelElapsedTime, sunsCollected, totalSuns, deaths);
+        if(completion.valid && TryGetComponent<TrailRun>(out var run)) run.Finish(sunsCollected,totalSuns,deaths,completion.newBestTime);
         if (completion.valid)
         {
             // Bölüm liderlik tablosuna eksik güneş cezası uygulanmış süre gönderilir.

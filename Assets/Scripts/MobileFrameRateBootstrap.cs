@@ -11,7 +11,7 @@ public static class MobileFrameRateBootstrap
         if (Application.isMobilePlatform)
         {
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 60;
+            Application.targetFrameRate = TrailOptions.Eco ? 30 : 60;
             // Ses tuşu / sistem arayüzü pencere odağını geçici aldığında oyunun donmasını önler
             // (Android arka plana atıldığında OS Activity'yi yine duraklatır).
             Application.runInBackground = true;

@@ -13,8 +13,8 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     public float maxYaw = 12f;
     public float yawSmoothTime = 0.35f;
     public float greetingDelay = 0.35f;
-    public float idleMinInterval = 7f;
-    public float idleMaxInterval = 11f;
+    public float idleMinInterval = 4f;
+    public float idleMaxInterval = 8f;
 
     private static MenuHeroShowcaseAnimator activeInstance;
 
@@ -28,8 +28,11 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     private bool isFalling;
 
     private Quaternion baseLocalRotation;
+    private bool hasBaseLocalRotation;
     private float currentYaw;
     private float yawVelocity;
+
+    public Quaternion BaseLocalRotation => hasBaseLocalRotation ? baseLocalRotation : transform.localRotation;
 
     private float greetingTimer;
     private bool greetingFired;
@@ -47,6 +50,7 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
     {
         activeInstance = this;
         baseLocalRotation = transform.localRotation;
+        hasBaseLocalRotation = true;
     }
 
     private void Start()
@@ -84,9 +88,15 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
         }
     }
 
+    Vector3 restPose;
+    bool basePoseReady;
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
+        if(!isFalling && !isPanic && animator && animator.transform!=transform){
+            if(!basePoseReady){restPose=animator.transform.localPosition;basePoseReady=true;}
+            animator.transform.localPosition=restPose+Vector3.up*(.009f*Mathf.Sin(Time.unscaledTime*2.35f));
+        }
 
         if (!greetingFired && !isFalling && !isPanic)
         {
@@ -221,6 +231,20 @@ public class MenuHeroShowcaseAnimator : MonoBehaviour
             currentYaw, targetYaw, ref yawVelocity, yawSmoothTime, Mathf.Infinity, dt);
 
         transform.localRotation = baseLocalRotation * Quaternion.Euler(0f, currentYaw, 0f);
+    }
+
+    public void PlayWaveNow()
+    {
+        if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (animator == null) return;
+        if (!hasWave) CacheTriggers();
+        if (!hasWave || isFalling || isPanic) return;
+
+        greetingFired = true;
+        nextIdleTime = Time.unscaledTime + Random.Range(idleMinInterval, idleMaxInterval);
+        if (hasLookAround) animator.ResetTrigger("LookAround");
+        if (hasCelebrate) animator.ResetTrigger("Celebrate");
+        animator.CrossFadeInFixedTime("Wave", 0.12f, 0, 0f);
     }
 
     public static void TriggerCelebrate()

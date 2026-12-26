@@ -359,6 +359,9 @@ public class ThirdPersonCamera : MonoBehaviour
         return false;
     }
 
+    Camera trailCamera;
+    float trailFov;
+    CharacterController runner;
     void LateUpdate()
     {
         if (PauseMenuUI.IsPaused)
@@ -370,6 +373,13 @@ public class ThirdPersonCamera : MonoBehaviour
             return;
         }
 
+        if(!trailCamera && TryGetComponent(out trailCamera)) trailFov=trailCamera.fieldOfView;
+        if(target && !runner) runner=target.GetComponentInParent<CharacterController>();
+        if(trailCamera && runner){
+            Vector3 speed=runner.velocity;speed.y=0;
+            float extra=TrailOptions.Motion && !isVictoryShowcaseActive ? Mathf.SmoothStep(0,3.2f,Mathf.InverseLerp(1.8f,5.2f,speed.magnitude)) : 0;
+            trailCamera.fieldOfView=Mathf.Lerp(trailCamera.fieldOfView,trailFov+extra,1-Mathf.Exp(-5*Time.deltaTime));
+        }
         if (isVictoryShowcaseActive)
         {
             PlayerInputState.ConsumeLook();

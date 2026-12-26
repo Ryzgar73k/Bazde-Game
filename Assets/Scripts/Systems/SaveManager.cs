@@ -241,9 +241,12 @@ public static class SaveManager
     {
         EnsureLoaded();
         GameSettingsData preservedSettings = data.settings ?? new GameSettingsData();
+        int preservedCharacter = data.selectedCharacterId;
 
         data = CreateDefaultData();
         data.settings = preservedSettings;
+        data.selectedCharacterId = preservedCharacter;
+        TrailRun.ResetAwards();
 
         for (int i = 1; i <= LevelCatalog.LevelCount; i++)
             PlayerPrefs.DeleteKey(LegacyBestTimePrefix + i);
@@ -324,6 +327,13 @@ public static class SaveManager
         EnsureLoaded();
         data.settings.cameraSensitivity = Mathf.Clamp(value, 0.4f, 2f);
         ApplySettingsAndMaybeSave(saveNow);
+    }
+
+    public static void SetSelectedCharacter(int characterId, bool saveNow = true)
+    {
+        EnsureLoaded();
+        data.selectedCharacterId = characterId == 1 ? 1 : 0;
+        if (saveNow) Save();
     }
 
     /// <summary>Kayıtlı ayarları canlı sistemlere uygular (ses, hassasiyet).</summary>
@@ -471,6 +481,7 @@ public static class SaveManager
         data.settings.musicVolume = Mathf.Clamp01(data.settings.musicVolume);
         data.settings.cameraSensitivity = Mathf.Clamp(data.settings.cameraSensitivity, 0.4f, 2f);
         data.highestUnlockedLevel = Mathf.Clamp(data.highestUnlockedLevel, 1, LevelCatalog.LevelCount);
+        data.selectedCharacterId = data.selectedCharacterId == 1 ? 1 : 0;
         data.version = CurrentSaveVersion;
 
         for (int i = 0; i < LevelCatalog.LevelCount; i++)

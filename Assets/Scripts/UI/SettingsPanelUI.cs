@@ -171,6 +171,9 @@ public static class SettingsPanelUI
             resetButton.onClick.AddListener(() => ShowResetConfirmation(overlay));
         }
 
+        RuntimeUIFactory.CreateButton("TrailOptions",card,TrailOptions.L("Kontroller + Grafik","Kontrol + Grafîk"),
+            new Vector2(1,1),new Vector2(410,72),new Vector2(-285,-72),UIButtonStyle.Highlight,
+            ()=>TrailOptions.Open(card),28);
         void Close()
         {
             SaveManager.Save();

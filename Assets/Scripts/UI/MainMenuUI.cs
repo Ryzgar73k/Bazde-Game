@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -60,7 +60,10 @@ public class MainMenuUI : MonoBehaviour
     private Text summaryText;
     private Text continueLabel;
     private Button profileNameButton;
+    private Button characterSelectButton;
     private GameObject nameModalPanel;
+    private GameObject characterSelectPanel;
+    private bool characterSelectAllowCancel;
     private readonly List<LevelCardView> levelCards = new List<LevelCardView>();
     private static Texture2D cachedBackgroundTexture;
 
@@ -73,24 +76,35 @@ public class MainMenuUI : MonoBehaviour
         Cursor.visible = true;
 
         RuntimeUIFactory.EnsureEventSystem();
+        CharacterSelectionManager.ApplySelectedCharacterToMainMenuShowcase();
+        TrailScenery.Ensure();
         BuildUI();
 
         SaveManager.OnProgressChanged += HandleProgressChanged;
         PlayFabLoginManager.OnDisplayNameChanged += HandleDisplayNameChanged;
+        CharacterSelectionManager.OnCharacterChanged += HandleCharacterChanged;
         Loc.OnLanguageChanged += HandleLanguageChanged;
         PlayFabLoginManager.EnsureInstance();
         RefreshSummary();
         RefreshLevelCards();
         RefreshProfileBadge();
+        RefreshCharacterButton();
 
-        if (!PlayFabLoginManager.HasCustomDisplayName)
+        if (!CharacterSelectionManager.HasSelectedThisSession)
+        {
+            OpenCharacterSelectModal(allowCancel: false);
+        }
+        else if (!PlayFabLoginManager.HasCustomDisplayName)
+        {
             OpenPlayerNameModal(allowCancel: false);
+        }
     }
 
     private void OnDestroy()
     {
         SaveManager.OnProgressChanged -= HandleProgressChanged;
         PlayFabLoginManager.OnDisplayNameChanged -= HandleDisplayNameChanged;
+        CharacterSelectionManager.OnCharacterChanged -= HandleCharacterChanged;
         Loc.OnLanguageChanged -= HandleLanguageChanged;
     }
 
@@ -112,6 +126,42 @@ public class MainMenuUI : MonoBehaviour
             RuntimeUIFactory.SetButtonLabel(profileNameButton, "★ " + PlayFabLoginManager.CurrentDisplayName + "  ✎");
     }
 
+    private void HandleCharacterChanged(CharacterId _)
+    {
+        RefreshCharacterButton();
+    }
+
+    private void RefreshCharacterButton()
+    {
+        if (characterSelectButton != null)
+        {
+            string charName = CharacterSelectionManager.GetDisplayName(CharacterSelectionManager.SelectedCharacter);
+            RuntimeUIFactory.SetButtonLabel(characterSelectButton, Loc.T("Karakter") + "  •  " + charName);
+        }
+    }
+
+    private void OpenCharacterSelectModal(bool allowCancel)
+    {
+        CancelQuitConfirm();
+        if (characterSelectPanel != null) Destroy(characterSelectPanel);
+        characterSelectAllowCancel = allowCancel;
+        characterSelectPanel = CharacterSelectUI.Show(
+            canvas.transform,
+            allowCancel,
+            onConfirmed: _ =>
+            {
+                characterSelectPanel = null;
+                RefreshCharacterButton();
+                if (!PlayFabLoginManager.HasCustomDisplayName)
+                    OpenPlayerNameModal(allowCancel: false);
+            },
+            onCancelled: () =>
+            {
+                characterSelectPanel = null;
+                RefreshCharacterButton();
+            });
+    }
+
     private void OpenPlayerNameModal(bool allowCancel)
     {
         CancelQuitConfirm();
@@ -125,6 +175,21 @@ public class MainMenuUI : MonoBehaviour
 
     private void Update()
     {
+        if (characterSelectPanel != null)
+        {
+            if (characterSelectAllowCancel && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                CharacterSelectionManager.ApplySelectedCharacterToMainMenuShowcase(playWave: false);
+                Destroy(characterSelectPanel);
+                characterSelectPanel = null;
+                GameAudioManager.PlayUi(SoundId.UiBack);
+            }
+            return;
+        }
+
+        if (nameModalPanel != null)
+            return;
+
         if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
             return;
 
@@ -253,11 +318,11 @@ public class MainMenuUI : MonoBehaviour
         RuntimeUIFactory.CreateHudPanel(summaryPill, 0.92f);
 
         summaryText = RuntimeUIFactory.CreateLabel(
-            "Summary", summaryPill, "", 22, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
+            "Summary", summaryPill, "", 26, RuntimeUIFactory.TextLight, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(btnW - 32f, 48f), Vector2.zero);
         summaryText.resizeTextForBestFit = true;
         summaryText.resizeTextMinSize = 16;
-        summaryText.resizeTextMaxSize = 22;
+        summaryText.resizeTextMaxSize = 26;
 
         // ---------- SOL ALT: Sadece Versiyon (Bölüm sayısı kaldırıldı) ----------
         RuntimeUIFactory.CreateLabel(
@@ -265,6 +330,15 @@ public class MainMenuUI : MonoBehaviour
             RuntimeUIFactory.TextLight, TextAnchor.MiddleLeft,
             new Vector2(0f, 0f), new Vector2(200f, 32f),
             new Vector2(RuntimeUIFactory.SafeMarginX + 100f, RuntimeUIFactory.SafeMarginY + 16f));
+
+        TrailRewards.Menu(canvas.transform,LoadLevel);
+
+        // Sol alt sıra üstü: Karakter değiştirme butonu (Ryzgar / Berfyn)
+        characterSelectButton = RuntimeUIFactory.CreateButton(
+            "CharacterSelectButton", canvas.transform,
+            Loc.T("Karakter") + "  •  " + CharacterSelectionManager.GetDisplayName(CharacterSelectionManager.SelectedCharacter),
+            Vector2.zero, new Vector2(300f, 74f), new Vector2(211f, 226f),
+            UIButtonStyle.Highlight, () => OpenCharacterSelectModal(allowCancel: true), 26);
 
         BuildLevelSelectPanel();
         BuildLeaderboardPanel();
@@ -493,6 +567,15 @@ public class MainMenuUI : MonoBehaviour
             "LevelCard_" + level, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         Image image = RuntimeUIFactory.CreateSubCard(card, 0.96f, true);
 
+        var preview=Resources.Load<Texture2D>("TrailCards/Level"+level);
+        if(preview){
+            var photo=RuntimeUIFactory.CreateRect("Preview",card,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            photo.offsetMin=new Vector2(10,9);photo.offsetMax=new Vector2(-10,-9);
+            var picture=photo.gameObject.AddComponent<RawImage>();
+            picture.texture=preview;picture.color=new Color(1,1,1,SaveManager.IsLevelUnlocked(level)?.39f:.12f);picture.raycastTarget=false;
+            var tint=RuntimeUIFactory.CreateRect("Tint",photo,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            RuntimeUIFactory.CreateImage(tint,new Color(.01f,.04f,.09f,.44f),false,false);
+        }
         var button = card.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
 
@@ -571,6 +654,8 @@ public class MainMenuUI : MonoBehaviour
             view.number.color = unlocked ? RuntimeUIFactory.Gold : new Color(0.38f, 0.40f, 0.48f);
             view.theme.color = unlocked ? RuntimeUIFactory.TextLight : new Color(0.45f, 0.47f, 0.55f);
             view.status.text = !unlocked ? Loc.T("KİLİTLİ") : (save.completed ? Loc.T("TAMAMLANDI") : Loc.T("Açık"));
+            string medal=TrailRun.Medal(level);
+            if(save.completed && medal!="") view.status.text=medal;
             view.status.color = !unlocked
                 ? new Color(0.78f, 0.34f, 0.34f)
                 : (save.completed ? RuntimeUIFactory.Green : RuntimeUIFactory.Gold);
@@ -794,6 +879,15 @@ public class MainMenuUI : MonoBehaviour
             "LbCard_" + level, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         Image image = RuntimeUIFactory.CreateSubCard(card, 0.96f, true);
 
+        var preview=Resources.Load<Texture2D>("TrailCards/Level"+level);
+        if(preview){
+            var photo=RuntimeUIFactory.CreateRect("Preview",card,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            photo.offsetMin=new Vector2(10,9);photo.offsetMax=new Vector2(-10,-9);
+            var picture=photo.gameObject.AddComponent<RawImage>();
+            picture.texture=preview;picture.color=new Color(1,1,1,SaveManager.IsLevelUnlocked(level)?.39f:.12f);picture.raycastTarget=false;
+            var tint=RuntimeUIFactory.CreateRect("Tint",photo,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            RuntimeUIFactory.CreateImage(tint,new Color(.01f,.04f,.09f,.44f),false,false);
+        }
         var button = card.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         ColorBlock colors = button.colors;
@@ -1002,20 +1096,6 @@ public class MainMenuUI : MonoBehaviour
 
         UpdateLeaderboardHeader();
 
-        // Genel sıralama (overall): tüm bölümler bitmeden oyuncu sıralamaya girmez.
-        if (leaderboardLevel == 0 && !SaveManager.HasCompletedAllLevels)
-        {
-            for (int i = 0; i < leaderboardRows.Count; i++)
-                leaderboardRows[i].root.SetActive(false);
-            SetOwnRank("-", "-");
-            if (leaderboardStatus != null)
-            {
-                leaderboardStatus.text = Loc.T("Bütün levelleri bitir, sonra sıralamaya gir.");
-                leaderboardStatus.color = RuntimeUIFactory.Gold;
-            }
-            return;
-        }
-
         if (!force
             && leaderboardCache.TryGetValue(leaderboardLevel, out LeaderboardService.Result cached)
             && Time.unscaledTime - leaderboardCacheTime[leaderboardLevel] < LeaderboardCacheSeconds)
@@ -1145,11 +1225,18 @@ public class MainMenuUI : MonoBehaviour
         }
         else if (leaderboardLevel == 0)
         {
-            float overallTime = SaveManager.OverallTimeSeconds;
-            string localOverall = overallTime > 0f
-                ? LevelCatalog.FormatTime(overallTime)
-                : "-";
-            SetOwnRank(Loc.T("İlk 10 dışında"), localOverall + " (yerel)");
+            if (!SaveManager.HasCompletedAllLevels)
+            {
+                SetOwnRank("-", Loc.T("Tüm levelleri bitir"));
+            }
+            else
+            {
+                float overallTime = SaveManager.OverallTimeSeconds;
+                string localOverall = overallTime > 0f
+                    ? LevelCatalog.FormatTime(overallTime)
+                    : "-";
+                SetOwnRank(Loc.T("İlk 10 dışında"), localOverall + " (yerel)");
+            }
         }
         else
         {

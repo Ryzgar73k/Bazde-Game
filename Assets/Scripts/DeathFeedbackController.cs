@@ -92,22 +92,17 @@ public class DeathFeedbackController : MonoBehaviour
 
     public void NotifyFallingTowardAbyss()
     {
-        // Havada düşüş efekt sesi kapatıldı; suya düşüşte yalnızca fall-2.mp3 çalar.
-        if (fallWhooshClip != null)
-            ProceduralGameAudio.Play(fallWhooshClip, null, 0.72f, 0.05f);
+        // Düşme efekt sesi şimdilik kapatıldı.
     }
 
     /// <summary>
     /// Karakter normal zıplama süresini +0.5 sn aşıp boşluğa düşmeye başladığında çağrılır:
-    /// idare.mp3 çalar, etrafında yukarı savrulan rüzgâr çizgileri ve hafif ekran efekti üretir.
+    /// etrafında yukarı savrulan rüzgâr çizgileri ve hafif ekran efekti üretir.
     /// </summary>
     public void NotifyCertainWaterFall(Vector3 playerPos)
     {
         EnsureOverlayUI();
-        if (fallWhooshClip != null)
-            GameAudioManager.PlaySfxClip(fallWhooshClip, 0.95f, 0.02f);
-        else
-            GameAudioManager.PlaySfx(SoundId.CertainFallWarn, 1f);
+        // Düşme efekt sesi şimdilik kapatıldı.
 
         var cam = ResolveMainCameraController();
         if (cam != null)

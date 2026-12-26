@@ -175,6 +175,7 @@ public class NewrozFireworksFinale : MonoBehaviour
 
         var vel = ps.velocityOverLifetime;
         vel.enabled = true;
+        vel.x = vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
         vel.y = new ParticleSystem.MinMaxCurve(1.1f, 2.2f);
 
         var rend = ps.GetComponent<ParticleSystemRenderer>();

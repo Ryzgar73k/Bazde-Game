@@ -53,6 +53,7 @@ public class BazdeSaveData
 {
     public int version = SaveManager.CurrentSaveVersion;
     public int highestUnlockedLevel = 1;
+    public int selectedCharacterId = 0;
     public List<LevelSaveData> levels = new List<LevelSaveData>();
     public GameSettingsData settings = new GameSettingsData();
 }

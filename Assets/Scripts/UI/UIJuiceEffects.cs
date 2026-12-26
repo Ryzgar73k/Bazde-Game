@@ -38,7 +38,7 @@ public class UIButtonJuice : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
     private void Update()
     {
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-        transform.localScale = Vector3.Lerp(transform.localScale, targetScale, dt * 18f);
+        transform.localScale = Vector3.Lerp(transform.localScale, targetScale, 1f - Mathf.Exp(-22f * dt));
     }
 
     public void OnPointerDown(PointerEventData eventData)

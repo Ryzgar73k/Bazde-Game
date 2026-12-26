@@ -1,0 +1,137 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &201364913000746862
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.69
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.69
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.69
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_Name
+      value: Berfyn_Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: e1072f09685e2ce489bc6ee17ff07baa, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 604266940594351181}
+  m_SourcePrefab: {fileID: 100100000, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+--- !u!1 &1011635925436740159 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 117b3370489251b4a8f9af034edd391b, type: 3}
+  m_PrefabInstance: {fileID: 201364913000746862}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &604266940594351181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1011635925436740159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20e2e8bf45b7f6d4688cfb1e597f9d57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FootIK
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  footCastRadius: 0.032
+  raycastUpOffset: 0.25
+  raycastDownDistance: 0.6
+  maxFootRise: 0.2
+  minWalkableNormalY: 0.65
+  minSoleHeight: 0.035
+  maxSoleHeight: 0.068
+  footGroundOffset: 0
+  flatDeadzoneHeight: 0.015
+  flatDeadzoneNormalY: 0.97
+  footHeightLerpSpeed: 1.8
+  maxPelvisDrop: 0.18
+  pelvisLerpSpeed: 9
+  pelvisUpLerpSpeed: 13
+  ikWeightLerpSpeed: 14
+  maxSlopeAlignAngle: 26
+  maxSideRollAngle: 14
+  kneeHintWeight: 0.35
+  kneeForwardOffset: 0.22
+  kneeOutwardOffset: 0.012
+  runIkFadeStart: 0.6
+  runIkFadeEnd: 2.4
+  kneeHintFadeEnd: 1.2
+  cornerEdgeDropThreshold: 0.12
+  edgeBevelNormalThreshold: 0.84
+  checkShinWallClearance: 1
+  enableSlopeBodyLean: 1
+  uphillMaxPitch: 15
+  downhillMaxPitch: 9
+  maxSlopeSideRoll: 6
+  slopeLeanSpeed: 8

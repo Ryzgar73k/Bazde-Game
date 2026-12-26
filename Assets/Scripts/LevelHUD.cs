@@ -320,6 +320,14 @@ public class LevelHUD : MonoBehaviour
         // ------------------------------------------------------------------
         // SOL ÜST (Kutusuz): Kalplerin hemen altında bölüm adı & checkpoint
         // ------------------------------------------------------------------
+        void Plate(string id,Vector2 anchor,Vector2 pos,Vector2 size){
+            var rect=RuntimeUIFactory.CreateRect(id,canvasGO.transform,anchor,anchor,size,pos);
+            var img=RuntimeUIFactory.CreateHudPanel(rect,.72f);
+            img.raycastTarget=false;
+        }
+        Plate("RoutePanel",Vector2.up,new Vector2(278,-126),new Vector2(490,80));
+        Plate("TimePanel",new Vector2(.5f,1),new Vector2(0,-52),new Vector2(280,66));
+        Plate("SunsPanel",Vector2.one,new Vector2(-236,-52),new Vector2(224,70));
         Text lvlText = RuntimeUIFactory.CreateLabel(
             "LevelLabel", canvasGO.transform, levelLabel, 24, RuntimeUIFactory.Gold, TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(460f, 34f), new Vector2(48f + 230f, -108f));
@@ -332,7 +340,7 @@ public class LevelHUD : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(24f, 24f), new Vector2(60f, -142f));
 
         checkpointText = RuntimeUIFactory.CreateLabel(
-            "Checkpoint", canvasGO.transform, "0/0  |  ✕ 0", 20, new Color(0.55f, 0.98f, 0.70f), TextAnchor.MiddleLeft,
+            "Checkpoint", canvasGO.transform, "0/0  |  ✕ 0", 24, new Color(0.55f, 0.98f, 0.70f), TextAnchor.MiddleLeft,
             new Vector2(0f, 1f), new Vector2(260f, 30f), new Vector2(82f + 130f, -142f));
 
         // ------------------------------------------------------------------

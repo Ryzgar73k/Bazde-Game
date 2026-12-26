@@ -74,3 +74,11 @@ Screenshots/
 .env.deepseek
 __pycache__/
 *.pyc
+
+# Derleme ciktilari, videolar ve kisisel fotograf
+/WEB-Game/
+/Data/
+/TikTokRawClips/
+/TikTokReelsCapture/
+/Assets/pp-photo1.jpeg
+/Assets/pp-photo1.jpeg.meta

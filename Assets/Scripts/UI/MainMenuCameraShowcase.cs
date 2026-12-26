@@ -15,11 +15,11 @@ public class MainMenuCameraShowcase : MonoBehaviour
 
     private void LateUpdate()
     {
-        float t = Time.unscaledTime * swaySpeed;
+        float t = TrailOptions.Motion ? Time.unscaledTime * swaySpeed*.78f : 0;
         Vector3 sway = new Vector3(
             Mathf.Sin(t) * swayAmplitudeX,
             Mathf.Cos(t * 0.7f) * swayAmplitudeY,
-            0f);
+            Mathf.Sin(t*.7f)*.12f);
         transform.position = focusPoint + baseOffset + sway;
         transform.LookAt(focusPoint, Vector3.up);
     }

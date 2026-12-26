@@ -122,6 +122,11 @@ public class VictoryUI : MonoBehaviour
                 : (isGrandFinale ? Loc.T("BÜYÜK ZAFER! NEWROZ PÎROZ BE!") : Loc.T("TEBRİKLER!"));
             // Uzun final başlığı 44 punto ile kutuya sığmıyor.
             titleText.fontSize = isGrandFinale ? 32 : 44;
+            if(!isGrandFinale && !isTutorial && !string.IsNullOrEmpty(TrailRun.Award)){
+                titleText.text=TrailRun.Award;
+                titleText.resizeTextForBestFit=true;titleText.resizeTextMinSize=22;titleText.resizeTextMaxSize=42;
+                titleText.gameObject.AddComponent<UIPanelPopIn>();
+            }
         }
 
         if (isTutorial)

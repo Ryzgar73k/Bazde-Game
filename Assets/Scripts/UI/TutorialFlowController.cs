@@ -450,9 +450,11 @@ public class TutorialFlowController : MonoBehaviour
         {
             case Stage.Move:
                 titleText.text = Loc.T("1. HAREKET ETME");
-                bodyText.text = ControlSettings.UsesDynamicJoystick
+                bodyText.text = Application.isMobilePlatform
+                    ? TrailOptions.L("Sol tarafta ileri sürükle.", "Li aliyê çepê ber bi pêş ve bikişîne.")
+                    : ControlSettings.UsesDynamicJoystick
                     ? Loc.T("Ekranın SOL yarısına dokunup sürükleyerek (veya WASD) ileri yürü.")
-                    : Loc.T("Sol alttaki GÜNEŞ JOYSTICK'ini iterek (veya WASD) ileri yürü.");
+                    : TrailOptions.L("Sol çubuğu ileri it veya W tuşuna bas.", "Joystîka çepê bide pêş an W bitikîne.");
                 targetRect = mobileControls != null ? mobileControls.JoystickRect : null;
                 spotlightVisible = true;
                 break;
@@ -467,7 +469,7 @@ public class TutorialFlowController : MonoBehaviour
                 }
                 else
                 {
-                    bodyText.text = Loc.T("Ekranın SAĞ yarısını sürükleyerek (veya fareyle) kamerayı çevir.");
+                    bodyText.text = Application.isMobilePlatform ? TrailOptions.L("Sağda sürükleyerek kamerayı çevir.", "Li rastê bikişîne da kamerayê bizivirîne.") : Loc.T("Ekranın SAĞ yarısını sürükleyerek (veya fareyle) kamerayı çevir.");
                     targetRect = mobileControls != null ? mobileControls.LookAreaRect : null;
                     spotlightVisible = true;
                 }
@@ -476,7 +478,7 @@ public class TutorialFlowController : MonoBehaviour
             case Stage.ShortJump:
                 titleText.text = Loc.T("3. KISA ZIPLAMA");
                 bodyText.text = singleJump
-                    ? Loc.T("Tek Zıplama tuşuna KISA dokunarak (veya Space'e hafif basıp) alçak engelden atla!")
+                    ? Application.isMobilePlatform ? TrailOptions.L("Zıplamaya kısa dokun.", "Kin li bişkoja bazdanê bitikîne.") : Loc.T("Tek Zıplama tuşuna KISA dokunarak (veya Space'e hafif basıp) alçak engelden atla!")
                     : Loc.T("KÜÇÜK ZIPLAMA tuşuna basarak alçak engelin üzerinden atla!");
                 targetRect = mobileControls != null
                     ? (singleJump ? mobileControls.BigJumpRect : mobileControls.SmallJumpRect)
@@ -487,7 +489,7 @@ public class TutorialFlowController : MonoBehaviour
             case Stage.LongJump:
                 titleText.text = Loc.T("4. UZUN / YÜKSEK ZIPLAMA");
                 bodyText.text = singleJump
-                    ? Loc.T("Zıplama tuşuna BASILI TUTARAK (veya Space basılı) geniş boşluğu aş!")
+                    ? Application.isMobilePlatform ? TrailOptions.L("Zıplama tuşunu basılı tut.", "Bişkoja bazdanê bigire.") : Loc.T("Zıplama tuşuna BASILI TUTARAK (veya Space basılı) geniş boşluğu aş!")
                     : Loc.T("BÜYÜK ZIPLAMA tuşuna basarak yüksek ve geniş boşluğu aş!");
                 targetRect = mobileControls != null ? mobileControls.BigJumpRect : null;
                 spotlightVisible = true;
